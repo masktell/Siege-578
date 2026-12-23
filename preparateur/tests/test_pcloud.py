@@ -105,6 +105,16 @@ def test_plusieurs_fichiers_par_envoi(reseau, monkeypatch):
     assert len(requetes) == 3
 
 
+def test_un_dossier_deja_pris_n_empeche_pas_le_depot(reseau):
+    refus = b'{\n\t"result": 2004,\n\t"error": "File or folder already exists."\n}'
+    requetes = reseau(refus + b'{\n\t"result": 0\n}')
+    DepotPcloud(US).deposer("a.json", b"{}")
+    assert len(requetes) == 1
+    reseau(refus)
+    with pytest.raises(ErreurDepot, match="2004"):
+        DepotPcloud(US).deposer("a.json", b"{}")
+
+
 def test_une_reponse_illisible_est_montree_sans_le_code(reseau, caplog):
     reseau(*[f"<html>{CODE} trop de dossiers".encode()] * 3)
     with pytest.raises(ErreurDepot, match="trop de dossiers") as e:

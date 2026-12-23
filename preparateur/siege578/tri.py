@@ -18,6 +18,7 @@ from .modeles import Scrutin
 
 MODELE_TRI = "claude-haiku-5-5"
 MAX_TOKENS_TRI = 20_000
+PAR_JOUR = 6  # votes gardés au plus, ceux pris d'office compris
 VIE_MIN, CONCRET_MIN = 3, 3  # notes exigées, sur 4 ; au-dessous, le vote est trop abstrait
 EXTRAIT = 1_800  # caractères du débat montrés pour un vote
 TOTAL = 240_000  # caractères de tous les extraits d'une journée : au-delà, le tarif du modèle augmente
@@ -124,6 +125,11 @@ def d_office(scrutins: list[Scrutin]) -> dict[str, str]:
     return {s.uid: raison_d_office(s) for s in gardes.values()}
 
 
+def limiter(raisons: dict[str, str]) -> dict[str, str]:
+    """Les premiers votes d'une journée : ceux pris d'office, puis les mieux notés."""
+    return dict(list(raisons.items())[:PAR_JOUR])
+
+
 def _sans_noms(texte: str) -> str:
     """Débat sans le nom ni le groupe de ceux qui parlent, et sans résultat annoncé entre parenthèses."""
     return _RESULTAT.sub("", _ORATEUR.sub("– ", texte)).strip()
@@ -158,7 +164,7 @@ def trier(
     noms_cites: Callable[[str], bool],
     payer: Callable[[float], None],
 ) -> dict[str, str]:
-    """Raison de chaque vote gardé parmi `scrutins`, qui ne sont pas pris d'office.
+    """Raison de chaque vote gardé parmi `scrutins`, qui ne sont pas pris d'office, du mieux noté au moins bien noté.
 
     `payer` reçoit le coût dès la réponse, même inutilisable ; ValueError si elle l'est.
     """
@@ -189,4 +195,4 @@ def trier(
         cle = (s.dossier_ref, n["sujet"].strip().casefold())
         if cle not in retenus or rang > retenus[cle][0]:
             retenus[cle] = (rang, s.uid, n["raison"].strip())
-    return {uid: "" if noms_cites(raison) else raison for _, uid, raison in retenus.values()}
+    return {uid: "" if noms_cites(raison) else raison for _, uid, raison in sorted(retenus.values(), reverse=True)}

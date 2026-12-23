@@ -275,6 +275,7 @@ def _trier(
             journal.error("Tri du %s impossible, à reprendre plus tard (%s : %s).", cle, type(e).__name__, e)
             erreur = erreur or e
             continue
+        raisons = tri.limiter(raisons)
         gardees[cle] = [s for s in scrutins if s.uid in raisons]
         etat.raisons |= {uid: r for uid, r in raisons.items() if uid not in connus and r}
         journal.info("%s : %d vote(s) gardé(s) sur %d.", cle, len(gardees[cle]), len(scrutins))

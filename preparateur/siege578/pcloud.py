@@ -132,7 +132,7 @@ class DepotPcloud:
         if code in _PASSAGERS:
             raise _Panne(f"code {code}")
         if code:
-            explication = str(json.loads(corps).get("error", "")).replace(self._code, "***")
+            explication = str((_reponse(corps) or {}).get("error", "")).replace(self._code, "***")
             journal.warning("pCloud répond le code %d : %s", code, explication[:200])
         return code
 
@@ -163,9 +163,22 @@ class DepotPcloud:
             return f"panne réseau ({type(e).__name__})", b""
 
 
-def _code_resultat(corps: bytes) -> int | None:
+def _reponse(corps: bytes) -> dict | None:
+    """Dernier objet JSON de la réponse, qui donne le sort de l'envoi.
+
+    Quand pCloud ne peut plus créer de dossier ce jour-là, il le dit dans un premier objet (code 2004), dépose les
+    fichiers à côté des dossiers, puis répond normalement dans un second.
+    """
     try:
-        code = json.loads(corps)["result"]
-    except (ValueError, KeyError, TypeError):
+        texte, objet = corps.decode("utf-8").strip(), None
+        while texte:
+            objet, fin = json.JSONDecoder().raw_decode(texte)
+            texte = texte[fin:].lstrip()
+    except ValueError:
         return None
+    return objet if isinstance(objet, dict) else None
+
+
+def _code_resultat(corps: bytes) -> int | None:
+    code = (_reponse(corps) or {}).get("result")
     return code if type(code) is int else None

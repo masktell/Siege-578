@@ -34,10 +34,11 @@ GitHub ne garde que le code et un fichier d'état, `donnees/etat.json` : ce qui 
 
 ## Le choix des votes
 
-En mode `normal` (`preparateur/siege578/tri.py`), le nombre de votes par jour n'est pas fixé :
+En mode `normal` (`preparateur/siege578/tri.py`), une journée donne de 0 à 6 votes :
 
 - les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet ;
 - Claude Haiku 5.5 donne aux autres deux notes sur 4 : l'effet sur la vie de personnes (3 au moins) et la facilité à se représenter ce qui change (3 au moins). Entre deux votes sur la même question, un seul est gardé.
+- au-delà de 6, il reste les votes pris d'office, puis les mieux notés.
 
 Le modèle ne reçoit ni le résultat, ni le nom ou le groupe de ceux qui parlent. Une phrase, affichée en haut de la fiche, dit pourquoi le vote a été choisi. Une journée dont le tri échoue est reprise à l'exécution suivante.
 
