@@ -20,7 +20,7 @@ from .budget import PLAFOND, cout, mois
 from .etat import Etat
 from .fiches import SCHEMA_FICHE, SCHEMA_RELECTURE
 
-MODELE = "claude-opus-5-5"
+MODELE = "claude-sonnet-5-6"
 MAX_TOKENS = 8000
 EFFORT = "medium"
 PAUSE = 60  # secondes entre deux consultations d'un lot

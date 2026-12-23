@@ -86,12 +86,20 @@ fun EcranVote(
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (fiche.situation.isNotBlank()) Text(texteMarque(fiche.situation), style = MaterialTheme.typography.bodyLarge)
             Partie("Ce qu’on vote", fiche.quoi)
             Partie("Pourquoi", fiche.pourquoi)
             Partie("La loi", fiche.contexteLoi)
-            Arguments("Arguments pour", fiche.argumentsPour, vote, VERT)
-            Arguments("Arguments contre", fiche.argumentsContreFond, vote, ROUGE)
-            Arguments("Contre, car jugé insuffisant", fiche.argumentsContreInsuffisant, vote, ROUGE)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Encadre("Le contexte du vote", fiche.contexte)
+                Encadre("Aujourd’hui", fiche.aujourdhui)
+                Encadre("Si le pour gagne", fiche.siPour, VERT)
+                Encadre("Si le contre gagne", fiche.siContre, ROUGE)
+                Encadre("En chiffres", fiche.enChiffres)
+            }
+            Arguments("Pour", fiche.argumentsPour, vote, VERT)
+            Arguments("Contre l’idée", fiche.argumentsContreFond, vote, ROUGE)
+            Arguments("Contre, car ça ne va pas assez loin", fiche.argumentsContreInsuffisant, vote, AMBRE)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Bulletin(choix, onVoter, onAnnuler)
             if (vote) Resultats(scrutin, groupes, deputes, onDepute, onDebat)
@@ -106,9 +114,24 @@ private fun Intertitre(texte: String, couleur: Color = MaterialTheme.colorScheme
 )
 
 @Composable
-private fun Partie(titre: String, texte: String) = Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-    Intertitre(titre)
-    Text(texte, style = MaterialTheme.typography.bodyLarge)
+private fun Partie(titre: String, texte: String) {
+    if (texte.isBlank()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Intertitre(titre)
+        Text(texte, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun Encadre(titre: String, texte: String, teinte: Color? = null) {
+    if (texte.isBlank()) return
+    Column(
+        Modifier.fillMaxWidth().panneau(teinte).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Intertitre(titre, teinte ?: MaterialTheme.colorScheme.primary)
+        Text(texteMarque(texte), style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
 @Composable
@@ -116,13 +139,16 @@ private fun Arguments(titre: String, arguments: List<Argument>, avecGroupes: Boo
     if (arguments.isEmpty()) return
     Column(
         Modifier.fillMaxWidth().panneau(teinte).padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Intertitre(titre, teinte)
         for (argument in arguments) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("–", style = MaterialTheme.typography.bodyLarge)
+            if (argument.accroche.isBlank()) Text("–", style = MaterialTheme.typography.bodyLarge)
             Column {
-                Text(argument.texte, style = MaterialTheme.typography.bodyLarge)
+                if (argument.accroche.isNotBlank()) {
+                    Text(argument.accroche, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                Text(texteMarque(argument.texte), style = MaterialTheme.typography.bodyLarge)
                 if (avecGroupes && argument.groupes.isNotEmpty()) {
                     Text(
                         "Porté par : ${argument.groupes.joinToString()}",

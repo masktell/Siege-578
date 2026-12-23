@@ -175,9 +175,15 @@ class ActualisationTest {
     }
 
     @Test
+    fun `un index de version 2 se lit aussi`() = runBlocking {
+        val index = INDEX_JSON.replace("\"version\": 1", "\"version\": 2")
+        assertEquals(2, actualisation.lancer(dossier().apply { fichiers["index-20261223T080000Z.json"] = index }).nouveaux)
+    }
+
+    @Test
     fun `dossier sans index, version inconnue et index abime ont leur raison`() {
         assertEquals(Raison.DOSSIER_VIDE, raison(FauxDossier("groupes-3f2a9c1d7e40.json" to GROUPES_JSON)))
-        val futur = """{"version": 2, "tout": "change"}"""
+        val futur = """{"version": 3, "tout": "change"}"""
         assertEquals(Raison.VERSION, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = futur }))
         assertEquals(Raison.SERVICE, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = "{" }))
     }

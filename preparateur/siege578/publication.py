@@ -9,7 +9,7 @@ from datetime import date, datetime, timezone
 
 from .modeles import Acteurs, Depute, Groupe, Parole, PositionGroupe, Scrutin, VotesDeputes
 
-VERSION = 1
+VERSION = 2
 LONGUEUR_TITRE = 60  # du titre dans le nom d'un fichier
 _PRESIDENCE = re.compile(r"(M\.|Mme) (le|la) président", re.IGNORECASE)
 _GROUPE_DANS_LE_NOM = re.compile(r"\s*\([^)]*\)\s*$")

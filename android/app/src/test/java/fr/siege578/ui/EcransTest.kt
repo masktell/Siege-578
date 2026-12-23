@@ -34,6 +34,7 @@ import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.Seance
 import fr.siege578.donnees.VotesDeputes
 import fr.siege578.donnees.lireLien
+import fr.siege578.donnees.scrutinExempleJson
 import fr.siege578.donnees.scrutinJson
 import fr.siege578.donnees.votesJson
 import org.junit.Assert.assertEquals
@@ -102,6 +103,16 @@ class EcransTest {
         bouton("Abstention").performScrollTo().performClick()
         assertEquals(Choix.ABSTENTION, choisi)
         bouton("Abstention").assertIsSelected()
+    }
+
+    @Test
+    fun `une fiche ecrite autour d'un exemple s'affiche sans ses marques ni ses parties vides`() {
+        val exemple = FORMAT.decodeFromString<Scrutin>(scrutinExempleJson("VTANR5L17V10446"))
+        page.setContent { EcranVote(exemple, "Le logement", groupes, null, {}, {}) }
+        for (texte in listOf("Imaginez un village isolé.", "Le contexte du vote", "Rien avant 12\u00A0mois.", "Si le pour gagne", "Du temps en plus", "Un argument pour."))
+            page.onNodeWithText(texte).assertExists()
+        for (absent in listOf("**", "==", "En chiffres", "Ce qu’on vote", "Pourquoi", "La loi")) compte(absent, 0)
+        for (secret in secrets) compte(secret, 0)
     }
 
     @Test

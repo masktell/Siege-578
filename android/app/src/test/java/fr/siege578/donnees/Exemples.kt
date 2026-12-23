@@ -35,6 +35,13 @@ fun scrutinJson(uid: String, date: String = "2026-12-15", loi: String = "L1", ti
   ]
 }"""
 
+/** Le même scrutin, avec une fiche écrite autour d'un exemple. */
+fun scrutinExempleJson(uid: String) = scrutinJson(uid).replace(
+    "\"quoi\": \"Ce qui est voté.\", \"pourquoi\": \"Le but.\", \"contexte_loi\": \"Le contexte.\",",
+    """"situation": "Imaginez un **village isolé**.", "contexte": "On vote un changement.", "aujourdhui": "Rien avant ==12 mois==.", "si_pour": "Le délai passe à ==10 ans==.",
+    "si_contre": "Le délai reste à voter.", "en_chiffres": "",""",
+).replace("{\"texte\": \"Un argument pour.\"", "{\"accroche\": \"Du temps en plus\", \"texte\": \"Un argument **pour**.\"")
+
 const val F_VOTES = "2026-12-15_votes-VTANR5L17V10446-aaaaaaaaaaaa.json"
 
 /** Le même index, où le premier scrutin a le vote de chaque député. */

@@ -39,13 +39,16 @@ PASSAGE = Passage("Mme Durand (RN) : Cet article coûte trop cher.\nM. le minist
 SANS_DEBAT = Passage("", False)
 FICHE = {
     "titre_simple": "Supprimer l'article 2",
-    "quoi": "L'amendement supprime l'article 2.",
-    "pourquoi": "Ses auteurs jugent l'article trop coûteux.",
-    "contexte_loi": "Le projet de loi porte sur l'eau.",
-    "arguments_pour": [{"texte": "L'article coûterait trop cher.", "groupes": ["RN"]}],
-    "arguments_contre_fond": [{"texte": "Ses opposants jugent l'article utile.", "groupes": []}],
+    "situation": "Imaginez une commune qui paie son eau ==3 euros== le mètre cube.",
+    "contexte": "Les députés discutent d'une loi sur l'eau.",
+    "aujourdhui": "Elle **fixe seule** son prix.",
+    "si_pour": "Elle continue de fixer seule son prix.",
+    "si_contre": "La proposition de prix unique reste à voter.",
+    "en_chiffres": "Le prix a augmenté de ==10 %== en ==5 ans==.",
+    "arguments_pour": [{"accroche": "Une raison", "texte": "L'article coûterait trop cher.", "groupes": ["RN"]}],
+    "arguments_contre_fond": [{"accroche": "Une raison", "texte": "Ses opposants jugent l'article utile.", "groupes": []}],
     "arguments_contre_insuffisant": [
-        {"texte": "Supprimer ce seul article ne suffirait pas à réduire les coûts.", "groupes": ["EPR", "LFI-NFP"]}
+        {"accroche": "Une raison", "texte": "Supprimer ce seul article ne suffirait pas à réduire les coûts.", "groupes": ["EPR", "LFI-NFP"]}
     ],
 }
 LISTES = ("arguments_pour", "arguments_contre_fond", "arguments_contre_insuffisant")
@@ -56,20 +59,22 @@ def fiche(**champs):
 
 
 def args(n, texte="Un argument."):
-    return [{"texte": texte, "groupes": []} for _ in range(n)]
+    return [{"accroche": "Une raison", "texte": texte, "groupes": []} for _ in range(n)]
 
 
 def test_fiche_correcte():
     assert controler(FICHE, GROUPES) == []
 
 
-def test_limite_de_350_mots_sans_compter_les_sigles():
-    vide = fiche(**{c: [] for c in LISTES}, titre_simple="Titre", pourquoi="But", contexte_loi="Loi")
-    assert controler({**vide, "quoi": "mot " * 347}, GROUPES) == []
-    [motif] = controler({**vide, "quoi": "mot " * 348}, GROUPES)
-    assert "351 mots" in motif
+def test_limite_de_400_mots_sans_compter_les_sigles():
+    courts = {"titre_simple": "Titre", "contexte": "Loi", "aujourdhui": "", "si_pour": "Oui", "si_contre": "Non", "en_chiffres": ""}
+    vide = fiche(**{c: [] for c in LISTES}, **courts)
+    assert controler({**vide, "situation": "mot " * 396}, GROUPES) == []
+    [motif] = controler({**vide, "situation": "mot " * 397}, GROUPES)
+    assert "401 mots" in motif
     # Les arguments comptent, pas leurs sigles ni la ponctuation isolée.
-    un = {**vide, "quoi": "mot " * 345 + "« » : ;", "arguments_pour": [{"texte": "deux mots", "groupes": ["RN"]}]}
+    argument = {"accroche": "Une raison", "texte": "deux mots", "groupes": ["RN"]}
+    un = {**vide, "situation": "mot " * 392 + "« » : ;", "arguments_pour": [argument]}
     assert controler(un, GROUPES) == []
 
 
@@ -85,14 +90,39 @@ def test_equilibre_des_camps(pour, fond, insuffisant, ecart):
 
 
 def test_sigle_inconnu():
-    [motif] = controler(fiche(arguments_pour=[{"texte": "Trop cher.", "groupes": ["RN", "XYZ"]}]), GROUPES)
+    [motif] = controler(fiche(arguments_pour=[{"accroche": "Une raison", "texte": "Trop cher.", "groupes": ["RN", "XYZ"]}]), GROUPES)
     assert "XYZ" in motif
 
 
-@pytest.mark.parametrize("champ", ["titre_simple", "quoi", "pourquoi", "contexte_loi"])
+@pytest.mark.parametrize("champ", ["titre_simple", "situation", "contexte", "si_pour", "si_contre"])
 def test_champ_vide(champ):
     [motif] = controler(fiche(**{champ: " \n"}), GROUPES)
     assert champ in motif
+
+
+@pytest.mark.parametrize("champ", ["aujourdhui", "en_chiffres"])
+def test_champ_que_le_debat_peut_laisser_vide(champ):
+    assert controler(fiche(**{champ: ""}), GROUPES) == []
+
+
+@pytest.mark.parametrize(
+    "champs",
+    [
+        {"situation": "Un **gras jamais fermé."},
+        {"en_chiffres": "Il faut ==5 ans."},
+        {"titre_simple": "Garder **dix ans** la licence"},
+        {"arguments_pour": [{"accroche": "==5 ans== ne suffisent pas", "texte": "Oui.", "groupes": []}]},
+    ],
+)
+def test_marque_mal_placee(champs):
+    [motif] = controler(fiche(**champs), GROUPES)
+    assert next(iter(champs)) in motif
+
+
+def test_une_marque_ne_cache_pas_un_nom():
+    assert noms_cites(fiche(situation="Le Rassemblement **National** approuve."), GROUPES)
+    assert noms_cites(fiche(situation="Les **Républicains** approuvent."), GROUPES)
+    assert noms_cites(fiche(arguments_pour=[{"accroche": "Le RN approuve", "texte": "Oui.", "groupes": []}]), GROUPES)
 
 
 @pytest.mark.parametrize("champ", LISTES)
@@ -151,8 +181,8 @@ def test_argument_vide(champ):
     ],
 )
 def test_parti_groupe_ou_elu_nomme_dans_un_texte(texte):
-    [motif] = controler(fiche(quoi=texte), GROUPES)
-    assert "quoi" in motif
+    [motif] = controler(fiche(situation=texte), GROUPES)
+    assert "situation" in motif
     [motif] = controler(fiche(arguments_pour=args(1, texte)), GROUPES)
     assert "arguments_pour" in motif
 
@@ -180,10 +210,10 @@ def test_parti_groupe_ou_elu_nomme_dans_un_texte(texte):
     ],
 )
 def test_pas_de_faux_positif(texte):
-    assert controler(fiche(quoi=texte), GROUPES) == []
+    assert controler(fiche(situation=texte), GROUPES) == []
 
 
-@pytest.mark.parametrize("champ", ["titre_simple", "quoi", "pourquoi", "contexte_loi", *LISTES])
+@pytest.mark.parametrize("champ", ["titre_simple", "situation", "contexte", "aujourdhui", "si_pour", "si_contre", "en_chiffres", *LISTES])
 @pytest.mark.parametrize("texte", ["Le RN y est opposé.", "La gauche y est opposée.", "Mme Dupont y est opposée."])
 def test_noms_cites_dans_chaque_texte(champ, texte):
     f = fiche(**{champ: args(1, texte) if champ in LISTES else texte})
@@ -192,13 +222,13 @@ def test_noms_cites_dans_chaque_texte(champ, texte):
 
 
 def test_les_autres_defauts_ne_sont_pas_des_noms():
-    f = fiche(titre_simple="", quoi="mot " * 400, arguments_pour=[{"texte": "Trop cher.", "groupes": ["XYZ"]}] * 4)
+    f = fiche(titre_simple="", situation="mot " * 450, arguments_pour=[{"accroche": "Une raison", "texte": "Trop cher.", "groupes": ["XYZ"]}] * 4)
     assert len(controler(f, GROUPES)) == 4
     assert noms_cites(f, GROUPES) == []
 
 
 def test_groupe_epr_reste_detecte_dans_un_texte_sur_le_nucleaire():
-    assert controler(fiche(quoi="Le groupe EPR soutient le nucléaire."), GROUPES)
+    assert controler(fiche(situation="Le groupe EPR soutient le nucléaire."), GROUPES)
 
 
 def objets(schema):
@@ -220,7 +250,7 @@ def test_schemas_acceptes_par_les_sorties_structurees(schema):
 def test_champs_des_schemas():
     assert list(SCHEMA_FICHE["properties"]) == list(FICHE)
     for champ in LISTES:
-        assert list(SCHEMA_FICHE["properties"][champ]["items"]["properties"]) == ["texte", "groupes"]
+        assert list(SCHEMA_FICHE["properties"][champ]["items"]["properties"]) == ["accroche", "texte", "groupes"]
     assert list(SCHEMA_RELECTURE["properties"]) == ["conforme", "motifs"]
 
 
@@ -230,7 +260,7 @@ def test_prompt_de_redaction():
         assert attendu in message
     for g in GROUPES:
         assert f"{g.sigle} : {g.nom}" in message
-    assert "350" in systeme
+    assert "400" in systeme
     # Ni le sort du scrutin ni le décompte ne sont fournis hors du débat.
     assert "rejeté" not in message and "654" not in message
 
@@ -263,23 +293,22 @@ def test_les_deux_prompts_precisent_ce_que_designe_la_mesure():
         assert "« la mesure », « ses auteurs » et « l'objectif »" in systeme
         assert "la suppression, et non l'article" in systeme
     descriptions = SCHEMA_FICHE["properties"]
-    for champ in ("pourquoi", "arguments_contre_insuffisant"):
-        assert "mis aux voix" in descriptions[champ]["description"]
+    assert "mis aux voix" in descriptions["arguments_contre_insuffisant"]["description"]
 
 
 def test_prompt_de_correction():
-    motifs = ["Argument absent du débat.", "351 mots"]
+    motifs = ["Argument absent du débat.", "401 mots"]
     systeme, message = prompt_correction(SCRUTIN, "Eau", PASSAGE, GROUPES, FICHE, motifs)
     systeme_redaction, message_redaction = prompt_redaction(SCRUTIN, "Eau", PASSAGE, GROUPES)
     assert systeme == systeme_redaction
     assert message.startswith(message_redaction)
-    assert FICHE["pourquoi"] in message
+    assert FICHE["situation"] in message
     assert all(m in message for m in motifs)
 
 
 def test_prompt_de_relecture():
     systeme, message = prompt_relecture(SCRUTIN, PASSAGE, FICHE)
-    assert TITRE in message and PASSAGE.texte in message and FICHE["pourquoi"] in message
+    assert TITRE in message and PASSAGE.texte in message and FICHE["situation"] in message
     assert "LFI-NFP" in message
     assert systeme != prompt_redaction(SCRUTIN, "Eau", PASSAGE, GROUPES)[0]
     _, message = prompt_relecture(SCRUTIN, SANS_DEBAT, FICHE)

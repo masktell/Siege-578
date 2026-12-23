@@ -18,6 +18,7 @@ PAROLES_APRES = 2
 journal = logging.getLogger(__name__)
 
 _NUMERO_DU_TITRE = re.compile(r"amend\w*\s+n[o°º]s?\s*(\d+)", re.IGNORECASE)
+_AMENDEMENT_PARENT = re.compile(r"sous-amendement\b.*?\bà l['’]amendement\s+n[o°º]s?\s*(\d+)", re.IGNORECASE)
 _LISTE_DE_NUMEROS = re.compile(
     r"\bn[o°º]s?((?:\s*(?:\d+|,|\bet\b|\bou\b|\bà\b|identiques?|rectifiée?s?|\(rect\.\)))+)"
 )
@@ -178,6 +179,19 @@ def _debut_de_section(paroles: list[Parole], i: int) -> int:
     return debut
 
 
+def _debut_avec_parent(paroles: list[Parole], i: int, scrutin: Scrutin) -> int:
+    """Début du débat ; pour un sous-amendement, la présentation de l'amendement qu'il modifie, si elle précède."""
+    debut = _debut(paroles, i, _numero(scrutin))
+    parent = _AMENDEMENT_PARENT.search(scrutin.titre)
+    if parent is None:
+        return debut
+    for j in range(_debut_de_section(paroles, i), debut):
+        texte = paroles[j].texte
+        if not paroles[j].titre and _cite(texte, parent.group(1)) and _PRESENTATION.search(texte) and not _VOTE.search(texte):
+            return j
+    return debut
+
+
 def _debut(paroles: list[Parole], i: int, numero: str | None) -> int:
     debut = _debut_de_section(paroles, i)
     if numero is None:
@@ -272,8 +286,7 @@ def extraire_passage(
         retenues = paroles[debut:fin] + _avant_resultat(paroles[fin])
         lignes = [_ligne(p, acteurs) for p in retenues]
     else:
-        numero = _numero(s)
-        debut = _debut(paroles, i, numero)
+        debut = _debut_avec_parent(paroles, i, s)
         # Un autre amendement peut avoir eu exactement les mêmes nombres : ils sont retirés aussi.
         annonces = {*_resultats(s, paroles), i}
         retenues = [
@@ -298,7 +311,7 @@ def bornes(s: Scrutin, paroles: list[Parole], scrutins_seance: list[Scrutin]) ->
     i = _trouver_resultat(s, paroles, scrutins_seance)
     if i is None:
         return None
-    debut = _dernier_titre_censure(paroles, i) if s.type_code == "MOC" else _debut(paroles, i, _numero(s))
+    debut = _dernier_titre_censure(paroles, i) if s.type_code == "MOC" else _debut_avec_parent(paroles, i, s)
     fin = i + 1
     if fin < len(paroles) and not paroles[fin].titre and not paroles[fin].orateur:
         fin += 1  # « (L'amendement n'est pas adopté.) »

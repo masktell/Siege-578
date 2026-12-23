@@ -1,7 +1,7 @@
 import logging
 from datetime import date
 
-from siege578.debats import Passage, extraire_passage
+from siege578.debats import Passage, bornes, extraire_passage
 from siege578.modeles import Acteurs, Groupe, Parole, Scrutin
 
 SEANCE = "S1"
@@ -87,6 +87,25 @@ def test_numero_du_sous_amendement_et_mention_rectifie():
     p = passage(s36, paroles, [s88])
     assert "Reprise de l'amendement n° 36" in p.texte
     assert "Sous-amendement n° 88" not in p.texte
+
+
+def test_un_sous_amendement_commence_a_la_presentation_de_l_amendement_modifie():
+    paroles = [
+        titre("Après l'article 1er", 3),
+        parole("La parole est à M. A, pour soutenir l'amendement no 1."),
+        parole("Un tout autre sujet."),
+        parole("Je suis saisi de deux amendements identiques, nos 2 et 33. La parole est à M. B."),
+        parole("Nous proposons cinq ans au lieu de douze mois."),
+        parole("La parole est à M. C, pour soutenir le sous-amendement no 61."),
+        parole("Il porte cinq ans à dix ans."),
+        parole("Je mets aux voix le sous-amendement no 61."),
+        resultat(50, 30, 20),
+    ]
+    s61 = scrutin(1, "le sous-amendement n° 61 de M. C à l'amendement n° 2 de M. B et l'amendement identique suivant.")
+    texte = passage(s61, paroles).texte
+    assert "au lieu de douze mois" in texte and "dix ans" in texte
+    assert "tout autre sujet" not in texte
+    assert bornes(s61, paroles, [s61]) == (3, 9)
 
 
 def test_resultats_identiques_departages_par_numero():

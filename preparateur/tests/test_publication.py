@@ -115,7 +115,7 @@ def test_fichier_index():
     nom, contenu = fichier_index(publies, "groupes-0123456789ab.json", MAINTENANT)
     assert nom == "index-20261218T060000Z.json"
     assert json.loads(contenu) == {
-        "version": 1, "genere_le": "2026-12-18T06:00:00Z", "groupes": "groupes-0123456789ab.json",
+        "version": 2, "genere_le": "2026-12-18T06:00:00Z", "groupes": "groupes-0123456789ab.json",
         "lois": [
             {"id": "D1", "titre": "Le logement", "dernier_vote": "2026-11-30",
              "scrutins": [{"uid": "V3", "fichier": "V3-c.json"}, {"uid": "V1", "fichier": "V1-a.json"}]},

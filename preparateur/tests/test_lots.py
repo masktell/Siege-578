@@ -17,17 +17,20 @@ from siege578.lots import avancer, pretes
 
 FICHE = {
     "titre_simple": "Supprimer l'article 2",
-    "quoi": "Le vote porte sur l'article 2.",
-    "pourquoi": "Ses auteurs veulent réduire les coûts.",
-    "contexte_loi": "La loi porte sur l'eau.",
-    "arguments_pour": [{"texte": "Ses partisans le jugent cher.", "groupes": ["RN"]}],
-    "arguments_contre_fond": [{"texte": "Ses opposants le jugent utile.", "groupes": []}],
+    "situation": "Imaginez une commune qui paie son eau.",
+    "contexte": "Les députés discutent d'une loi sur l'eau.",
+    "aujourdhui": "L'article 2 n'existe pas encore.",
+    "si_pour": "L'article 2 disparaît.",
+    "si_contre": "L'article 2 reste.",
+    "en_chiffres": "",
+    "arguments_pour": [{"accroche": "Une raison", "texte": "Ses partisans le jugent cher.", "groupes": ["RN"]}],
+    "arguments_contre_fond": [{"accroche": "Une raison", "texte": "Ses opposants le jugent utile.", "groupes": []}],
     "arguments_contre_insuffisant": [],
 }
 CORRIGEE = {**FICHE, "titre_simple": "Retirer l'article 2"}
-NOMMEE = {**FICHE, "quoi": "Le RN défend cet article."}
+NOMMEE = {**FICHE, "situation": "Le RN défend cet article."}
 OUI = {"conforme": True, "motifs": []}
-NON = {"conforme": False, "motifs": ["quoi : parti pris."]}
+NON = {"conforme": False, "motifs": ["situation : parti pris."]}
 DEBUT = datetime(2026, 12, 18, 6, 0)
 MAXIMUM = cout(1000, 8000)  # une requête dans ces tests
 
@@ -41,7 +44,7 @@ def reussi(contenu, stop="end_turn", entree=1000, sortie=500, **usage):
     return {
         "type": "succeeded",
         "message": {
-            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-sonnet-5-6",
             "content": [
                 {"type": "thinking", "thinking": "", "signature": "s"},
                 {"type": "text", "text": texte},
@@ -240,7 +243,7 @@ def test_correction_demandee_par_le_relecteur(banc):
     b = banc({"V1": [reussi(FICHE), reussi(NON), reussi(CORRIGEE), reussi(OUI)]})
     assert b.avancer() == {"V1": {"fiche": CORRIGEE, "a_verifier": False}}
     assert [e["V1"] for e in etapes(b.client)] == ["a_rediger", "a_relire", "a_corriger", "a_relire_2"]
-    assert "quoi : parti pris." in b.client.crees[2][0]["params"]["messages"][0]["content"]
+    assert "situation : parti pris." in b.client.crees[2][0]["params"]["messages"][0]["content"]
 
 
 def test_second_refus_du_relecteur(banc):
@@ -255,7 +258,7 @@ def test_correction_refusee_par_les_controles(banc):
 
 
 @pytest.mark.parametrize(
-    "avis", [{"conforme": True, "motifs": ["quoi : parti pris."]}, {"conforme": False, "motifs": []}]
+    "avis", [{"conforme": True, "motifs": ["situation : parti pris."]}, {"conforme": False, "motifs": []}]
 )
 def test_avis_contradictoire_jamais_pris_pour_un_accord(banc, avis):
     b = banc({"V1": [reussi(FICHE), reussi(avis), reussi(CORRIGEE), reussi(OUI)]})
@@ -296,7 +299,7 @@ def test_parametres_exacts_et_comptage_identique(banc):
     for lot, compte, schema in zip(b.client.crees, b.client.comptes, (SCHEMA_FICHE, SCHEMA_RELECTURE), strict=True):
         params = lot[0]["params"]
         assert set(params) == {"model", "max_tokens", "system", "messages", "output_config"}
-        assert params["model"] == "claude-opus-5-5" and params["max_tokens"] == 8000
+        assert params["model"] == "claude-sonnet-5-6" and params["max_tokens"] == 8000
         assert params["output_config"] == {"effort": "medium", "format": {"type": "json_schema", "schema": schema}}
         assert [m["role"] for m in params["messages"]] == ["user"]
         assert compte == {c: v for c, v in params.items() if c != "max_tokens"}
@@ -340,12 +343,12 @@ ECHECS = {
     "sans texte": SANS_TEXTE,
     "réponse absente": None,
     "liste": reussi([FICHE]),
-    "clé manquante": reussi({c: v for c, v in FICHE.items() if c != "quoi"}),
+    "clé manquante": reussi({c: v for c, v in FICHE.items() if c != "situation"}),
     "clé en trop": reussi({**FICHE, "avis": "pour"}),
-    "type faux": reussi({**FICHE, "quoi": 3}),
-    "argument mal formé": reussi({**FICHE, "arguments_pour": [{"texte": "Oui."}]}),
-    "groupes mal formés": reussi({**FICHE, "arguments_pour": [{"texte": "Oui.", "groupes": [1]}]}),
-    "caractère impossible à écrire": reussi(json.dumps({**FICHE, "quoi": "\ud800"})),
+    "type faux": reussi({**FICHE, "situation": 3}),
+    "argument mal formé": reussi({**FICHE, "arguments_pour": [{"texte": "Oui.", "groupes": []}]}),
+    "groupes mal formés": reussi({**FICHE, "arguments_pour": [{"accroche": "Une raison", "texte": "Oui.", "groupes": [1]}]}),
+    "caractère impossible à écrire": reussi(json.dumps({**FICHE, "situation": "\ud800"})),
 }
 
 
@@ -375,7 +378,7 @@ def test_deux_echecs_gardent_la_fiche_existante_a_verifier(banc, etape, stop):
 
 def nommer(b):
     """Contrôles qui trouvent un nom dans NOMMEE, en plus d'un défaut ordinaire dans toutes les fiches."""
-    b.noms_cites = lambda fiche: ["quoi : nom du RN"] if fiche == NOMMEE else []
+    b.noms_cites = lambda fiche: ["situation : nom du RN"] if fiche == NOMMEE else []
     b.controler = lambda fiche: ["trop long", *b.noms_cites(fiche)]
 
 
@@ -384,7 +387,7 @@ def abandonnee(b):
     assert list(b.etat.abandons) == ["V1"]
     assert charger(b.chemin) == b.etat
     raison = b.etat.abandons["V1"]
-    return "nomme" in raison and "quoi : nom du RN" in raison and "trop long" not in raison
+    return "nomme" in raison and "situation : nom du RN" in raison and "trop long" not in raison
 
 
 def test_correction_qui_nomme_encore_un_parti_abandonnee(banc, caplog):
@@ -418,7 +421,7 @@ def test_un_nom_retire_par_la_correction_n_empeche_pas_la_publication(banc):
 
 
 def test_seconde_relecture_defavorable_sans_nom_reste_publiable(banc):
-    b = banc({"V1": [reussi({"conforme": False, "motifs": ["quoi : nomme le groupe RN."]})]},
+    b = banc({"V1": [reussi({"conforme": False, "motifs": ["situation : nomme le groupe RN."]})]},
              en_cours={"V1": entree("a_relire_2", CORRIGEE)})
     nommer(b)
     assert b.avancer() == {"V1": {"fiche": CORRIGEE, "a_verifier": True}}

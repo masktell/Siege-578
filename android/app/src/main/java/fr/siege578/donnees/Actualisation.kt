@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 /** `manquants` : fiches annoncées par l'index, mais absentes du dossier ou illisibles. `details` : votes de députés et séances reçus. */
 data class Bilan(val nouveaux: Int, val manquants: Int, val details: Int = 0)
 
-private const val VERSION_CONNUE = 1
+/** La version 2 ajoute les fiches écrites autour d'un exemple ; celles de la version 1 se lisent toujours. */
+private const val VERSION_CONNUE = 2
 
 /** Recopie dans la base ce que le dossier a de nouveau. Rien n'est écrit avant que tout soit téléchargé. */
 class Actualisation(private val dao: VotesDao) {
@@ -61,7 +62,7 @@ class Actualisation(private val dao: VotesDao) {
             ?: throw ErreurPcloud("Ce dossier ne contient pas encore de fiches de vote.", Raison.DOSSIER_VIDE)
         val contenu = dossier.telecharger(fichiers.getValue(nom))
         val version = lire<Version>(contenu)?.version ?: throw ErreurPcloud(INCOMPLET, Raison.SERVICE)
-        if (version != VERSION_CONNUE) {
+        if (version > VERSION_CONNUE) {
             throw ErreurPcloud("Ces fiches demandent une version plus récente de l’application.", Raison.VERSION)
         }
         return lire<Index>(contenu) ?: throw ErreurPcloud(INCOMPLET, Raison.SERVICE)

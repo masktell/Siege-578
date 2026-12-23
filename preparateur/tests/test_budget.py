@@ -4,7 +4,7 @@ from siege578.budget import PLAFOND, cout, mois
 
 
 def test_cout_au_tarif_batch():
-    assert cout(1_000_000, 100_000) == 3.0
+    assert cout(1_000_000, 100_000) == 1.5
     assert cout(0, 0) == 0.0
 
 

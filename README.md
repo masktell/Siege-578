@@ -22,7 +22,7 @@ Pas besoin de s'y connaître en politique : chaque texte est expliqué avec des 
 
 <img src="docs/images/captures.png" alt="Trois écrans : la fiche d'un texte, le résultat du vote dans l'hémicycle, et les partis les plus proches de vos votes" width="100%">
 
-1. **Vous lisez** ce qu'on vote, pourquoi, et les arguments pour et contre.
+1. **Vous lisez** un exemple concret, ce qu'on vote exactement, ce qui changerait, et les arguments pour et contre.
 2. **Vous votez** pour, contre ou abstention. Ensuite seulement, l'application montre ce qu'ont fait les députés.
 3. **Vous vous situez** : le tableau de bord dit avec quels partis vous êtes le plus souvent d'accord.
 

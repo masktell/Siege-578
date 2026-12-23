@@ -17,6 +17,15 @@ class ModelesTest {
     }
 
     @Test
+    fun `une fiche ecrite autour d'un exemple se lit`() {
+        val f = FORMAT.decodeFromString<Scrutin>(scrutinExempleJson("VTANR5L17V10446")).fiche
+        assertEquals("Imaginez un **village isolé**.", f.situation)
+        assertEquals("Le délai passe à ==10 ans==.", f.siPour)
+        assertEquals("Du temps en plus", f.argumentsPour.single().accroche)
+        assertEquals("", f.quoi)
+    }
+
+    @Test
     fun `l'index et les groupes se lisent`() {
         val index = FORMAT.decodeFromString<Index>(INDEX_JSON)
         assertEquals("VTANR5L17V10446-a1b2c3d4e5f6.json", index.lois[0].scrutins.single().fichier)

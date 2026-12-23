@@ -9,7 +9,7 @@ from siege578.etat import Etat, charger, enregistrer
 def _etat():
     return Etat(
         periodes={"2026-12-07": ["V2", "V1"]},
-        en_cours={"V1": {"etape": "a_relire", "fiche": {"quoi": "Été"}, "motifs": [], "echecs": 1}},
+        en_cours={"V1": {"etape": "a_relire", "fiche": {"situation": "Été"}, "motifs": [], "echecs": 1}},
         terminees=["V0"],
         abandons={"V3": "refus"},
         lot={"id": "msgbatch_1", "etapes": {"V1": "a_relire"}, "cout_max": 0.1 + 0.02},

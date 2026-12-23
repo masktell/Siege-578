@@ -177,13 +177,13 @@ def test_le_passage_et_la_loi_sont_envoyes_a_claude(monde):
         assert "M. Jean Dupont (RN) : L'amendement n° 12 est défendu." in message
         assert "Nombre de votants" not in message
     assert "Loi : Le logement" in redaction and "- RN : Rassemblement National" in redaction
-    assert "quoi : parti pris." in correction
+    assert "situation : parti pris." in correction
     assert "<fiche>" in relecture and "<fiche>" in relecture_2
 
 
 def test_une_fiche_mal_notee_est_corrigee_puis_signalee(monde, caplog):
     monde.scrutin(1, "2026-12-01")
-    trop = {**FICHE, "quoi": "mot " * 400}  # le contrôle sans IA la refuse
+    trop = {**FICHE, "situation": "mot " * 450}  # le contrôle sans IA la refuse
     monde.reponses("V1", suite=[reussi(trop), reussi(FICHE), reussi(NON)])
     monde.lancer()
     assert monde.depot.contenu("V1-")["a_verifier"] is True
@@ -320,7 +320,7 @@ def test_attente_selon_le_mode_puis_reprise(monde, mode, minutes):
 def test_une_fiche_qui_nomme_un_parti_n_est_pas_deposee(monde, caplog):
     for numero, jour in ((1, "2026-12-01"), (2, "2026-12-08")):
         monde.scrutin(numero, jour)
-    nommee = {**FICHE, "quoi": "Le Rassemblement National défend cet article."}
+    nommee = {**FICHE, "situation": "Le Rassemblement National défend cet article."}
     monde.reponses("V1", suite=[reussi(nommee), reussi(nommee)])
     monde.reponses("V2")
     monde.lancer()
@@ -440,7 +440,7 @@ def test_la_correction_relit_le_debat(monde, reponses, fiche, debat):
     """Le débat compte s'il a servi à la fiche publiée, donc pas si la correction a échoué."""
     monde.scrutin(1, "2026-12-01")
     monde.partir_de(
-        en_cours={"V1": entree("a_corriger", FICHE, ["quoi : vague."], debat_trouve=False)},
+        en_cours={"V1": entree("a_corriger", FICHE, ["situation : vague."], debat_trouve=False)},
         periodes={"2026-S49": ["V1"]},
     )
     monde.reponses("V1", suite=reponses)

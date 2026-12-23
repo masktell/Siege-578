@@ -119,25 +119,29 @@ Le préparateur journalise les rattachements incertains.
 ### 6.4 Extraction du passage de débat
 Dans le compte rendu de la séance (`seanceRef`), on repère le passage qui concerne le scrutin :
 - pour un amendement, le point qui porte le numéro de l'amendement (`lienAdt`) ;
+- pour un sous-amendement, le débat à partir de la présentation de l'amendement qu'il modifie ;
 - pour un article, le point de l'article ;
 - pour l'ensemble d'un texte, les explications de vote.
 
 On garde ce passage, avec un peu de contexte autour, limité à environ **15 000 tokens**. Si on ne trouve rien, la fiche est rédigée à partir du titre et du dossier seuls, et elle est marquée `debat_trouve: false`.
 
 ### 6.5 La fiche IA
-- **Modèle : Claude Opus 5.5** (`claude-opus-5-5`), via le SDK Python officiel `anthropic`, avec sorties structurées (`output_config.format`, schéma JSON).
+- **Modèle : Claude Sonnet 5.6** (`claude-sonnet-5-6`), via le SDK Python officiel `anthropic`, avec sorties structurées (`output_config.format`, schéma JSON).
 - **API Batch** (−50 % sur le prix).
 - **Connexion au compte Claude Console** : une clé d'API dédiée au projet, enregistrée en secret GitHub (`ANTHROPIC_API_KEY`). Elle n'est jamais dans le code, dans l'application Android ni dans les journaux. Les tests tournent aussi sur GitHub Actions : aucune clé n'est nécessaire sur le PC.
 - Second garde-fou côté Console : crédits prépayés, rechargement automatique désactivé.
 
-**Contenu d'une fiche**, environ 250 à 350 mots :
-- `titre_simple` : un titre compréhensible ;
-- `quoi` : ce qui est voté, en langage simple ;
-- `pourquoi` : le but, selon ses auteurs ;
-- `contexte_loi` : une phrase sur la loi dont fait partie le vote ;
-- `arguments_pour` : chaque argument est attribué au(x) groupe(s) qui le portent ;
+**Contenu d'une fiche**, environ 320 à 370 mots, 400 au plus, pour un lecteur qui n'y connaît rien :
+- `titre_simple` : un titre qui fait comprendre ce qui est voté ;
+- `situation` : un exemple imaginé et développé (« Imaginez… »), qui montre les personnes concernées des deux côtés ;
+- `contexte` : ce qu'on vote exactement (loi, article, amendement, sous-amendement), dans quelle loi, et ce que prévoyait la proposition de départ ;
+- `aujourdhui`, `si_pour`, `si_contre` : la règle actuelle, puis ce qui se passe selon le résultat ;
+- `en_chiffres` : les chiffres cités dans le débat, avec leur période et leur source ;
+- `arguments_pour` : chaque argument a une accroche, une explication et le ou les groupes qui le portent ;
 - `arguments_contre_fond` : opposés sur le principe ;
 - `arguments_contre_insuffisant` : favorables à l'idée mais jugeant la mesure insuffisante ou mal conçue ; cette liste peut être vide.
+
+`aujourdhui` et `en_chiffres` restent vides si le débat n'en dit rien. Dans les textes, `**…**` marque le gras et `==…==` un chiffre à mettre en avant.
 
 **Neutralité :**
 - Le prompt impose l'absence de jugement et de recommandation, l'attribution de chaque argument à un groupe, et le vocabulaire chargé rapporté entre guillemets.
@@ -146,7 +150,7 @@ On garde ce passage, avec un peu de contexte autour, limité à environ **15 000
 
 **Coût :**
 - Environ 45 votes/mois × (≈ 15 000 tokens d'entrée + relecture), soit ≈ 0,8 M tokens d'entrée et ≈ 0,1 M de sortie.
-- Au tarif Batch d'Opus 5.5 (2 $/M en entrée, 10 $/M en sortie), on arrive à **≈ 1,5 à 2 $/mois**.
+- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie), une fiche relue coûte **≈ 0,03 à 0,05 $**, soit **≈ 2 $/mois**.
 - **Plafond : 5 €/mois.** Avant chaque lot, le préparateur estime le coût (comptage de tokens). Il s'arrête proprement si le cumul mensuel dépasserait le plafond. Les jours non traités sont repris le mois suivant.
 - Le coût réel de chaque appel (champ `usage`) est enregistré dans l'état.
 - **Phase de test** : 5 votes au plus, soit **≈ 0,15 à 0,25 $** au total.

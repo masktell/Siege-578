@@ -66,19 +66,29 @@ data class Scrutin(
 @Serializable
 data class Loi(val id: String, val titre: String)
 
+/**
+ * `situation` à `enChiffres` : la fiche écrite autour d'un exemple, où « **…** » marque le gras et « ==…== » un chiffre.
+ * `quoi`, `pourquoi` et `contexteLoi` : les fiches des index de version 1. Un texte vide n'est pas affiché.
+ */
 @Serializable
 data class Fiche(
     @SerialName("titre_simple") val titreSimple: String,
-    val quoi: String,
-    val pourquoi: String,
-    @SerialName("contexte_loi") val contexteLoi: String,
+    val situation: String = "",
+    val contexte: String = "",
+    val aujourdhui: String = "",
+    @SerialName("si_pour") val siPour: String = "",
+    @SerialName("si_contre") val siContre: String = "",
+    @SerialName("en_chiffres") val enChiffres: String = "",
+    val quoi: String = "",
+    val pourquoi: String = "",
+    @SerialName("contexte_loi") val contexteLoi: String = "",
     @SerialName("arguments_pour") val argumentsPour: List<Argument>,
     @SerialName("arguments_contre_fond") val argumentsContreFond: List<Argument>,
     @SerialName("arguments_contre_insuffisant") val argumentsContreInsuffisant: List<Argument>,
 )
 
 @Serializable
-data class Argument(val texte: String, val groupes: List<String>)
+data class Argument(val texte: String, val groupes: List<String>, val accroche: String = "")
 
 @Serializable
 data class Resultat(val sort: String, val votants: Int, val pour: Int, val contre: Int, val abstentions: Int)

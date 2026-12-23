@@ -95,7 +95,7 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "genere_le": "2026-12-18T05:10:00Z",
   "groupes": "groupes-3f2a9c1d7e40.json",
   "lois": [
@@ -123,10 +123,11 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
   "titre_officiel": "...",
   "loi": { "id": "...", "titre": "..." },
   "fiche": {
-    "titre_simple": "...", "quoi": "...", "pourquoi": "...", "contexte_loi": "...",
-    "arguments_pour": [ { "texte": "...", "groupes": ["SIGLE"] } ],
-    "arguments_contre_fond": [ { "texte": "...", "groupes": ["SIGLE"] } ],
-    "arguments_contre_insuffisant": [ { "texte": "...", "groupes": [] } ]
+    "titre_simple": "...", "situation": "Imaginez...", "contexte": "...",
+    "aujourdhui": "...", "si_pour": "...", "si_contre": "...", "en_chiffres": "...",
+    "arguments_pour": [ { "accroche": "...", "texte": "...", "groupes": ["SIGLE"] } ],
+    "arguments_contre_fond": [ { "accroche": "...", "texte": "...", "groupes": ["SIGLE"] } ],
+    "arguments_contre_insuffisant": [ { "accroche": "...", "texte": "...", "groupes": [] } ]
   },
   "debat_trouve": true,
   "a_verifier": false,
@@ -136,6 +137,8 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
   ]
 }
 ```
+
+Dans les textes de la fiche, `**…**` marque le gras et `==…==` un chiffre à mettre en avant. `aujourdhui` et `en_chiffres` peuvent être vides. L'index est de version 2 ; les fiches des index de version 1 ont `quoi`, `pourquoi` et `contexte_loi` à la place des six textes après le titre, et l'application les lit toujours.
 
 `position` vaut `pour`, `contre`, `abstention` ou `null` (égalité ou aucune voix). `a_verifier` à `true` signale une fiche qui n'a pas passé tous les contrôles (longueur, équilibre, relecture) : l'application peut l'indiquer. Une fiche où un nom de parti, de groupe ou de personne est détecté n'est jamais déposée. `debat_trouve` à `false` signale une fiche rédigée sans le débat.
 

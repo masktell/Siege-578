@@ -32,6 +32,8 @@ private val COULEURS = darkColorScheme(
 
 val VERT = Color(0xFF6FE3A5)
 val ROUGE = Color(0xFFFF8A94)
+/** Contre une mesure jugée insuffisante, sans être contre l'idée. */
+val AMBRE = Color(0xFFFFC46B)
 val GRIS = Color(0xFFB4BFCE)
 val ETEINT = Color(0xFF2B3C5A)
 

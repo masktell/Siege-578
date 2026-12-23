@@ -4,8 +4,8 @@ from __future__ import annotations
 from datetime import datetime
 
 PLAFOND = 5.00  # dollars par mois civil
-TARIF_ENTREE = 2  # dollars par million de tokens, API Batch
-TARIF_SORTIE = 10
+TARIF_ENTREE = 1  # dollars par million de tokens, Claude Sonnet 5.6, API Batch
+TARIF_SORTIE = 5
 
 
 def cout(tokens_entree: int, tokens_sortie: int) -> float:
