@@ -18,7 +18,7 @@ from .modeles import Scrutin
 
 MODELE_TRI = "claude-haiku-5-5"
 MAX_TOKENS_TRI = 20_000
-VIE_MIN, CONCRET_MIN = 3, 2  # notes exigées, sur 4 ; au-dessous, le vote est trop abstrait
+VIE_MIN, CONCRET_MIN = 3, 3  # notes exigées, sur 4 ; au-dessous, le vote est trop abstrait
 EXTRAIT = 1_800  # caractères du débat montrés pour un vote
 TOTAL = 240_000  # caractères de tous les extraits d'une journée : au-delà, le tarif du modèle augmente
 

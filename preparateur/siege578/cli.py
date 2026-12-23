@@ -16,7 +16,7 @@ from pathlib import Path
 import anthropic
 
 from . import tri
-from .budget import PLAFOND, mois
+from .budget import mois, plafond
 from .debats import Passage, bornes, extraire_passage
 from .etat import Etat, charger, enregistrer
 from .fiches import (
@@ -172,7 +172,7 @@ def executer(
             len(etat.abandons) - abandons,
             sum(etat.depenses.values()) - depense,
             etat.depenses.get(mois(maintenant()), 0.0),
-            PLAFOND,
+            plafond(mois(maintenant())),
         )
 
 
@@ -262,8 +262,8 @@ def _trier(
                 lois = {uid: d.loi[1] for uid, d in dossiers.items()}
                 debats = {uid: d.passage.texte for uid, d in dossiers.items()}
                 prevu = tri.cout_maximal(tri.message_tri(a_noter, lois, debats))
-                if etat.depenses.get(mois(maintenant()), 0.0) + prevu > PLAFOND:
-                    journal.warning("Plafond de %.2f $ par mois : le tri du %s attendra.", PLAFOND, cle)
+                if etat.depenses.get(mois(maintenant()), 0.0) + prevu > plafond(mois(maintenant())):
+                    journal.warning("Plafond de %.2f $ par mois : le tri du %s attendra.", plafond(mois(maintenant())), cle)
                     continue
                 client = client or creer_client()
                 raisons |= tri.trier(

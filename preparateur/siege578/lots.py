@@ -16,7 +16,7 @@ from typing import Any
 
 import anthropic
 
-from .budget import PLAFOND, cout, mois
+from .budget import cout, mois, plafond
 from .etat import Etat
 from .fiches import SCHEMA_FICHE, SCHEMA_RELECTURE
 
@@ -108,7 +108,8 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime)
         journal.warning("Délai d'attente atteint : %d fiche(s) à reprendre plus tard.", len(restantes))
         return False
 
-    depense = etat.depenses.get(mois(maintenant()), 0.0)
+    cle = mois(maintenant())
+    depense, maximum = etat.depenses.get(cle, 0.0), plafond(cle)
     cout_max = 0.0
     requetes = []
     for uid, demande in restantes:
@@ -116,14 +117,14 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime)
         comptees = {cle: valeur for cle, valeur in params.items() if cle != "max_tokens"}
         tokens = client.messages.count_tokens(**comptees).input_tokens
         cout_requete = cout(tokens, MAX_TOKENS)
-        if depense + cout_max + cout_requete > PLAFOND:  # cette demande et les suivantes attendront
+        if depense + cout_max + cout_requete > maximum:  # cette demande et les suivantes attendront
             break
         cout_max += cout_requete
         requetes.append({"custom_id": uid, "params": params})
     if len(requetes) < len(restantes):
         journal.warning(
             "Plafond de %.2f $ par mois : %d demande(s) sur %d reportée(s).",
-            PLAFOND, len(restantes) - len(requetes), len(restantes),
+            maximum, len(restantes) - len(requetes), len(restantes),
         )
     if not requetes:
         return False

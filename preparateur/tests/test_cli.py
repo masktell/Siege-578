@@ -592,7 +592,7 @@ def test_les_votes_assez_concrets_sont_gardes_sans_nombre_fixe(monde):
     """Notes : 1 trop faible, 2 et 3 sur la même question, 4 gardé ; le texte entier est pris d'office."""
     uids = [monde.scrutin(n, "2026-12-08") for n in range(1, 6)]
     monde.scrutins["V5"]["scrutin"]["titre"] = "l'ensemble de la proposition de loi sur l'eau."
-    notes = {1: (4, 1, "a", "x"), 2: (3, 3, "durée", "x"), 3: (4, 3, "Durée", "Les locataires paient moins."), 4: (3, 4, "b", "x")}
+    notes = {1: (4, 2, "a", "x"), 2: (3, 3, "durée", "x"), 3: (4, 3, "Durée", "Les locataires paient moins."), 4: (3, 4, "b", "x")}
     monde.client.noter = notes.get
     monde.reponses(*uids)
     monde.lancer("--depuis", "2026-12-08", mode="normal")

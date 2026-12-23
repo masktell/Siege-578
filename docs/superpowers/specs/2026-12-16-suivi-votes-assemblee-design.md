@@ -106,7 +106,7 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 - Ce tirage est **reproductible** : la graine est dérivée de la semaine.
 - **Mode normal** : pour chaque jour de séance, sans nombre fixe.
   - Les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet.
-  - Claude Haiku 5.5 note les autres sur 4 : l'effet sur la vie de personnes, quel que soit leur métier ou leur situation (3 au moins), et la facilité à se représenter ce qui change (2 au moins).
+  - Claude Haiku 5.5 note les autres sur 4 : l'effet sur la vie de personnes, quel que soit leur métier ou leur situation (3 au moins), et la facilité à se représenter ce qui change (3 au moins).
   - Il ne connaît ni le résultat, ni le nom, ni le groupe des orateurs. Deux votes sur la même question ne donnent qu'une fiche.
   - Une phrase dit au lecteur pourquoi ce vote a été choisi.
 - Coût du tri : moins de 2 centimes par jour de séance. Le plafond mensuel s'applique aussi au tri.
@@ -154,7 +154,7 @@ On garde ce passage, avec un peu de contexte autour, limité à environ **15 000
 
 **Coût :**
 - Environ 45 votes/mois × (≈ 15 000 tokens d'entrée + relecture), soit ≈ 0,8 M tokens d'entrée et ≈ 0,1 M de sortie.
-- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie), une fiche relue coûte **≈ 0,03 à 0,04 $**. La relecture se fait à effort réduit (`low`).
+- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie), une fiche relue coûte **≈ 0,04 à 0,06 $**, corrections comprises. La relecture se fait à effort réduit (`low`).
 - **Plafond : 5 €/mois.** Avant chaque lot, le préparateur estime le coût (comptage de tokens). Il s'arrête proprement si le cumul mensuel dépasserait le plafond. Les jours non traités sont repris le mois suivant.
 - Le coût réel de chaque appel (champ `usage`) est enregistré dans l'état.
 - **Phase de test** : 5 votes au plus, soit **≈ 0,15 à 0,25 $** au total.

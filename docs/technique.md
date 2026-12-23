@@ -37,7 +37,7 @@ GitHub ne garde que le code et un fichier d'état, `donnees/etat.json` : ce qui 
 En mode `normal` (`preparateur/siege578/tri.py`), le nombre de votes par jour n'est pas fixé :
 
 - les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet ;
-- Claude Haiku 5.5 donne aux autres deux notes sur 4 : l'effet sur la vie de personnes (3 au moins) et la facilité à se représenter ce qui change (2 au moins). Entre deux votes sur la même question, un seul est gardé.
+- Claude Haiku 5.5 donne aux autres deux notes sur 4 : l'effet sur la vie de personnes (3 au moins) et la facilité à se représenter ce qui change (3 au moins). Entre deux votes sur la même question, un seul est gardé.
 
 Le modèle ne reçoit ni le résultat, ni le nom ou le groupe de ceux qui parlent. Une phrase, affichée en haut de la fiche, dit pourquoi le vote a été choisi. Une journée dont le tri échoue est reprise à l'exécution suivante.
 
@@ -63,7 +63,7 @@ Lancez toujours depuis `main` : l'état est propre à chaque branche, et le pré
 |---|---|---|
 | `essai-pcloud` (par défaut) | dépose un petit fichier d'essai sur pCloud, pour vérifier le lien de dépôt | aucune |
 | `test` | prépare 1 fiche par semaine sur les 30 derniers jours, 5 au maximum au total, relances comprises | oui, à mesurer au premier test ; plafond de 5 $ par mois |
-| `normal` | choisit les votes de chaque jour de séance depuis la date d'activation, et prépare leurs fiches | oui : moins de 2 centimes par jour pour choisir, 3 à 4 centimes par fiche ; même plafond |
+| `normal` | choisit les votes de chaque jour de séance depuis la date d'activation, et prépare leurs fiches | oui : moins de 2 centimes par jour pour choisir, 4 à 6 centimes par fiche ; même plafond |
 | `details` | ajoute le vote de chaque député et le compte rendu de la séance aux fiches déjà publiées qui ne les ont pas encore | aucune |
 
 Le champ facultatif « depuis » (format `AAAA-MM-JJ`) ne sert qu'en mode `normal` : il fixe le premier jour traité, par exemple pour rattraper des jours plus anciens. S'il est rempli au tout premier lancement en mode `normal`, il devient la date d'activation. Laissez-le vide sinon.
@@ -74,7 +74,7 @@ Chaque exécution commence par lancer les tests. Si un test échoue, rien n'est 
 
 ## Lire le bilan et le coût
 
-Ouvrez l'exécution dans l'onglet Actions, puis l'étape « Lancer le préparateur ». La dernière ligne, qui commence par « Bilan », donne le nombre de scrutins choisis, de fiches déposées, de fiches à vérifier, d'erreurs, le coût de l'exécution, le cumul du mois et le plafond. Le plafond est de 5,00 $ par mois : au-delà, le préparateur s'arrête proprement et reprend le mois suivant.
+Ouvrez l'exécution dans l'onglet Actions, puis l'étape « Lancer le préparateur ». La dernière ligne, qui commence par « Bilan », donne le nombre de scrutins choisis, de fiches déposées, de fiches à vérifier, d'erreurs, le coût de l'exécution, le cumul du mois et le plafond. Le plafond est de 5,00 $ par mois (7,00 $ en décembre 2026) : au-delà, le préparateur s'arrête proprement et reprend le mois suivant.
 
 ## Le rythme quotidien
 

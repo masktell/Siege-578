@@ -87,7 +87,9 @@ Pour une mise à jour, refaites les étapes 1 et 2 : vos votes sont gardés.
 
 ## Soutenir le projet
 
-Siège 578 est gratuit. Les fiches sont écrites par une intelligence artificielle, et ces traitements sont à mes frais. Si l'application vous plaît, un café m'aide à continuer. Merci !
+Siège 578 est gratuit et sans publicité. Derrière chaque fiche, il y a une intelligence artificielle que je paie de ma poche : quelques centimes à chaque fois… et les députés votent beaucoup !
+
+Si l'application vous aide à y voir plus clair, vous pouvez me donner un coup de pouce. Avec **1 € par mois**, moins qu'un café au comptoir, vous offrez une quinzaine de fiches à tous ceux qui utilisent l'application. C'est un petit geste, et il compte vraiment. Merci ! ☕
 
 <a href="https://buymeacoffee.com/masktell"><img src="docs/images/cafe.png" alt="Offrez-moi un café sur Buy Me a Coffee" width="220"></a>
 
