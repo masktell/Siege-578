@@ -2,7 +2,7 @@
   "abandons": {},
   "date_activation": "2026-12-01",
   "depenses": {
-    "2026-12": 5.234805000000001
+    "2026-12": 6.1042459000000004
   },
   "en_cours": {
     "VTANR5L17V10217": {
@@ -2273,6 +2273,642 @@
       },
       "motifs": []
     },
+    "VTANR5L17V10385": {
+      "a_verifier": false,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [],
+        "arguments_pour": [],
+        "aujourdhui": "",
+        "categorie": "environnement",
+        "contexte": "Ce vote porte sur **l'ensemble d'une proposition de loi**, c'est-à-dire un texte proposé par des parlementaires. Il concerne les sommes payées à l'ONF par des collectivités, comme les communes, et d'autres organisations propriétaires de forêts. Il concerne aussi la composition du conseil d'administration de l'ONF, le groupe qui prend ses grandes décisions. C'est la première lecture, une première étape d'examen.",
+        "en_chiffres": "",
+        "si_contre": "L'Assemblée **rejette ce texte** à cette étape. Ce vote ne change alors pas les règles actuelles sur ces paiements ni sur la direction de l'ONF.",
+        "si_pour": "L'Assemblée **approuve ce texte** à cette étape. Cela ne suffit pas forcément pour qu'il devienne une loi : son parcours au Parlement peut continuer.",
+        "situation": "Imaginez un village qui possède une forêt. L'Office national des forêts, ou ONF, un organisme public, **s'occupe de sa gestion** avec des règles communes. En échange, le village lui verse de l'argent. La maire doit prévoir ces paiements, et l'ONF doit les percevoir. Le texte voté concerne la **façon de récupérer cet argent**. Il touche aussi aux personnes qui siègent à la direction de l'ONF. L'extrait du débat ne dit pas ce qui changerait concrètement, ni dans quel but. Faut-il approuver ce texte ?",
+        "titre_simple": "Paiements des propriétaires publics de forêts et direction de l'ONF"
+      },
+      "motifs": []
+    },
+    "VTANR5L17V10387": {
+      "a_verifier": false,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [
+          {
+            "accroche": "Une garantie absente de la loi",
+            "groupes": [
+              "LFI-NFP",
+              "ECOS"
+            ],
+            "texte": "Le lien avec la hausse des prix devrait être **garanti dans la loi**, au lieu de dépendre d'un futur décret."
+          },
+          {
+            "accroche": "Un décret à l'avenir incertain",
+            "groupes": [
+              "ECOS"
+            ],
+            "texte": "Avec un possible changement politique proche, **personne ne sait** qui rédigera ou signera ce texte important."
+          },
+          {
+            "accroche": "Des abonnements toujours plus chers",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Il faudrait aussi **limiter la hausse** des abonnements, qui freine l'accès à des films variés."
+          }
+        ],
+        "arguments_pour": [
+          {
+            "accroche": "Mieux payer ceux des films",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "La règle vise à **améliorer la rémunération** des distributeurs et des détenteurs de droits, comme les auteurs."
+          },
+          {
+            "accroche": "Un prix enfin régulièrement actualisé",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "Le minimum suivrait **l'évolution du marché**, par exemple chaque année."
+          },
+          {
+            "accroche": "Un calcul transparent et équilibré",
+            "groupes": [],
+            "texte": "Le prix reposerait sur les **ventes réelles de billets**, des données publiées par le Centre national du cinéma."
+          }
+        ],
+        "aujourdhui": "Le prix servant à calculer la part de Karim a **très peu bougé**. Les règles actuelles n'ont pas permis de l'actualiser.",
+        "categorie": "ecole",
+        "contexte": "Les députés examinent pour la première fois une loi pour renforcer le cinéma français. Ce vote porte sur son **premier article**, une partie de la loi. Il prévoit un **montant minimum** pour le prix de référence, tenant compte du prix des billets. Un décret, texte du Gouvernement, préciserait les détails.",
+        "en_chiffres": "Depuis 2000, les cartes illimitées ont augmenté de ==46 %== chez UGC et ==33 %== chez Pathé. Le prix de référence, lui, d'environ ==2 %==, selon les débats.",
+        "si_contre": "Cette nouvelle règle **ne serait pas retenue** à ce stade. Le calcul suivrait les règles actuelles.",
+        "si_pour": "Le prix de référence aurait un minimum, **lié aux billets** vendus. Un décret devrait encore préciser comment. La loi entière n'est pas décidée par ce vote.",
+        "situation": "Imaginez Julie, abonnée pour aller au cinéma sans limite. Chaque film vu doit rapporter de l'argent à ceux qui l'ont créé et distribué. Sans ticket à l'unité, on calcule leur part sur un **prix fixé par place**, le « prix de référence ». Karim, auteur de films, constate que ce prix suit mal la hausse des tarifs. Paul, qui gère des salles, pourrait devoir verser davantage. Faut-il changer cette règle ?",
+        "titre_simple": "Cartes de cinéma illimitées : revoir le calcul qui paie les films"
+      },
+      "motifs": []
+    },
+    "VTANR5L17V10395": {
+      "a_verifier": true,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [],
+        "arguments_pour": [
+          {
+            "accroche": "Des films variés sur tout le territoire",
+            "groupes": [
+              "DEM",
+              "HOR",
+              "EPR"
+            ],
+            "texte": "Les habitants des petites communes pourraient **accéder plus facilement** aux films d'art et d'essai, souvent à petit budget."
+          },
+          {
+            "accroche": "Mieux garantir la rémunération de chacun",
+            "groupes": [
+              "DEM",
+              "EPR",
+              "HOR"
+            ],
+            "texte": "Les cartes illimitées auraient un **prix minimum** protégeant distributeurs et détenteurs de droits. Les aides publiques exigeraient de bien payer les auteurs."
+          },
+          {
+            "accroche": "Protéger les équipes sur les tournages",
+            "groupes": [
+              "DEM",
+              "HOR",
+              "EPR",
+              "GDR"
+            ],
+            "texte": "L'argent public serait retiré dans certains cas de **violences sexuelles** sur un tournage, un signal jugé essentiel contre ces violences."
+          },
+          {
+            "accroche": "Simplifier la vie des salles",
+            "groupes": [
+              "DEM",
+              "HOR",
+              "EPR",
+              "GDR"
+            ],
+            "texte": "Les règles des cartes illimitées seraient **plus simples**, et les promotions en ligne autorisées, pour moderniser les cinémas."
+          }
+        ],
+        "aujourdhui": "Claire ne peut pas compter sur la **nouvelle intervention prévue** pour obtenir ce film. Dans son cinéma comme ailleurs, les cartes illimitées dépendent d'un accord du CNC, l'organisme public du cinéma.",
+        "categorie": "ecole",
+        "contexte": "Les députés votent sur **toute une proposition de loi**, un texte proposé par des parlementaires, pour soutenir le cinéma. Il vient du Sénat. Il touche aux abonnements illimités, aux réductions en ligne, aux films proposés dans les petites villes, au piratage et aux aides publiques. Si les députés l'approuvent sans aucun changement par rapport au Sénat, la loi est **définitivement adoptée**.",
+        "en_chiffres": "Les salles françaises ont fait ==156 millions d'entrées== l'an dernier, et ==190 millions== sont prévues cette année, près du niveau d'avant 2020. Selon des distributeurs de films, leur rémunération et celle des détenteurs de droits a progressé de ==2 %==, contre ==40 %== pour les tarifs payés par le public.",
+        "si_contre": "La loi ne serait **pas adoptée** à ce stade. Claire et Marc resteraient soumis aux règles actuelles. Les changements prévus pour les salles, les tournages et le piratage ne s'appliqueraient pas.",
+        "si_pour": "Le président du CNC **pourrait intervenir en faveur** de salles comme celle de Claire, après avoir consulté un médiateur. Les cartes illimitées n'auraient plus besoin de l'accord du CNC. Un **prix minimum de référence**, fixé plus tard par le Gouvernement, servirait à rémunérer notamment Marc.",
+        "situation": "Imaginez Claire, qui tient le **seul cinéma d'une petite ville**. Un film d'auteur fait parler de lui, mais elle peine à l'obtenir dès sa sortie. Ses habitués doivent attendre, ou faire de la route. En face, Marc distribue ce film aux salles et a ses propres contraintes. Il veut choisir où le placer pour rentrer dans ses frais. Faut-il qu'un organisme public puisse **intervenir pour aider les petites salles** ?",
+        "titre_simple": "Une loi pour soutenir le cinéma : salles, films et tournages"
+      },
+      "motifs": [
+        "situation : la question finale « Faut-il qu'un organisme public puisse **intervenir pour aider les petites salles** ? » oriente vers le pour, car elle présente une mesure sous son seul but favorable. Elle réduit aussi à cette seule mesure un vote qui porte sur toute la loi (cartes illimitées, promotions en ligne, piratage, aides publiques, tournages). La remplacer par une question neutre sur l'adoption de l'ensemble de ces changements, ou au moins retirer « pour aider les petites salles » et présenter la diffusion des films comme un point du texte parmi d'autres.",
+        "aujourdhui : la phrase « Claire ne peut pas compter sur la **nouvelle intervention prévue** pour obtenir ce film » est circulaire. Elle dit seulement qu'une mesure pas encore votée n'existe pas, n'apprend rien sur la règle actuelle et laisse penser que Claire est aujourd'hui sans recours, ce que l'extrait ne dit pas. La supprimer et ne garder que la règle actuelle connue : les cartes illimitées dépendent d'un accord du CNC."
+      ]
+    },
+    "VTANR5L17V10396": {
+      "a_verifier": false,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [
+          {
+            "accroche": "Protéger les ménages si les économies manquent",
+            "groupes": [
+              "RN"
+            ],
+            "texte": "Les économies annoncées peuvent ne pas arriver. Les personnes qui y ont cru de bonne foi doivent alors **pouvoir rembourser autrement**."
+          }
+        ],
+        "arguments_contre_insuffisant": [],
+        "arguments_pour": [
+          {
+            "accroche": "Les banques risquent de ne pas suivre",
+            "groupes": [
+              "DEM",
+              "HOR"
+            ],
+            "texte": "Elles devraient attendre la vente, **sans garantie sur le logement**. Elles pourraient refuser, et créer une telle garantie serait compliqué et coûteux."
+          },
+          {
+            "accroche": "Une facture plus lourde pour l'État",
+            "groupes": [
+              "DEM",
+              "HOR"
+            ],
+            "texte": "Plus le remboursement dure, plus il y a d'**intérêts à compenser** aux banques. Le coût total pourrait être élevé et difficile à prévoir."
+          }
+        ],
+        "aujourdhui": "Julie et Karim peuvent demander l'éco-prêt à taux zéro **sans condition de revenus**.",
+        "categorie": "logement",
+        "contexte": "Les députés discutent d'une loi pour aider à financer les travaux qui économisent l'énergie. Elle s'appuie sur l'éco-prêt à taux zéro, un prêt sans intérêts pour l'emprunteur. La version étudiée permet de rembourser le reste **à la vente ou à la succession**. Ce vote porte sur un « amendement », une proposition de changement, qui veut **supprimer cette possibilité**. La loi entière n'est pas tranchée par ce seul vote.",
+        "en_chiffres": "Selon le Conseil d'analyse économique, un ménage obtient en moyenne ==60 %== des économies d'énergie prévues. Pour ce prêt, l'État dédommage les banques : ==45 millions d'euros== en 2023, et ==255 millions d'euros== attendus en 2026.",
+        "si_contre": "La phrase reste dans le projet à ce stade. Si la loi est définitivement adoptée ainsi, Julie et Karim pourraient **payer le solde plus tard**, à la vente ou à la succession.",
+        "si_pour": "La phrase est retirée du projet. Julie et Karim n'auraient **pas ce report prévu** jusqu'à la vente ou la succession. Le reste de la loi doit encore être voté.",
+        "situation": "Imaginez Julie et Karim, propriétaires d'une maison mal isolée, avec une vieille chaudière. Ils veulent faire des travaux et les **rembourser grâce aux économies** de chauffage. Mais à la fin du prêt, ces économies pourraient ne pas avoir tout payé. Une idée est de régler le reste plus tard, quand la maison sera vendue ou transmise aux héritiers. Cela peut soulager le budget du couple. En échange, la banque récupérerait une partie de son argent **plus tard**. Faut-il retirer cette possibilité ?",
+        "titre_simple": "Prêt pour rénover : payer le reste à la vente du logement ?"
+      },
+      "motifs": []
+    },
+    "VTANR5L17V10399": {
+      "a_verifier": false,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [
+          {
+            "accroche": "Les plus aisés aussi aidés",
+            "groupes": [
+              "LFI-NFP",
+              "GDR"
+            ],
+            "texte": "Sans limites, l'argent public peut aider des **ménages aisés ou propriétaires d'au moins ==5 logements==**, capables de financer autrement."
+          },
+          {
+            "accroche": "Trop peu de gain pour les ménages",
+            "groupes": [
+              "RN"
+            ],
+            "texte": "Le remboursement peut prendre trop d'économies et laisser **peu de pouvoir d'achat** ; la limite devrait être ==50 %==."
+          },
+          {
+            "accroche": "Protéger si les économies manquent",
+            "groupes": [
+              "RN"
+            ],
+            "texte": "Si les économies annoncées n'arrivent pas, il faudrait pouvoir **payer le reste plus tard**, à la vente ou à la succession."
+          }
+        ],
+        "arguments_pour": [
+          {
+            "accroche": "Des logements mieux isolés",
+            "groupes": [
+              "DEM",
+              "RN"
+            ],
+            "texte": "Faciliter les travaux peut aussi profiter aux **locataires, avec moins de dépenses** d'énergie."
+          },
+          {
+            "accroche": "Une aide ouverte à tous",
+            "groupes": [
+              "DEM",
+              "RN"
+            ],
+            "texte": "Ouvrir ce prêt à tous, propriétaires bailleurs compris, peut permettre de **rénover davantage de logements**."
+          },
+          {
+            "accroche": "Essayer la formule, puis juger",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "Un essai limité dans le temps permet de **dresser un bilan** de ses résultats."
+          }
+        ],
+        "aujourdhui": "Nadia peut déjà demander un éco-PTZ, **quels que soient ses revenus**.",
+        "categorie": "logement",
+        "contexte": "Une proposition de loi veut aider à financer les travaux d'économie d'énergie. On vote son premier « article », une de ses parties. Les remboursements pourraient absorber jusqu'à ==90 %== des économies prévues, le reste revenant au ménage. Après au moins ==7 ans==, si économies réelles et mensualités diffèrent d'au moins ==40 %==, l'emprunteur pourrait faire revoir les économies prévues, donc ses mensualités. C'est un essai jusqu'au ==1er janvier 2030==.",
+        "en_chiffres": "Selon le Gouvernement, les travaux des ménages coûtaient en moyenne ==21 000 euros== en 2025. Il cite un coût public de ==508 millions d'euros== lié à ce prêt, multiplié par ==5== avec la hausse des taux depuis 2022.",
+        "si_contre": "Cette partie est retirée du texte. Nadia garde **le prêt actuel**, sans la nouvelle formule.",
+        "si_pour": "Cette formule reste dans la proposition de loi. **L'ensemble du texte** reste à voter.",
+        "situation": "Imaginez Nadia, dans une maison mal isolée. L'hiver, elle a froid et ses factures pèsent lourd. Elle envisage des travaux avec l'« éco-PTZ », un prêt sans intérêts. L'idée est de **rembourser surtout grâce aux économies** d'énergie attendues. Mais elle craint que ses factures baissent moins que prévu. Son voisin Paul loue cinq logements et pourrait aussi emprunter pour les rénover. Faut-il prévoir cette formule ?",
+        "titre_simple": "Rembourser les travaux d'économie d'énergie grâce aux économies réalisées"
+      },
+      "motifs": []
+    },
+    "VTANR5L17V10400": {
+      "a_verifier": true,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [
+          {
+            "accroche": "Un coût inconnu pour l'État",
+            "groupes": [
+              "HOR"
+            ],
+            "texte": "Le coût des avantages aux banques passerait de ==45 millions d'euros== (2023) à ==255 millions== (2026). L'ajout **n'est pas chiffré**."
+          },
+          {
+            "accroche": "Des économies souvent surestimées",
+            "groupes": [
+              "HOR"
+            ],
+            "texte": "Les ménages obtiendraient en moyenne ==60 %== des économies prévues. Réduire les remboursements pourrait **coûter très cher**."
+          },
+          {
+            "accroche": "Des banques peut-être plus réticentes",
+            "groupes": [
+              "HOR"
+            ],
+            "texte": "Nouvelles obligations et remboursements parfois tardifs, sans garantie, risquent d'entraîner **davantage de refus**."
+          }
+        ],
+        "arguments_pour": [
+          {
+            "accroche": "Les économies remboursent les travaux",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "L'argent économisé sur l'énergie peut **payer une partie du prêt** et réduire la somme à sortir."
+          },
+          {
+            "accroche": "Un meilleur accès au crédit",
+            "groupes": [
+              "DEM",
+              "LIOT"
+            ],
+            "texte": "Les banques devraient **considérer les économies attendues** pour juger si un ménage peut rembourser."
+          },
+          {
+            "accroche": "Mieux vivre et protéger le climat",
+            "groupes": [
+              "DEM",
+              "LIOT"
+            ],
+            "texte": "La rénovation peut **alléger les factures**, améliorer le confort et aider contre le réchauffement."
+          }
+        ],
+        "aujourdhui": "Nadia peut demander ce prêt **quels que soient ses revenus**. L'État compense les intérêts auprès des banques.",
+        "categorie": "logement",
+        "contexte": "On vote **toute une proposition de loi**, un texte présenté par des députés, pour la première fois. Elle veut aider à financer les travaux qui économisent l'énergie. Elle modifie un prêt sans intérêts existant, l'« éco-prêt à taux zéro ».",
+        "en_chiffres": "Début 2025, près de ==4 millions== de résidences principales de métropole consommaient beaucoup d'énergie (classes F ou G).",
+        "si_contre": "Ces changements seraient **écartés à ce stade**. Le prêt actuel resterait.",
+        "si_pour": "Sa banque devrait **compter les économies prévues** et justifier par écrit un refus. Les remboursements liés à ces économies seraient limités à ==90 %== de celles-ci. Ils pourraient baisser si les économies déçoivent. Le texte devrait poursuivre son parcours.",
+        "situation": "Imaginez Nadia, propriétaire dans un vieil immeuble. L'hiver, **le froid passe** par les murs. Le chauffage pèse sur ses fins de mois. Des travaux pourraient réduire sa facture, mais elle devrait emprunter. Sa banque veut être sûre d'être remboursée. Faut-il compter sur les économies futures pour **faciliter son prêt** ?",
+        "titre_simple": "Payer la rénovation des logements grâce aux économies d'énergie"
+      },
+      "motifs": [
+        "arguments_contre_fond / arguments_contre_insuffisant : les trois arguments d'Horizons (« Un coût inconnu pour l'État », « Des économies souvent surestimées », « Des banques peut-être plus réticentes ») sont rangés dans « insuffisant », alors que l'oratrice ne juge pas le texte trop timide. Elle s'y oppose sur le principe : « Cette proposition de loi ne va pas dans le bon sens », coût pour les finances publiques, refus d'étendre le prêt. Déplacer les trois dans arguments_contre_fond et laisser arguments_contre_insuffisant vide.",
+        "arguments_contre, « Un coût inconnu pour l'État » : « Le coût des avantages aux banques » présente comme un avantage accordé aux banques ce que le débat décrit comme un crédit d'impôt qui compense les intérêts qu'elles ne perçoivent pas. Écrire par exemple « Le coût de la compensation des intérêts versée aux banques », en cohérence avec le champ aujourdhui.",
+        "si_pour et arguments_contre, « Des banques peut-être plus réticentes » : « remboursements parfois tardifs, sans garantie » est incompréhensible pour un débutant, car la fiche ne dit nulle part qu'une partie de la somme pourrait n'être remboursée qu'à la vente du logement ou à la succession. L'expliquer en mots simples dans si_pour, et préciser dans l'argument que la banque pourrait devoir attendre la vente pour récupérer une partie de l'argent, sans garantie prévue."
+      ]
+    },
+    "VTANR5L17V10402": {
+      "a_verifier": true,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [
+          {
+            "accroche": "La garantie existe déjà",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "Ce que demande cette proposition est **déjà assuré** par la rédaction actuelle de la loi en discussion et par les règles en vigueur."
+          },
+          {
+            "accroche": "Le secret s'impose aux soignants",
+            "groupes": [],
+            "texte": "Les professionnels de santé de ces services doivent déjà appliquer très strictement le **secret médical et professionnel**."
+          },
+          {
+            "accroche": "Le dirigeant reste libre",
+            "groupes": [],
+            "texte": "Il **n'est pas obligé** de rejoindre le service. Les avis médicaux et l'accompagnement proposés ne s'imposent pas à lui."
+          }
+        ],
+        "arguments_contre_insuffisant": [],
+        "arguments_pour": [
+          {
+            "accroche": "Protéger les informations sur le dirigeant",
+            "groupes": [
+              "RN"
+            ],
+            "texte": "Les détails sur sa maladie ou son entreprise ne devraient pas parvenir à des intervenants extérieurs **sans son accord**."
+          },
+          {
+            "accroche": "Respecter sa liberté de décider",
+            "groupes": [
+              "RN"
+            ],
+            "texte": "Demander de l'aide ne doit pas revenir à signer un chèque en blanc. Le dirigeant doit **garder la main**."
+          }
+        ],
+        "aujourdhui": "Karim peut déjà rejoindre un service de santé au travail, **sans y être obligé**. Les professionnels de santé de ce service doivent respecter le secret médical. Leurs avis restent des propositions.",
+        "categorie": "sante",
+        "contexte": "Les députés discutent d'une loi pour mieux protéger les **chefs d'entreprise malades**. Au départ, elle voulait leur imposer un suivi de santé au travail. La version étudiée le propose seulement à ceux qui le demandent. Ce vote porte sur un « amendement », une proposition pour changer le premier article. Il veut garantir l'accord du dirigeant et le secret des informations transmises.",
+        "en_chiffres": "Selon le baromètre 2025 de la Fondation MMA des entrepreneurs du futur, ==82 %== des dirigeants, de très petites entreprises à celles de taille intermédiaire, déclarent des troubles ou des douleurs. Ils étaient ==59 %== en 2021.",
+        "si_contre": "Cette précision ne serait pas ajoutée. Karim garderait **le libre choix** d'être suivi, et le secret médical continuerait de s'appliquer.",
+        "si_pour": "La garantie sur **son accord et la confidentialité** serait ajoutée au premier article. Cet article et la loi resteraient à voter.",
+        "situation": "Imaginez Karim, patron d'un petit restaurant avec quelques salariés. Il apprend qu'il a un cancer et veut être **aidé pour tenir le coup**. Mais il craint que des personnes extérieures apprennent sa maladie ou les difficultés de son entreprise. Cela pourrait le faire hésiter à demander de l'aide. En face, les soignants qui le suivraient sont déjà tenus au secret médical. Faut-il quand même écrire une garantie précise dans cette nouvelle loi ?",
+        "titre_simple": "Patrons malades : ajouter une garantie sur leur accord et leurs informations"
+      },
+      "motifs": [
+        "situation : le passage « En face, les soignants qui le suivraient sont déjà tenus au secret médical. Faut-il quand même écrire une garantie précise dans cette nouvelle loi ? » place avant le vote l'argument du camp contre, et « quand même » suggère que la garantie est superflue. Le secret médical ne répond d'ailleurs pas à toute la crainte décrite, qui porte aussi sur les difficultés de l'entreprise et sur l'accord du dirigeant. Supprimer la phrase sur le secret médical (la règle figure déjà dans « aujourdhui ») et poser une question neutre, par exemple : « Faut-il écrire dans cette loi que son accord et la confidentialité des informations transmises sont garantis ? »"
+      ]
+    },
+    "VTANR5L17V10404": {
+      "a_verifier": true,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [
+          {
+            "accroche": "Une règle inadaptée aux indépendants",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "La proposition s'appuie sur une visite préparant le retour d'un salarié. Sans employeur ni poste à retrouver, **elle ne fonctionnerait pas**."
+          },
+          {
+            "accroche": "Le suivi renforcé vise autre chose",
+            "groupes": [],
+            "texte": "Ce type de suivi répond aux **risques d'un poste de travail**. Il ne dépend pas de l'état de santé général de la personne."
+          },
+          {
+            "accroche": "Des patrons traités différemment",
+            "groupes": [],
+            "texte": "Donner un suivi différent aux dirigeants selon qu'ils sont indépendants ou non créerait une **inégalité injustifiée**."
+          }
+        ],
+        "arguments_contre_insuffisant": [],
+        "arguments_pour": [
+          {
+            "accroche": "Seul, difficile de s'arrêter",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Sans remplaçant, l'indépendant risque de **reprendre trop tôt** et de se blesser durablement. Un suivi l'aiderait à éviter cela."
+          },
+          {
+            "accroche": "Un soutien quand le moral lâche",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Face à la maladie, l'indépendant est **particulièrement isolé**. Un médecin le suivrait dans la durée et pourrait l'orienter vers une aide."
+          },
+          {
+            "accroche": "Une rechute coûte plus cher",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Reprendre trop tôt puis rechuter **pèse plus lourd** que le suivi, pour l'indépendant, ses clients et la Sécurité sociale."
+          }
+        ],
+        "aujourdhui": "Marc peut, s'il le souhaite, rejoindre un service de santé au travail. Il y accède à une **offre prévue pour les indépendants**, différente du suivi des salariés.",
+        "categorie": "sante",
+        "contexte": "Les députés examinent une loi pour **mieux protéger les chefs d'entreprise** malades. Ce vote porte sur une proposition de changement à son premier article, appelée « amendement ». Elle veut ouvrir aux indépendants un suivi renforcé en cas de maladie ou de santé menacée. Il comprendrait un suivi médical régulier, des conseils pour continuer ou reprendre le travail, et une orientation vers un soutien.",
+        "en_chiffres": "Selon les chiffres cités, ==52 %== des dirigeants souffrent du dos. Chez ceux qui possèdent seuls leur entreprise, ==37 %== voient leur santé mentale se dégrader.",
+        "si_contre": "Ce suivi renforcé n'est pas ajouté par cette proposition. Marc garde la **possibilité de rejoindre** l'offre actuelle.",
+        "si_pour": "La proposition entre dans le premier article. Marc pourrait bénéficier de ce **suivi renforcé**. L'article entier et la loi resteraient à voter.",
+        "situation": "Imaginez Marc, plombier, qui travaille seul. Une hernie discale, une blessure au dos, le cloue au lit. Personne ne peut reprendre ses chantiers. Ses clients partent ailleurs, mais les factures arrivent toujours. Au bout de trois semaines, il pense remonter sur son escabeau, malgré la douleur. Faut-il prévoir pour Marc un suivi renforcé ?",
+        "titre_simple": "Un suivi santé renforcé pour les indépendants malades ou fragilisés"
+      },
+      "motifs": [
+        "situation : l'exemple reprend le plaidoyer de l'oratrice favorable à l'amendement (« Personne ne peut reprendre ses chantiers. Ses clients partent ailleurs, mais les factures arrivent toujours. Au bout de trois semaines, il pense remonter sur son escabeau, malgré la douleur »). Avant le vote, il pousse le lecteur vers le « pour » et double l'argument « Seul, difficile de s'arrêter ». Il faut garder un cas neutre, par exemple : Marc, plombier travaillant seul, est arrêté par une hernie discale et se demande quand et comment reprendre son activité ; faut-il lui ouvrir un suivi renforcé ? Les clients perdus, les factures et la reprise malgré la douleur doivent rester dans les arguments pour."
+      ]
+    },
+    "VTANR5L17V10406": {
+      "a_verifier": true,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [
+          {
+            "accroche": "Sans obligation, trop de renoncements",
+            "groupes": [
+              "LFI-NFP",
+              "SOC",
+              "ECOS",
+              "GDR"
+            ],
+            "texte": "Des patrons épuisés risquent de **ne jamais prendre rendez-vous**. Comme leurs salariés, ils devraient être suivis d'office."
+          },
+          {
+            "accroche": "Le prix peut freiner les petits",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Sans gratuité pour les petites structures, certains dirigeants pourraient **repousser les soins** pour préserver leur budget."
+          },
+          {
+            "accroche": "Des droits et moyens trop flous",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "L'offre annoncée n'apporte **ni nouveaux droits précis** ni moyens. Les travailleurs indépendants n'obtiennent pas le même suivi que les salariés."
+          }
+        ],
+        "arguments_pour": [
+          {
+            "accroche": "Chacun reste libre de son suivi",
+            "groupes": [
+              "DEM",
+              "RN"
+            ],
+            "texte": "Les chefs d'entreprise veulent **décider eux-mêmes** pour leur santé. Une obligation pourrait aussi leur imposer des contraintes et des dépenses."
+          },
+          {
+            "accroche": "Une offre adaptée aux dirigeants",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "Le problème est surtout le **manque de services adaptés** à leurs risques. Cette offre viendrait compléter ce qui existe."
+          },
+          {
+            "accroche": "Obliger sans contrôler changerait peu",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "Une obligation sans moyens prévus pour **la contrôler ou la sanctionner** ne modifierait pas les habitudes."
+          }
+        ],
+        "aujourdhui": "Depuis ==2021==, Nadia peut déjà être suivie par la médecine du travail, la santé liée au métier. C'est **son choix**, et ce suivi demande une cotisation, une somme à payer.",
+        "categorie": "sante",
+        "contexte": "Les députés examinent une loi pour mieux protéger les chefs d'entreprise face à la maladie. Ils votent ici son premier article, c'est-à-dire une de ses parties. Au départ, il prévoyait un **suivi médical obligatoire**. En commission, un groupe de députés qui prépare le texte, cette obligation a été retirée. L'article propose désormais une offre adaptée aux dirigeants. Il a aussi été complété pour les informer sur les aides à la poursuite d'activité, notamment en cas de handicap.",
+        "en_chiffres": "Selon des chiffres avancés pendant le débat, ==2 319 patrons== qui ne sont pas salariés ont bénéficié du suivi par la médecine du travail en ==2023==. Toujours selon le débat, ==29 %== des dirigeants ont un suivi médical régulier.",
+        "si_contre": "Cet article serait **retiré du texte** à ce stade. Nadia garderait la possibilité de suivi qui existe déjà.",
+        "si_pour": "Nadia pourrait demander une **offre conçue pour les dirigeants**, sans y être obligée. La loi devrait encore poursuivre son parcours avant de s'appliquer.",
+        "situation": "Imaginez Nadia, qui tient seule un petit restaurant. Depuis des semaines, son dos la fait souffrir et elle dort mal. Si elle s'arrête, **la salle reste fermée** et les factures continuent d'arriver. Alors elle repousse le rendez-vous chez le médecin. Une offre de santé pensée pour les patrons pourrait l'aider. Mais son voisin artisan veut **choisir lui-même son suivi**, sans obligation ni dépense imposée. Faut-il créer cette offre, à la demande de chacun ?",
+        "titre_simple": "Proposer aux chefs d'entreprise un suivi santé adapté, sans obligation"
+      },
+      "motifs": [
+        "La fiche compte 410 mots, pour un maximum de 400."
+      ]
+    },
+    "VTANR5L17V10410": {
+      "a_verifier": true,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [
+          {
+            "accroche": "Une aide déjà prévue",
+            "groupes": [
+              "DEM"
+            ],
+            "texte": "La loi en discussion ouvre déjà cette aide aux chefs d'entreprise **inscrits à un service** de santé au travail. L'ajout est donc inutile."
+          },
+          {
+            "accroche": "Le médecin pourra déjà conseiller",
+            "groupes": [],
+            "texte": "Cette même loi permet au médecin du travail de proposer **des adaptations du poste** ou de recommander un temps partiel pour raison de santé."
+          }
+        ],
+        "arguments_contre_insuffisant": [],
+        "arguments_pour": [
+          {
+            "accroche": "Ne pas rester seul pour reprendre",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Sans employeur, le patron malade doit s'organiser seul. Il risque de **reprendre trop tôt** à temps plein, puis de rechuter."
+          },
+          {
+            "accroche": "Des équipes qui existent déjà",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Aucune structure à créer : ces cellules savent accompagner les malades. Si elles sont débordées, il faut **renforcer leurs moyens**."
+          },
+          {
+            "accroche": "Protéger les entreprises et les emplois",
+            "groupes": [
+              "LFI-NFP"
+            ],
+            "texte": "Un patron accompagné peut plus facilement **garder son entreprise ouverte**, ce qui préserve des emplois."
+          }
+        ],
+        "aujourdhui": "Depuis ==2021==, chaque service de santé au travail a une telle cellule. Elle aide les salariés à **conserver leur emploi**, en lien avec leur employeur. Karim, lui, n'a pas d'employeur.",
+        "categorie": "sante",
+        "contexte": "Les députés discutent d'une loi pour **mieux protéger les patrons malades**. Ce vote porte sur un « amendement », une proposition pour changer cette loi. Il ouvrirait aux dirigeants et indépendants malades l'aide de ces équipes, appelées cellules de prévention de la désinsertion professionnelle. Elles proposeraient des adaptations du travail et indiqueraient les aides possibles.",
+        "en_chiffres": "Selon une étude de 2025, après une longue maladie, ==1 dirigeant sur 5== perd du chiffre d'affaires et des clients. Et ==16 %== doivent revoir toute l'organisation de leur entreprise.",
+        "si_contre": "Cet ajout n'est pas fait. La **loi reste à voter**. L'aide pour Karim dépendrait des autres règles.",
+        "si_pour": "L'ajout entre dans le texte. La cellule pourrait proposer à Karim **une reprise adaptée**, par exemple à mi-temps, et l'orienter vers des aides. La loi entière reste à voter.",
+        "situation": "Imaginez Karim, garagiste à son compte, qui sort d'un cancer. Ses clients attendent leurs voitures, mais il ne peut pas encore **travailler à temps plein**. Il faudrait déplacer des rendez-vous, confier des réparations, peut-être embaucher. S'il reprend trop vite, il risque de rechuter. Des équipes spécialisées aident déjà les salariés malades à garder leur emploi. Elles pourraient aussi avoir **beaucoup de demandes** à traiter. Faut-il écrire dans la loi qu'elles accompagnent aussi les patrons ?",
+        "titre_simple": "Aider les patrons malades à garder ou reprendre leur activité"
+      },
+      "motifs": [
+        "situation : la phrase « S'il reprend trop vite, il risque de rechuter. » reprend l'argument de l'oratrice favorable à l'amendement (« Il reprend donc trop tôt à temps plein, rechute ») et le présente comme un fait avant le vote, alors qu'il figure déjà dans arguments_pour. La supprimer de la situation.",
+        "situation : la phrase « Elles pourraient aussi avoir **beaucoup de demandes** à traiter. » introduit avant le vote une réserve qu'aucun opposant n'a avancée. Elle vient seulement d'une objection que l'auteure de l'amendement anticipe pour y répondre (« On nous objectera que ces cellules sont débordées »). La supprimer."
+      ]
+    },
+    "VTANR5L17V10417": {
+      "a_verifier": false,
+      "debat_trouve": true,
+      "echecs": 0,
+      "etape": "prete",
+      "fiche": {
+        "arguments_contre_fond": [],
+        "arguments_contre_insuffisant": [
+          {
+            "accroche": "Trop peu de changements concrets",
+            "groupes": [
+              "ECOS"
+            ],
+            "texte": "Un malade n'y gagnerait presque rien. Une négociation et un rapport sont **trop faibles face à l'urgence**."
+          },
+          {
+            "accroche": "Un suivi sur demande ne suffit pas",
+            "groupes": [
+              "ECOS"
+            ],
+            "texte": "Faute de temps ou par peur pour leur activité, des dirigeants **renoncent à se soigner**. Compter sur leur initiative ignore ces contraintes."
+          },
+          {
+            "accroche": "Crédit et assurance : agir maintenant",
+            "groupes": [
+              "ECOS"
+            ],
+            "texte": "Les difficultés pour emprunter et s'assurer sont **déjà bien connues**. Des mesures pourraient être votées sans attendre un rapport."
+          }
+        ],
+        "arguments_pour": [
+          {
+            "accroche": "Ne plus laisser les patrons seuls",
+            "groupes": [
+              "DR"
+            ],
+            "texte": "La maladie du dirigeant peut **fragiliser toute l'entreprise** et ses emplois. Le texte vient combler un manque d'accompagnement."
+          },
+          {
+            "accroche": "Une aide sans nouvelle obligation",
+            "groupes": [
+              "DR"
+            ],
+            "texte": "Le dirigeant choisit d'être suivi. Cela évite de **surcharger des médecins du travail** déjà moins nombreux : ==16 %== de moins en ==10 ans==."
+          },
+          {
+            "accroche": "Des relais proches des dirigeants",
+            "groupes": [
+              "DR"
+            ],
+            "texte": "Médecin traitant et chambres professionnelles pourraient les aider. Un rapport étudierait aussi leur **accès au crédit et à l'assurance**."
+          }
+        ],
+        "aujourdhui": "Karim peut déjà voir la médecine du travail, mais **très peu de dirigeants** le font. Selon son statut, il n'a pas accès à l'assurance collective de son entreprise contre les coups durs.",
+        "categorie": "sante",
+        "contexte": "Les députés votent sur **la loi entière**, en « première lecture », c'est-à-dire à son premier passage. Elle veut mieux protéger les dirigeants malades. La proposition de départ rendait leur suivi médical au travail obligatoire. Une commission, petit groupe de députés, l'a rendu **facultatif, sur demande**. D'autres changements ont pu être apportés ensuite.",
+        "en_chiffres": "Selon le baromètre 2025 de la Fondation MMA, ==82 %== des dirigeants d'entreprises, des très petites à celles de taille intermédiaire, déclaraient des troubles ou douleurs. Ils étaient ==59 %== en 2021.",
+        "si_contre": "Ce texte n'est **pas adopté** à cette étape. Pour Karim, les règles actuelles continuent de s'appliquer.",
+        "si_pour": "Le texte avance vers les étapes suivantes. Dans la version présentée, Karim pourrait demander **un suivi adapté**. L'État devrait aussi négocier un accompagnement avec les chambres de commerce, d'artisanat et d'agriculture.",
+        "situation": "Imaginez Karim, patron d'une petite entreprise du bâtiment avec six salariés. Il apprend qu'il a un cancer et devra **s'arrêter plusieurs mois**. Il craint de perdre ses revenus, de voir son entreprise disparaître et de devoir licencier. Sa banque et ses clients peuvent aussi s'inquiéter. Ses salariés, eux, se demandent **ce que deviendra leur emploi**. Le texte prévoit notamment un suivi sur demande et des discussions à venir. Faut-il l'adopter pour accompagner les patrons comme Karim ?",
+        "titre_simple": "Mieux accompagner les chefs d'entreprise qui tombent malades"
+      },
+      "motifs": []
+    },
     "VTANR5L17V10420": {
       "a_verifier": false,
       "debat_trouve": true,
@@ -3053,6 +3689,19 @@
       "VTANR5L17V10382",
       "VTANR5L17V10383"
     ],
+    "2026-12-10": [
+      "VTANR5L17V10385",
+      "VTANR5L17V10387",
+      "VTANR5L17V10395",
+      "VTANR5L17V10396",
+      "VTANR5L17V10399",
+      "VTANR5L17V10400",
+      "VTANR5L17V10402",
+      "VTANR5L17V10404",
+      "VTANR5L17V10406",
+      "VTANR5L17V10410",
+      "VTANR5L17V10417"
+    ],
     "2026-12-11": [
       "VTANR5L17V10420"
     ],
@@ -3415,6 +4064,17 @@
     "VTANR5L17V10381": "Vote sur l'ensemble d'un texte.",
     "VTANR5L17V10382": "Vote sur l'ensemble d'un texte.",
     "VTANR5L17V10383": "Vote sur l'ensemble d'un texte.",
+    "VTANR5L17V10385": "Vote sur l'ensemble d'un texte.",
+    "VTANR5L17V10387": "Concerne les spectateurs qui achètent des abonnements de cinéma et les professionnels du cinéma rémunérés sur ces ventes.",
+    "VTANR5L17V10395": "Vote sur l'ensemble d'un texte.",
+    "VTANR5L17V10396": "Concerne les ménages qui ont emprunté pour rénover leur logement et n'obtiennent pas les économies promises.",
+    "VTANR5L17V10399": "Concerne les ménages qui rénovent leur logement et leur accès à un prêt ou une prime de travaux.",
+    "VTANR5L17V10400": "Vote sur l'ensemble d'un texte.",
+    "VTANR5L17V10402": "Concerne les chefs de petites entreprises et de TPE qui tombent malades et ne trouvent pas de suivi.",
+    "VTANR5L17V10404": "Concerne les petits patrons et artisans qui pourraient être couverts en cas de maladie ou d'accident.",
+    "VTANR5L17V10406": "Concerne les chefs d'entreprise malades, les TPE et les médecins du travail chargés de leur suivi.",
+    "VTANR5L17V10410": "Concerne les petits patrons malades et leur reprise d'activité, par exemple un garagiste qui reprend à mi-temps.",
+    "VTANR5L17V10417": "Vote sur l'ensemble d'un texte.",
     "VTANR5L17V10420": "Motion de censure : elle peut faire tomber le Gouvernement.",
     "VTANR5L17V10422": "Motion de censure : elle peut faire tomber le Gouvernement.",
     "VTANR5L17V10425": "Vote sur l'ensemble d'un texte.",
