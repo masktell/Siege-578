@@ -612,6 +612,8 @@ def test_les_votes_assez_concrets_sont_gardes_sans_nombre_fixe(monde):
 def test_une_journee_garde_cinq_votes_au_plus_les_mieux_notes(monde):
     uids = [monde.scrutin(n, "2026-12-08") for n in range(1, 14)]
     monde.scrutins["V13"]["scrutin"]["titre"] = "l'ensemble de la proposition de loi sur l'eau."
+    for uid in uids:  # chacun sa loi
+        monde.scrutins[uid]["scrutin"]["objet"] = {"dossierLegislatif": {"libelle": f"Loi sur l'eau {uid}", "dossierRef": f"D{uid}"}}
     # Les votes sont numérotés dans l'ordre des uid : V1, V10, V11, V12, V2, V3, V4…
     monde.client.noter = lambda n: (4 if n in (1, 2, 5, 7) else 3, 3, f"sujet {n}", "x")
     monde.reponses(*uids)
@@ -677,6 +679,14 @@ def test_un_tri_inutilisable_est_paye_puis_refait_sans_bloquer_les_autres_jours(
     monde.client.noter = lambda n: (4, 4, "a", "x")
     monde.lancer(mode="normal")
     assert monde.etat.terminees == ["V2", "V1"] and len(monde.client.tris) == 3
+
+
+def test_un_tri_qui_confond_deux_amendements_est_refuse(monde):
+    monde.scrutin(1, "2026-12-08")
+    monde.client.noter = lambda n: (4, 4, "a", "x", {"amendement": "99"})
+    with pytest.raises(ValueError, match="confondu"):
+        monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert monde.etat.periodes == {}
 
 
 def test_le_tri_attend_sous_le_plafond(monde, caplog):

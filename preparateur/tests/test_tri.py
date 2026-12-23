@@ -4,7 +4,7 @@ from datetime import date
 import pytest
 
 from siege578.modeles import Scrutin
-from siege578.tri import EXTRAIT, TOTAL, d_office, message_tri, raison_d_office
+from siege578.tri import EXTRAIT, TOTAL, d_office, limiter, message_tri, raison_d_office
 
 LOI = "de la proposition de loi sur l'eau (première lecture)."
 
@@ -78,3 +78,17 @@ def test_les_extraits_restent_sous_la_limite():
     assert message_tri(votes, lois, debats).count("a") < TOTAL * 1.1
     un = message_tri(votes[:1], lois, debats)
     assert EXTRAIT * 0.9 < un.count("a") < EXTRAIT * 1.1 and "fin\n" in un
+
+
+def test_une_loi_ne_prend_pas_toute_la_journee():
+    raisons = dict.fromkeys(("A1", "A2", "A3", "A4", "B1", "A5", "C1", "D1"), "x")
+    assert list(limiter(raisons, {u: u[0] for u in raisons})) == ["A1", "A2", "A3", "B1", "C1"]
+
+
+def test_l_extrait_commence_a_la_presentation_de_l_amendement_vote():
+    debat = (
+        "Mme la présidente : Sur les amendements nos 7 et 9, scrutin public. La parole est à M. A, pour soutenir l'amendement no 7.\n"
+        "M. A : Les primes.\nMme la présidente : La parole est à M. A, pour soutenir l'amendement no 9.\nM. A : Les diplômes."
+    )
+    message = message_tri([scrutin("V1", f"l'amendement n° 9 de M. A à l'article 2 {LOI}")], {"V1": "L'eau"}, {"V1": debat})
+    assert "Les diplômes" in message and "Les primes" not in message

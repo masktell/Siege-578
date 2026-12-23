@@ -279,7 +279,7 @@ def _trier(
             journal.error("Tri du %s impossible, à reprendre plus tard (%s : %s).", cle, type(e).__name__, e)
             erreur = erreur or e
             continue
-        raisons = tri.limiter(raisons)
+        raisons = tri.limiter(raisons, {uid: prepares[uid].loi[0] if uid in prepares else uid for uid in raisons})
         gardees[cle] = [s for s in scrutins if s.uid in raisons]
         retenus += gardees[cle]
         etat.raisons |= {uid: r for uid, r in raisons.items() if uid not in connus and r}

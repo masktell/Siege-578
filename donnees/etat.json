@@ -2,18 +2,42 @@
   "abandons": {
     "VTANR5L17V10227": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10233": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10244": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10249": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10254": "d'autres votes de la même loi, plus importants, sont publiés",
     "VTANR5L17V10258": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10264": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10266": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10267": "d'autres votes de la même loi, plus importants, sont publiés",
     "VTANR5L17V10272": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10273": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10279": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10281": "d'autres votes de la même loi, plus importants, sont publiés",
     "VTANR5L17V10285": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10341": "d'autres votes de la même loi, plus importants, sont publiés",
     "VTANR5L17V10385": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10399": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10402": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10406": "d'autres votes de la même loi, plus importants, sont publiés",
     "VTANR5L17V10420": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10422": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10428": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10437": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10459": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10464": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10467": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10469": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10471": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10472": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10474": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10475": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10479": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10480": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10482": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10487": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10489": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10495": "d'autres votes de la même loi, plus importants, sont publiés",
+    "VTANR5L17V10496": "d'autres votes de la même loi, plus importants, sont publiés",
     "VTANR5L17V10498": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10502": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10504": "le débat n'explique pas ce que ce vote changerait"
@@ -170,9 +194,6 @@
       "VTANR5L17V10410",
       "VTANR5L17V10417"
     ],
-    "2026-12-11": [
-      "VTANR5L17V10420"
-    ],
     "2026-12-14": [
       "VTANR5L17V10422",
       "VTANR5L17V10425",
@@ -253,19 +274,6 @@
       "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
       "votes": "2026-12-01_interdire-aussi-les-reservations-d-animaux-dans-les-foires_VTANR5L17V10237-d3c656d1a2ad.json"
     },
-    "VTANR5L17V10244": {
-      "categorie": "environnement",
-      "date": "2026-12-01",
-      "debat": [
-        152,
-        234
-      ],
-      "fichier": "2026-12-01_garder-les-journees-d-adoption-d-animaux-dans-les-foires-et_VTANR5L17V10244-c85557c4fcaa.json",
-      "loi_id": "DLR5L17N50645",
-      "loi_titre": "Interdire la vente de chiens et de chats dans les foires et salons",
-      "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
-      "votes": "2026-12-01_garder-les-journees-d-adoption-d-animaux-dans-les-foires-et_VTANR5L17V10244-c85557c4fcaa.json"
-    },
     "VTANR5L17V10247": {
       "categorie": "environnement",
       "date": "2026-12-01",
@@ -292,32 +300,6 @@
       "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
       "votes": "2026-12-01_interdire-totalement-de-vendre-ou-donner-des-animaux-en_VTANR5L17V10248-5bd7288e4b58.json"
     },
-    "VTANR5L17V10249": {
-      "categorie": "environnement",
-      "date": "2026-12-01",
-      "debat": [
-        306,
-        330
-      ],
-      "fichier": "2026-12-01_interdire-de-commander-chiens-et-chats-en-ligne-pour-retrait_VTANR5L17V10249-d1352b5df4ef.json",
-      "loi_id": "DLR5L17N50645",
-      "loi_titre": "Interdire la vente de chiens et de chats dans les foires et salons",
-      "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
-      "votes": "2026-12-01_interdire-de-commander-chiens-et-chats-en-ligne-pour-retrait_VTANR5L17V10249-d1352b5df4ef.json"
-    },
-    "VTANR5L17V10254": {
-      "categorie": "environnement",
-      "date": "2026-12-01",
-      "debat": [
-        355,
-        384
-      ],
-      "fichier": "2026-12-01_interdire-dans-un-an-la-vente-d-animaux-de-compagnie-en_VTANR5L17V10254-5d2f9a0b1639.json",
-      "loi_id": "DLR5L17N50645",
-      "loi_titre": "Interdire la vente de chiens et de chats dans les foires et salons",
-      "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
-      "votes": "2026-12-01_interdire-dans-un-an-la-vente-d-animaux-de-compagnie-en_VTANR5L17V10254-5d2f9a0b1639.json"
-    },
     "VTANR5L17V10263": {
       "categorie": "sante",
       "date": "2026-12-02",
@@ -331,45 +313,6 @@
       "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
       "votes": "2026-12-02_informer-les-patients-des-liens-d-argent-lies-aux-appareils_VTANR5L17V10263-23811e7233c2.json"
     },
-    "VTANR5L17V10264": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        195,
-        229
-      ],
-      "fichier": "2026-12-02_proteger-les-choix-des-audioprothesistes-face-aux-pressions_VTANR5L17V10264-7257edf765b6.json",
-      "loi_id": "DLR5L17N51549",
-      "loi_titre": "Création d’un ordre national des audioprothésistes",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
-      "votes": "2026-12-02_proteger-les-choix-des-audioprothesistes-face-aux-pressions_VTANR5L17V10264-7257edf765b6.json"
-    },
-    "VTANR5L17V10266": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        219,
-        252
-      ],
-      "fichier": "2026-12-02_diplomes-d-audioprothesiste-obtenus-a-l-etranger-quel-avis_VTANR5L17V10266-71d183139c50.json",
-      "loi_id": "DLR5L17N51549",
-      "loi_titre": "Création d’un ordre national des audioprothésistes",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
-      "votes": "2026-12-02_diplomes-d-audioprothesiste-obtenus-a-l-etranger-quel-avis_VTANR5L17V10266-71d183139c50.json"
-    },
-    "VTANR5L17V10267": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        192,
-        256
-      ],
-      "fichier": "2026-12-02_quelles-regles-pour-les-audioprothesistes-specialistes-des_VTANR5L17V10267-4d57249c26a1.json",
-      "loi_id": "DLR5L17N51549",
-      "loi_titre": "Création d’un ordre national des audioprothésistes",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
-      "votes": "2026-12-02_quelles-regles-pour-les-audioprothesistes-specialistes-des_VTANR5L17V10267-4d57249c26a1.json"
-    },
     "VTANR5L17V10268": {
       "categorie": "sante",
       "date": "2026-12-02",
@@ -377,11 +320,11 @@
         262,
         272
       ],
-      "fichier": "2026-12-02_fermeture-d-un-centre-auditif-garantir-le-suivi-des-patients_VTANR5L17V10268-dd450e4e85f5.json",
+      "fichier": "2026-12-02_fermeture-d-un-centre-auditif-garantir-le-suivi-des-patients_VTANR5L17V10268-35ba64c34f12.json",
       "loi_id": "DLR5L17N51549",
       "loi_titre": "Création d’un ordre national des audioprothésistes",
       "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
-      "votes": "2026-12-02_fermeture-d-un-centre-auditif-garantir-le-suivi-des-patients_VTANR5L17V10268-dd450e4e85f5.json"
+      "votes": "2026-12-02_fermeture-d-un-centre-auditif-garantir-le-suivi-des-patients_VTANR5L17V10268-35ba64c34f12.json"
     },
     "VTANR5L17V10271": {
       "categorie": "sante",
@@ -421,19 +364,6 @@
       "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
       "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
       "votes": "2026-12-02_test-des-chromosomes-des-embryons-retirer-le-critere-des-35_VTANR5L17V10277-56c53bdf7fad.json"
-    },
-    "VTANR5L17V10281": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        101,
-        126
-      ],
-      "fichier": "2026-12-02_reserver-un-test-sur-les-embryons-a-certains-etablissements_VTANR5L17V10281-e43ad3d14f50.json",
-      "loi_id": "DLR5L17N55079",
-      "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31107-40104f4fd1e0.json",
-      "votes": "2026-12-02_reserver-un-test-sur-les-embryons-a-certains-etablissements_VTANR5L17V10281-e43ad3d14f50.json"
     },
     "VTANR5L17V10283": {
       "categorie": "sante",
@@ -538,19 +468,6 @@
       "loi_titre": "Protéger nos forêts en encadrant les coupes rases",
       "seance": "2026-12-03_seance-RUANR5L17S2027IDS31103-f7521a031fd7.json",
       "votes": "2026-12-03_interdire-de-raser-des-forets-pour-installer-eoliennes-ou_VTANR5L17V10340-dbdc8af5fd9d.json"
-    },
-    "VTANR5L17V10341": {
-      "categorie": "environnement",
-      "date": "2026-12-03",
-      "debat": [
-        434,
-        454
-      ],
-      "fichier": "2026-12-03_forets-retirer-un-passage-du-texte-sur-les-coupes-rases_VTANR5L17V10341-42bd93b2b18c.json",
-      "loi_id": "DLR5L17N55141",
-      "loi_titre": "Protéger nos forêts en encadrant les coupes rases",
-      "seance": "2026-12-03_seance-RUANR5L17S2027IDS31103-f7521a031fd7.json",
-      "votes": "2026-12-03_forets-retirer-un-passage-du-texte-sur-les-coupes-rases_VTANR5L17V10341-42bd93b2b18c.json"
     },
     "VTANR5L17V10347": {
       "categorie": "environnement",
@@ -734,19 +651,6 @@
       "seance": "2026-12-10_seance-RUANR5L17S2027IDS31117-5d0c865cbceb.json",
       "votes": "2026-12-10_payer-la-renovation-des-logements-grace-aux-economies-d_VTANR5L17V10400-c46e5d38423d.json"
     },
-    "VTANR5L17V10402": {
-      "categorie": "sante",
-      "date": "2026-12-10",
-      "debat": [
-        56,
-        68
-      ],
-      "fichier": "2026-12-10_patrons-malades-ajouter-une-garantie-sur-leur-accord-et_VTANR5L17V10402-696976e5fc9b.json",
-      "loi_id": "DLR5L17N54988",
-      "loi_titre": "Renforcer la protection et l’accompagnement des dirigeants d’entreprise confrontés à la maladie",
-      "seance": "2026-12-10_seance-RUANR5L17S2027IDS31119-9a9030dd5c13.json",
-      "votes": "2026-12-10_patrons-malades-ajouter-une-garantie-sur-leur-accord-et_VTANR5L17V10402-696976e5fc9b.json"
-    },
     "VTANR5L17V10404": {
       "categorie": "sante",
       "date": "2026-12-10",
@@ -754,24 +658,11 @@
         56,
         112
       ],
-      "fichier": "2026-12-10_un-suivi-sante-renforce-pour-les-independants-malades-ou_VTANR5L17V10404-c707885dbfdd.json",
+      "fichier": "2026-12-10_un-suivi-sante-renforce-pour-les-independants-malades-ou_VTANR5L17V10404-51b005ae4a03.json",
       "loi_id": "DLR5L17N54988",
       "loi_titre": "Renforcer la protection et l’accompagnement des dirigeants d’entreprise confrontés à la maladie",
       "seance": "2026-12-10_seance-RUANR5L17S2027IDS31119-9a9030dd5c13.json",
-      "votes": "2026-12-10_un-suivi-sante-renforce-pour-les-independants-malades-ou_VTANR5L17V10404-c707885dbfdd.json"
-    },
-    "VTANR5L17V10406": {
-      "categorie": "sante",
-      "date": "2026-12-10",
-      "debat": [
-        13,
-        164
-      ],
-      "fichier": "2026-12-10_proposer-aux-chefs-d-entreprise-un-suivi-sante-adapte-sans_VTANR5L17V10406-4f78f77e0838.json",
-      "loi_id": "DLR5L17N54988",
-      "loi_titre": "Renforcer la protection et l’accompagnement des dirigeants d’entreprise confrontés à la maladie",
-      "seance": "2026-12-10_seance-RUANR5L17S2027IDS31119-9a9030dd5c13.json",
-      "votes": "2026-12-10_proposer-aux-chefs-d-entreprise-un-suivi-sante-adapte-sans_VTANR5L17V10406-4f78f77e0838.json"
+      "votes": "2026-12-10_un-suivi-sante-renforce-pour-les-independants-malades-ou_VTANR5L17V10404-51b005ae4a03.json"
     },
     "VTANR5L17V10410": {
       "categorie": "sante",
@@ -890,19 +781,6 @@
       "seance": "2026-12-16_seance-RUANR5L17S2027IDS31169-bcd319b10d5c.json",
       "votes": "2026-12-16_faut-il-renverser-le-gouvernement-a-cause-du-budget-de-la_VTANR5L17V10461-779c2c8983f6.json"
     },
-    "VTANR5L17V10464": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        24,
-        49
-      ],
-      "fichier": "2026-12-16_supprimer-les-delais-accordes-pour-louer-des-logements-mal_VTANR5L17V10464-4cd3580d2e6e.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_supprimer-les-delais-accordes-pour-louer-des-logements-mal_VTANR5L17V10464-4cd3580d2e6e.json"
-    },
     "VTANR5L17V10465": {
       "categorie": "logement",
       "date": "2026-12-16",
@@ -915,123 +793,6 @@
       "loi_titre": "La relance et la décentralisation du logement",
       "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
       "votes": "2026-12-16_supprimer-l-interdiction-de-louer-les-logements-mal-notes-en_VTANR5L17V10465-544decc26119.json"
-    },
-    "VTANR5L17V10467": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        54,
-        124
-      ],
-      "fichier": "2026-12-16_interdiction-de-louer-les-logements-energivores-preciser_VTANR5L17V10467-8320bfd10c36.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_interdiction-de-louer-les-logements-energivores-preciser_VTANR5L17V10467-8320bfd10c36.json"
-    },
-    "VTANR5L17V10469": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        146,
-        173
-      ],
-      "fichier": "2026-12-16_travaux-dans-le-logement-le-patrimoine-peut-il-justifier-une_VTANR5L17V10469-fe94c8cf3bd3.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_travaux-dans-le-logement-le-patrimoine-peut-il-justifier-une_VTANR5L17V10469-fe94c8cf3bd3.json"
-    },
-    "VTANR5L17V10471": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        146,
-        189
-      ],
-      "fichier": "2026-12-16_supprimer-une-exception-aux-travaux-d-energie-pour-certains_VTANR5L17V10471-371aac61330e.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_supprimer-une-exception-aux-travaux-d-energie-pour-certains_VTANR5L17V10471-371aac61330e.json"
-    },
-    "VTANR5L17V10472": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        216,
-        229
-      ],
-      "fichier": "2026-12-16_travaux-d-energie-des-logements-loues-3-ans-au-lieu-de-5_VTANR5L17V10472-754992f4f33d.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_travaux-d-energie-des-logements-loues-3-ans-au-lieu-de-5_VTANR5L17V10472-754992f4f33d.json"
-    },
-    "VTANR5L17V10474": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        240,
-        258
-      ],
-      "fichier": "2026-12-16_monuments-historiques-considerer-d-office-les-logements_VTANR5L17V10474-36f2e5366a35.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_monuments-historiques-considerer-d-office-les-logements_VTANR5L17V10474-36f2e5366a35.json"
-    },
-    "VTANR5L17V10475": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        258,
-        280
-      ],
-      "fichier": "2026-12-16_note-energie-de-l-immeuble-peut-elle-dispenser-un-logement_VTANR5L17V10475-9a65f2aeddaf.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_note-energie-de-l-immeuble-peut-elle-dispenser-un-logement_VTANR5L17V10475-9a65f2aeddaf.json"
-    },
-    "VTANR5L17V10479": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        361,
-        387
-      ],
-      "fichier": "2026-12-16_compter-les-travaux-d-accessibilite-pour-obtenir-un-avantage_VTANR5L17V10479-c097cd58a656.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_compter-les-travaux-d-accessibilite-pour-obtenir-un-avantage_VTANR5L17V10479-c097cd58a656.json"
-    },
-    "VTANR5L17V10480": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        387,
-        420
-      ],
-      "fichier": "2026-12-16_avantage-fiscal-aux-proprietaires-exclure-les-chaudieres-au_VTANR5L17V10480-4367d74e2b74.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_avantage-fiscal-aux-proprietaires-exclure-les-chaudieres-au_VTANR5L17V10480-4367d74e2b74.json"
-    },
-    "VTANR5L17V10482": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        482,
-        492
-      ],
-      "fichier": "2026-12-16_retirer-d-une-loi-logement-une-regle-sur-la-location-en_VTANR5L17V10482-3cc44abb70b6.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_retirer-d-une-loi-logement-une-regle-sur-la-location-en_VTANR5L17V10482-3cc44abb70b6.json"
     },
     "VTANR5L17V10484": {
       "categorie": "logement",
@@ -1046,32 +807,6 @@
       "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
       "votes": "2026-12-16_un-avantage-d-impot-pour-les-particuliers-qui-louent-un_VTANR5L17V10484-f25a4ef4df9c.json"
     },
-    "VTANR5L17V10487": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        542,
-        565
-      ],
-      "fichier": "2026-12-16_travaux-d-isolation-supprimer-des-exceptions-pour-les_VTANR5L17V10487-386ff07eaa0d.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_travaux-d-isolation-supprimer-des-exceptions-pour-les_VTANR5L17V10487-386ff07eaa0d.json"
-    },
-    "VTANR5L17V10489": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        595,
-        605
-      ],
-      "fichier": "2026-12-16_faciliter-en-copropriete-l-installation-de-protections_VTANR5L17V10489-cbba00dcb578.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_faciliter-en-copropriete-l-installation-de-protections_VTANR5L17V10489-cbba00dcb578.json"
-    },
     "VTANR5L17V10491": {
       "categorie": "logement",
       "date": "2026-12-16",
@@ -1084,72 +819,25 @@
       "loi_titre": "La relance et la décentralisation du logement",
       "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
       "votes": "2026-12-16_empecher-la-hausse-des-loyers-hlm-apres-renovation-entre_VTANR5L17V10491-c8e8290e2283.json"
-    },
-    "VTANR5L17V10495": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        669,
-        699
-      ],
-      "fichier": "2026-12-16_logement-social-confier-des-pouvoirs-de-l-etat-aux_VTANR5L17V10495-824c81ddcf05.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_logement-social-confier-des-pouvoirs-de-l-etat-aux_VTANR5L17V10495-824c81ddcf05.json"
-    },
-    "VTANR5L17V10496": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        702,
-        721
-      ],
-      "fichier": "2026-12-16_tester-le-transfert-du-droit-au-logement-aux-groupements-de_VTANR5L17V10496-4078f9ab2411.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_tester-le-transfert-du-droit-au-logement-aux-groupements-de_VTANR5L17V10496-4078f9ab2411.json"
     }
   },
   "raisons": {},
   "remarques": {},
   "terminees": [
     "VTANR5L17V10461",
-    "VTANR5L17V10464",
     "VTANR5L17V10465",
-    "VTANR5L17V10467",
-    "VTANR5L17V10469",
-    "VTANR5L17V10471",
-    "VTANR5L17V10472",
-    "VTANR5L17V10474",
-    "VTANR5L17V10475",
-    "VTANR5L17V10479",
-    "VTANR5L17V10480",
-    "VTANR5L17V10482",
     "VTANR5L17V10484",
-    "VTANR5L17V10487",
-    "VTANR5L17V10489",
     "VTANR5L17V10491",
-    "VTANR5L17V10495",
-    "VTANR5L17V10496",
     "VTANR5L17V10217",
     "VTANR5L17V10221",
     "VTANR5L17V10237",
-    "VTANR5L17V10244",
     "VTANR5L17V10247",
     "VTANR5L17V10248",
-    "VTANR5L17V10249",
-    "VTANR5L17V10254",
     "VTANR5L17V10263",
-    "VTANR5L17V10264",
-    "VTANR5L17V10266",
-    "VTANR5L17V10267",
     "VTANR5L17V10268",
     "VTANR5L17V10271",
     "VTANR5L17V10276",
     "VTANR5L17V10277",
-    "VTANR5L17V10281",
     "VTANR5L17V10283",
     "VTANR5L17V10287",
     "VTANR5L17V10288",
@@ -1158,7 +846,6 @@
     "VTANR5L17V10315",
     "VTANR5L17V10321",
     "VTANR5L17V10340",
-    "VTANR5L17V10341",
     "VTANR5L17V10347",
     "VTANR5L17V10349",
     "VTANR5L17V10355",
@@ -1173,9 +860,7 @@
     "VTANR5L17V10395",
     "VTANR5L17V10396",
     "VTANR5L17V10400",
-    "VTANR5L17V10402",
     "VTANR5L17V10404",
-    "VTANR5L17V10406",
     "VTANR5L17V10410",
     "VTANR5L17V10417",
     "VTANR5L17V10425",

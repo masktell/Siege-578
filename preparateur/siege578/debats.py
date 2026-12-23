@@ -40,13 +40,13 @@ class Passage:
     trouve: bool
 
 
-def _numero(scrutin: Scrutin) -> str | None:
+def numero_vote(scrutin: Scrutin) -> str | None:
     """Numéro de l'amendement voté : le premier du titre (celui du sous-amendement)."""
     m = _NUMERO_DU_TITRE.search(scrutin.titre)
     return m.group(1) if m else None
 
 
-def _cite(texte: str, numero: str) -> bool:
+def cite(texte: str, numero: str) -> bool:
     """Le numéro figure dans une liste ouverte par « n° », « no » ou « nos »."""
     return any(numero in re.findall(r"\d+", m.group(1)) for m in _LISTE_DE_NUMEROS.finditer(texte))
 
@@ -74,14 +74,14 @@ def _resultats(scrutin: Scrutin, paroles: list[Parole]) -> list[int]:
 def _candidats(scrutin: Scrutin, paroles: list[Parole]) -> dict[int, int]:
     """Résultats possibles du scrutin, avec la force de l'indice qui le relie à ce résultat."""
     candidats = _resultats(scrutin, paroles)
-    numero = _numero(scrutin)
+    numero = numero_vote(scrutin)
     if numero is None:
         return dict.fromkeys(candidats, FAIBLE)
     retenus = {}
     for i in candidats:
-        if any(_cite(p.texte, numero) for p in paroles[max(0, i - PAROLES_AVANT) : i + 1]):
+        if any(cite(p.texte, numero) for p in paroles[max(0, i - PAROLES_AVANT) : i + 1]):
             retenus[i] = FORT
-        elif any(_cite(p.texte, numero) for p in paroles[i + 1 : i + PAROLES_APRES + 1]):
+        elif any(cite(p.texte, numero) for p in paroles[i + 1 : i + PAROLES_APRES + 1]):
             retenus[i] = FAIBLE
     return retenus
 
@@ -181,13 +181,13 @@ def _debut_de_section(paroles: list[Parole], i: int) -> int:
 
 def _debut_avec_parent(paroles: list[Parole], i: int, scrutin: Scrutin) -> int:
     """Début du débat ; pour un sous-amendement, la présentation de l'amendement qu'il modifie, si elle précède."""
-    debut = _debut(paroles, i, _numero(scrutin))
+    debut = _debut(paroles, i, numero_vote(scrutin))
     parent = _AMENDEMENT_PARENT.search(scrutin.titre)
     if parent is None:
         return debut
     for j in range(_debut_de_section(paroles, i), debut):
         texte = paroles[j].texte
-        if not paroles[j].titre and _cite(texte, parent.group(1)) and _PRESENTATION.search(texte) and not _VOTE.search(texte):
+        if not paroles[j].titre and cite(texte, parent.group(1)) and _PRESENTATION.search(texte) and not _VOTE.search(texte):
             return j
     return debut
 
@@ -197,7 +197,7 @@ def _debut(paroles: list[Parole], i: int, numero: str | None) -> int:
     if numero is None:
         return debut
     citations = [
-        j for j in range(debut, i) if not paroles[j].titre and _cite(paroles[j].texte, numero)
+        j for j in range(debut, i) if not paroles[j].titre and cite(paroles[j].texte, numero)
     ]
     for j in citations:
         if _PRESENTATION.search(paroles[j].texte) and not _VOTE.search(paroles[j].texte):

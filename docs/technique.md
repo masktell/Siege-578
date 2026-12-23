@@ -39,6 +39,7 @@ En mode `normal` (`preparateur/siege578/tri.py`), une journée donne de 0 à 5 v
 - un vote que le débat n'explique pas est écarté, même un texte entier ou une motion : débat de moins de 1 500 caractères (une simple mise aux voix), ou jugé insuffisant par l'IA qui rédige ;
 - les votes sur un texte entier et les motions sont pris d'office, un seul par loi : le vote sur la loi passe avant la motion qui voulait l'écarter, et les motions de censure sur un même texte n'en donnent qu'une ;
 - Claude Haiku 5.5 donne aux autres deux notes sur 4 : l'effet sur la vie de personnes (3 au moins) et la facilité à se représenter ce qui change (3 au moins). Entre deux votes sur la même question, même posée à l'envers, un seul est gardé ; une question déjà expliquée depuis moins de 60 jours n'est pas reprise.
+- une même loi donne 3 votes au plus par jour ;
 - au-delà de 5, il reste les votes pris d'office, puis les mieux notés.
 
 Le modèle ne reçoit ni le résultat, ni le nom ou le groupe de ceux qui parlent. Une phrase, affichée en haut de la fiche, dit pourquoi le vote a été choisi. Une journée dont le tri échoue est reprise à l'exécution suivante.

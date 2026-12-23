@@ -123,7 +123,8 @@ class FauxClient:
         self.tris.append(params)
         notes = [(n, self.noter(n)) for n in range(1, params["messages"][0]["content"].count("<vote ") + 1)]
         cles = ("vie", "concret", "sujet", "raison")
-        votes = [{"numero": n, "doublon_de": 0, "deja_explique": False, **dict(zip(cles, note)), **(note[4] if len(note) > 4 else {})} for n, note in notes if note]
+        intitules = re.findall(r"^Intitulé : (.*)$", params["messages"][0]["content"], re.MULTILINE)
+        votes = [{"numero": n, "amendement": intitules[n - 1], "doublon_de": 0, "deja_explique": False, **dict(zip(cles, note)), **(note[4] if len(note) > 4 else {})} for n, note in notes if note]
         return Message.model_validate(reussi({"votes": votes})["message"])
 
     def retrieve(self, id_lot):
