@@ -55,11 +55,6 @@ class Actualisation(private val dao: VotesDao) {
         Bilan(nouveaux.size, aLire.size - nouveaux.size, details.size + seances.size)
     }
 
-    /** Contrôle un lien sans rien enregistrer : le dossier répond et contient un index lisible. */
-    suspend fun verifier(dossier: Dossier) {
-        withContext(Dispatchers.IO) { lireIndex(dossier, dossier.lister()) }
-    }
-
     private fun lireIndex(dossier: Dossier, fichiers: Map<String, Long>): Index {
         // L'ordre des noms suit celui du temps.
         val nom = fichiers.keys.filter(NOM_INDEX::matches).maxOrNull()

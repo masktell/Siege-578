@@ -129,10 +129,10 @@ class ClientPcloud(private val lien: LienPcloud, private val http: Http = HttpRe
 
     private fun reussie(reponse: Reponse): Reponse = when (reponse.result) {
         0 -> reponse
-        in CODES_INCONNUS -> throw ErreurPcloud("pCloud ne connaît pas ce lien. Vérifiez qu’il est complet.", Raison.LIEN)
-        7002 -> throw ErreurPcloud("Ce lien a été supprimé dans pCloud. Il en faut un nouveau.", Raison.LIEN)
-        7004 -> throw ErreurPcloud("Ce lien a expiré. Il en faut un nouveau.", Raison.LIEN)
-        7005, 7006 -> throw ErreurPcloud("Ce lien a atteint sa limite de téléchargements dans pCloud.", Raison.SERVICE)
+        in CODES_INCONNUS -> throw ErreurPcloud("Le dossier des fiches est introuvable. Installez la dernière version de l’application.", Raison.LIEN)
+        7002 -> throw ErreurPcloud("L’accès aux fiches a été supprimé. Installez la dernière version de l’application.", Raison.LIEN)
+        7004 -> throw ErreurPcloud("L’accès aux fiches a expiré. Installez la dernière version de l’application.", Raison.LIEN)
+        7005, 7006 -> throw ErreurPcloud("Trop de téléchargements en ce moment. Réessayez plus tard.", Raison.SERVICE)
         else -> throw ErreurPcloud("pCloud a refusé la demande (code ${reponse.result}). Réessayez plus tard.", Raison.SERVICE)
     }
 

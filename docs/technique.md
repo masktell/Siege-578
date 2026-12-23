@@ -9,7 +9,7 @@ Pour faire tourner le projet ou modifier le code. La présentation grand public 
 - `docs/` : la conception et les plans ;
 - `outils/publier-apk.sh` : publie l'APK d'une nouvelle version, après les tests et une recherche de données personnelles.
 
-Il ne contient ni lien pCloud, ni clé, ni vote. Sur le PC, le lien d'accès se range dans le fichier `.env`, ignoré par Git.
+Il ne contient ni lien de dépôt pCloud, ni clé, ni vote. Le lien de lecture du dossier pCloud est dans le code (`LIEN_LECTURE`, dans `LienPcloud.kt`) : il permet à tout le monde de lire les fiches, et rien d'autre. Ce dossier ne doit donc contenir que ce qui peut être public.
 
 ## Comment ça marche
 
@@ -41,7 +41,7 @@ Dans GitHub : Settings, puis Secrets and variables, puis Actions, puis « New re
 | `ANTHROPIC_API_KEY` | la clé d'API Claude, créée dans la Console Claude |
 | `PCLOUD_LIEN_DEPOT` | le lien de dépôt du dossier pCloud (il permet seulement d'y ajouter des fichiers) |
 
-Ne les écrivez jamais dans un fichier du dépôt ni dans un message. Le lien de lecture pCloud n'est pas un secret GitHub : il se saisit dans les Paramètres de l'application.
+Ne les écrivez jamais dans un fichier du dépôt ni dans un message. Le lien de lecture n'est pas un secret : il est dans le code de l'application, qui l'affiche dans ses Paramètres. S'il change, modifiez `LIEN_LECTURE` et publiez une nouvelle version.
 
 ## Lancer une exécution à la main
 

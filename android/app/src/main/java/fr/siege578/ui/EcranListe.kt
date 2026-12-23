@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,17 +31,13 @@ fun dateCourte(date: String): String = try {
 }
 
 @Composable
-fun EcranListe(etat: EtatApp, aVoter: Boolean, onOuvrir: (String) -> Unit, onParametres: () -> Unit) {
+fun EcranListe(etat: EtatApp, aVoter: Boolean, onOuvrir: (String) -> Unit) {
     if (!etat.charge) return
     val lois = etat.lois
         .map { loi -> loi.copy(scrutins = loi.scrutins.filter { !aVoter || it.uid !in etat.votes }) }
         .filter { it.scrutins.isNotEmpty() }
     if (lois.isEmpty()) {
         when {
-            !etat.lienPresent -> Vide(
-                "Pour recevoir les fiches de vote, collez le lien d’accès au dossier pCloud dans les paramètres.",
-                "Ouvrir les paramètres", onParametres,
-            )
             etat.enCours -> Vide("Téléchargement des fiches…")
             etat.lois.isEmpty() -> Vide("Aucune fiche pour le moment. Touchez « Actualiser » pour réessayer.")
             else -> Vide("Vous avez voté partout. Retrouvez vos votes dans « Tous ».")
@@ -68,13 +63,12 @@ fun EcranListe(etat: EtatApp, aVoter: Boolean, onOuvrir: (String) -> Unit, onPar
 }
 
 @Composable
-fun Vide(texte: String, action: String? = null, onAction: () -> Unit = {}) {
+fun Vide(texte: String) {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(texte, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        if (action != null) Button(onClick = onAction) { Text(action) }
     }
 }

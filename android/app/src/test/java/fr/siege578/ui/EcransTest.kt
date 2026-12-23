@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
@@ -24,10 +27,13 @@ import fr.siege578.domaine.statistiques
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.FORMAT
 import fr.siege578.donnees.GroupeEntite
+import fr.siege578.donnees.HOTE_EUROPE
+import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.SEANCE_JSON
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.Seance
 import fr.siege578.donnees.VotesDeputes
+import fr.siege578.donnees.lireLien
 import fr.siege578.donnees.scrutinJson
 import fr.siege578.donnees.votesJson
 import org.junit.Assert.assertEquals
@@ -51,7 +57,7 @@ class EcransTest {
 
     private val deputes = FORMAT.decodeFromString<VotesDeputes>(votesJson()).deputes
     private val vote = EtatApp(
-        charge = true, lienPresent = true, groupes = groupes, votes = mapOf("VTANR5L17V10446" to Choix.POUR),
+        charge = true, groupes = groupes, votes = mapOf("VTANR5L17V10446" to Choix.POUR),
         lois = listOf(LoiVotes("L1", "Le logement", listOf(scrutin))),
         deputes = mapOf("VTANR5L17V10446" to deputes), accords = listOf(Accord("PO1", 1, 1)),
         annuaire = annuaire(listOf(scrutin), mapOf("VTANR5L17V10446" to deputes)),
@@ -108,25 +114,22 @@ class EcransTest {
     }
 
     @Test
-    fun `sans lien, la liste invite a ouvrir les parametres`() {
-        var ouvert = false
-        page.setContent {
-            EcranListe(EtatApp(charge = true, lienPresent = false), aVoter = true, onOuvrir = {}, onParametres = { ouvert = true })
-        }
-        page.onNodeWithText("Ouvrir les paramètres").performClick()
-        assertEquals(true, ouvert)
+    fun `le lien du dossier se lit dans les parametres sans pouvoir etre change`() {
+        page.setContent { EcranParametres(onRetour = {}) }
+        page.onNodeWithText(LIEN_LECTURE).assertExists().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetText))
+        assertEquals(HOTE_EUROPE, lireLien(LIEN_LECTURE).hote)
     }
 
     @Test
     fun `la liste regroupe par loi et cache les votes faits dans a voter`() {
         val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Déjà voté"))
         val etat = EtatApp(
-            charge = true, lienPresent = true,
+            charge = true,
             lois = listOf(LoiVotes("L1", "Le logement", listOf(scrutin, autre))),
             votes = mapOf("VTANR5L17V2" to Choix.CONTRE),
         )
         var aVoter by mutableStateOf(true)
-        page.setContent { EcranListe(etat, aVoter, onOuvrir = {}, onParametres = {}) }
+        page.setContent { EcranListe(etat, aVoter, onOuvrir = {}) }
         compte("Le logement", 1)
         compte("Titre simple VTANR5L17V10446", 1)
         compte("Déjà voté", 0)

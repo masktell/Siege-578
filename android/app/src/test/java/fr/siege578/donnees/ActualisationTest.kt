@@ -181,18 +181,4 @@ class ActualisationTest {
         assertEquals(Raison.VERSION, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = futur }))
         assertEquals(Raison.SERVICE, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = "{" }))
     }
-
-    @Test
-    fun `verifier ne telecharge que l'index et n'ecrit rien`() {
-        val dossier = dossier()
-        runBlocking { actualisation.verifier(dossier) }
-        assertEquals(listOf("index-20261223T080000Z.json"), dossier.lus)
-        assertEquals(emptyList<String>(), uids())
-        try {
-            runBlocking { actualisation.verifier(FauxDossier()) }
-            fail("un dossier vide doit être refusé")
-        } catch (e: ErreurPcloud) {
-            assertEquals(Raison.DOSSIER_VIDE, e.raison)
-        }
-    }
 }

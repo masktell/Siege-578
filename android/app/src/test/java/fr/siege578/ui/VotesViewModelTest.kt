@@ -10,7 +10,6 @@ import fr.siege578.donnees.ErreurPcloud
 import fr.siege578.donnees.GROUPES_JSON
 import fr.siege578.donnees.INDEX_JSON
 import fr.siege578.donnees.Raison
-import fr.siege578.donnees.Reglages
 import fr.siege578.donnees.scrutinJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,14 +29,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private const val LIEN = "https://e.pcloud.link/publink/show?code=kZabc"
-
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class VotesViewModelTest {
     private lateinit var base: Base
-    private val reglages = object : Reglages { override var lien: String? = null }
     private var panne = false
     private val fichiers = listOf(
         "index-20261223T080000Z.json" to INDEX_JSON,
@@ -67,18 +63,15 @@ class VotesViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun modele() = VotesViewModel(base.votes(), reglages, Actualisation(base.votes()), { dossier })
+    private fun modele() = VotesViewModel(base.votes(), Actualisation(base.votes()), { dossier })
 
     private fun VotesViewModel.attendre(condition: (EtatApp) -> Boolean): EtatApp =
         runBlocking { withTimeout(10_000) { etat.first(condition) } }
 
     @Test
-    fun `un bon lien est enregistre puis les fiches arrivent, et un vote compte`() {
+    fun `a l'ouverture les fiches arrivent, et un vote compte`() {
         val modele = modele()
-        assertEquals(false, modele.attendre { it.charge }.lienPresent)
-        modele.enregistrerLien("  $LIEN ")
         val etat = modele.attendre { it.lois.size == 2 && !it.enCours }
-        assertEquals(LIEN, reglages.lien)
         assertEquals(listOf("Le logement", "Les forêts"), etat.lois.map { it.titre })
         modele.voter("VTANR5L17V10446", Choix.POUR)
         val apres = modele.attendre { it.votes.isNotEmpty() && it.accords.isNotEmpty() }
@@ -89,7 +82,6 @@ class VotesViewModelTest {
     @Test
     fun `un vote annule redevient a voter`() {
         val modele = modele()
-        modele.enregistrerLien(LIEN)
         modele.attendre { it.lois.size == 2 && !it.enCours }
         modele.voter("VTANR5L17V10446", Choix.POUR)
         modele.attendre { it.votes.isNotEmpty() }
@@ -99,20 +91,17 @@ class VotesViewModelTest {
     }
 
     @Test
-    fun `un mauvais lien ou un dossier en panne n'est pas enregistre`() {
-        val modele = modele()
-        modele.enregistrerLien("bonjour")
-        assertTrue(modele.attendre { it.message != null }.message!!.erreur)
-        modele.effacerMessage()
+    fun `sans reseau a la premiere ouverture, l'erreur est dite puis actualiser suffit`() {
         panne = true
-        modele.enregistrerLien(LIEN)
+        val modele = modele()
         assertEquals("Pas de connexion.", modele.attendre { it.message != null && !it.enCours }.message!!.texte)
-        assertNull(reglages.lien)
+        panne = false
+        modele.actualiser()
+        modele.attendre { it.lois.size == 2 && !it.enCours }
     }
 
     @Test
     fun `a l'ouverture l'application s'actualise, et hors ligne garde ses donnees`() {
-        reglages.lien = LIEN
         modele().attendre { it.lois.size == 2 && !it.enCours }
         panne = true
         val etat = modele().attendre { it.message != null && it.charge && !it.enCours && it.lois.isNotEmpty() }

@@ -1,7 +1,10 @@
 package fr.siege578.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.LinearProgressIndicator
@@ -34,11 +40,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.siege578.R
 import fr.siege578.domaine.Debat
 
 /** Pages ouvertes, de la première à la dernière, séparées par « | » ; vide : l'accueil. */
@@ -78,7 +91,7 @@ fun Application(modele: VotesViewModel) {
         Column(Modifier.fillMaxSize().padding(marges)) {
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             pages.SaveableStateProvider(pile) { when {
-                page == PARAMETRES -> EcranParametres(modele.lien, etat.enCours, modele::enregistrerLien, retour)
+                page == PARAMETRES -> EcranParametres(retour)
                 page == MES_VOTES -> EcranMesVotes(modele, etat.votes.size, retour)
                 page.startsWith(VOTE) -> {
                     val uid = page.removePrefix(VOTE)
@@ -107,7 +120,7 @@ fun Application(modele: VotesViewModel) {
                     when (onglet) {
                         2 -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
                         3 -> EcranRecherche(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
-                        else -> EcranListe(etat, aVoter = onglet == 0, { ouvrir(VOTE + it) }, { ouvrir(PARAMETRES) })
+                        else -> EcranListe(etat, aVoter = onglet == 0, { ouvrir(VOTE + it) })
                     }
                 }
             } }
@@ -137,12 +150,12 @@ fun Onglets(titres: List<String>, actif: Int, onChoisir: (Int) -> Unit) = Row(
 }
 
 @Composable
-private fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Unit, onMesVotes: () -> Unit) = Row(
+fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Unit, onMesVotes: () -> Unit) = Row(
     Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    Text("Siège 578", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-    if (etat.lienPresent) TextButton(onClick = onActualiser, enabled = !etat.enCours) { Text("Actualiser") }
+    Enseigne(Modifier.weight(1f))
+    TextButton(onClick = onActualiser, enabled = !etat.enCours) { Text("Actualiser") }
     Box {
         var ouvert by remember { mutableStateOf(false) }
         TextButton(onClick = { ouvert = true }) { Text("Menu") }
@@ -151,4 +164,28 @@ private fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: 
             DropdownMenuItem({ Text("Exporter ou importer") }, { ouvert = false; onMesVotes() })
         }
     }
+}
+
+/** Logo et nom de l'application, « 578 » à la couleur du siège allumé. */
+@Composable
+private fun Enseigne(modifier: Modifier) = Row(
+    modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+) {
+    Box(
+        Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Une icône Android déborde de son cadre : seuls les deux tiers du centre se voient.
+        for (couche in listOf(R.drawable.icone_fond, R.drawable.icone_avant)) {
+            Image(painterResource(couche), contentDescription = null, Modifier.requiredSize(57.dp))
+        }
+    }
+    Text(
+        buildAnnotatedString {
+            append("Siège ")
+            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("578") }
+        },
+        Modifier.semantics { heading() }, maxLines = 1,
+        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black,
+    )
 }

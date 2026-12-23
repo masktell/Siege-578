@@ -11,7 +11,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import fr.siege578.donnees.Actualisation
 import fr.siege578.donnees.Base
-import fr.siege578.donnees.ReglagesTelephone
 import fr.siege578.ui.Application
 import fr.siege578.ui.ThemeSiege578
 import fr.siege578.ui.VotesViewModel
@@ -21,7 +20,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val dao = Base.ouvrir(applicationContext).votes()
-                VotesViewModel(dao, ReglagesTelephone(applicationContext), Actualisation(dao))
+                VotesViewModel(dao, Actualisation(dao))
             }
         }
     }

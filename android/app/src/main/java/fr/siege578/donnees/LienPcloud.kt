@@ -3,7 +3,10 @@ package fr.siege578.donnees
 import java.net.URI
 import java.net.URISyntaxException
 
-/** Lien public de lecture d'un dossier pCloud. Son code donne l'accès : il n'est ni affiché ni journalisé. */
+/** Dossier public des fiches. Ce lien permet seulement de lire ce dossier : ni écrire, ni voir le reste du compte. */
+const val LIEN_LECTURE = "https://e.pcloud.link/publink/show?code=kZm0y57Z4V1G7BEB95fPFIrlEwpfzbk7m8Hu4Is0L3Rxhza3AHsf"
+
+/** Lien public de lecture d'un dossier pCloud. */
 data class LienPcloud(val hote: String, val code: String) {
     override fun toString() = "LienPcloud($hote, ***)"
 }

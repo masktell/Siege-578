@@ -13,14 +13,14 @@
 - `minSdk` 26 (Android 8) ; paquet `fr.siege578` ; textes de l'interface en français.
 - Avant le vote, ne jamais afficher : `titre_officiel`, `groupes` des arguments, `resultat`, `groupes` du scrutin.
 - Aucun vote ne quitte le téléphone : pas d'écriture réseau, sauvegarde Google désactivée (`allowBackup="false"` et règles d'extraction qui excluent tout).
-- Le lien de lecture est modifiable, hors sauvegarde, hors export, jamais journalisé, jamais dans l'APK.
-- Changer de lien ou actualiser ne supprime jamais un vote.
+- Le lien de lecture est dans le code, visible et non modifiable dans les Paramètres, hors export. Le lien de dépôt n'est jamais dans l'APK.
+- Actualiser ne supprime jamais un vote.
 - Seule permission : `INTERNET`. HTTPS seulement.
 - Les noms de fichiers qui ne suivent pas exactement les formats du guide technique sont ignorés.
 
 ## Review Focus
 
-1. Lien de **dépôt** collé à la place du lien de lecture → message qui le dit. (tâche 1)
+1. Lien de **dépôt** à la place du lien de lecture → refusé, avec un message qui le dit. (tâche 1)
 2. Réseau coupé au milieu d'une actualisation → les fiches déjà en base restent, l'ancien index aussi. (tâche 3)
 3. Copie renommée par pCloud, « index-… (2).json » → ignorée. (tâche 2)
 4. Fiche qui disparaît de l'index alors que l'utilisateur a voté → elle reste, comme son vote. (tâche 3)
@@ -37,7 +37,6 @@ Sous `android/app/src/main/java/fr/siege578/` ; tests aux mêmes noms sous `src/
 | `donnees/ClientPcloud.kt` | liste et téléchargement |
 | `donnees/Base.kt` | tables et requêtes Room |
 | `donnees/Actualisation.kt` | index → base |
-| `donnees/Reglages.kt` | lien enregistré |
 | `domaine/Accord.kt` | taux d'accord |
 | `domaine/ExportVotes.kt` | export et import |
 | `ui/*.kt`, `MainActivity.kt` | écrans |
@@ -81,7 +80,7 @@ Sous `android/app/src/main/java/fr/siege578/` ; tests aux mêmes noms sous `src/
 **Interfaces — Produces:**
 - Tables `ScrutinEntite(uid, loiId, loiTitre, date, fichier, json)`, `GroupeEntite(organeRef, nom, sigle, couleur)`, `VoteEntite(scrutinUid, choix, date)`. Pas de clé étrangère entre vote et scrutin : un vote survit à sa fiche.
 - `VotesDao` : `scrutins(): Flow<List<ScrutinEntite>>`, `groupes(): Flow<…>`, `votes(): Flow<…>`, `voter(VoteEntite)`, `importer(List<VoteEntite>)`, `appliquer(scrutins, groupes, uidsIndex)` en une transaction.
-- `class Actualisation(dao)` ; `suspend fun lancer(client): Bilan(nouveaux: Int, manquants: Int)` ; `suspend fun verifier(client)` : lien et index seulement.
+- `class Actualisation(dao)` ; `suspend fun lancer(client): Bilan(nouveaux: Int, manquants: Int)`.
 
 - [ ] **Step 1: Tests** (Robolectric, base en mémoire) :
   - l'index au nom le plus récent est pris ; seuls les fichiers absents de la base sont téléchargés ; une seconde actualisation n'en télécharge aucun ;
@@ -105,11 +104,11 @@ Import : les votes du fichier remplacent ceux des mêmes scrutins, les autres re
 
 ### Task 5: Écrans
 
-**Interfaces — Produces:** `class VotesViewModel(dao, reglages, actualisation)` avec un `StateFlow<EtatApp>` ; écrans `EcranListe`, `EcranVote`, `EcranTableau`, `EcranParametres`, `EcranMesVotes`.
+**Interfaces — Produces:** `class VotesViewModel(dao, actualisation)` avec un `StateFlow<EtatApp>` ; écrans `EcranListe`, `EcranVote`, `EcranTableau`, `EcranParametres`, `EcranMesVotes`.
 
-- [ ] **Step 1: Test Compose (Robolectric)** : avant le vote, ni titre officiel, ni sigle, ni résultat, ni position n'est à l'écran ; après « Pour », les quatre y sont ; un nouveau choix remplace l'ancien. Sans lien, la liste invite à ouvrir les Paramètres.
+- [ ] **Step 1: Test Compose (Robolectric)** : avant le vote, ni titre officiel, ni sigle, ni résultat, ni position n'est à l'écran ; après « Pour », les quatre y sont ; un nouveau choix remplace l'ancien.
 - [ ] **Step 2:** Implémenter les écrans du §7. Actualisation à l'ouverture et par le bouton ; en échec, message et données locales conservées. `a_verifier` n'est pas affiché ; `debat_trouve: false` est signalé sur la fiche.
-- [ ] **Step 3:** Paramètres : « Tester et enregistrer » appelle `verifier`, puis enregistre et actualise. Mes votes : export et import par le sélecteur de fichiers Android.
+- [ ] **Step 3:** Paramètres : le lien de lecture, en lecture seule. Mes votes : export et import par le sélecteur de fichiers Android.
 - [ ] **Step 4:** Tests verts, puis essai sur l'émulateur avec captures. **Commit** `feat(android): écrans`.
 
 ### Task 5 bis: Page « Définitions » (après les écrans principaux)
@@ -122,5 +121,5 @@ Liste des mots : conception §7, point 6.
 ### Task 6: APK signé et mode d'emploi
 
 - [ ] **Step 1:** Signature `release` lue dans `android/signature.properties`, ignoré par Git ; sans ce fichier, `assembleDebug` marche toujours.
-- [ ] **Step 2:** README : construire l'APK, l'installer, coller le lien, créer et sauvegarder la clé.
+- [ ] **Step 2:** README : construire l'APK, l'installer, créer et sauvegarder la clé.
 - [ ] **Step 3:** Créer la clé et son mot de passe, puis essayer avec un vrai lien de lecture sur un téléphone.

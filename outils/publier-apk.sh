@@ -22,14 +22,15 @@ travail=$(mktemp -d)
 trap 'rm -rf "$travail"' EXIT
 cp android/app/build/outputs/apk/release/app-release.apk "$travail/siege-578.apk"
 unzip -q "$travail/siege-578.apk" -d "$travail/contenu"
-# Lien pCloud du PC, dossier personnel du PC, adresse mail de Git, clé d'API : rien de cela ne doit y être.
+# Lien de dépôt pCloud, dossier personnel du PC, adresse mail de Git, clé d'API : rien de cela ne doit y être.
+# Le lien de lecture, lui, fait partie de l'application.
 utilisateur=$(basename "$HOME")
 {
-  grep -oE 'code=[A-Za-z0-9_-]{8,}|pc\.cd/[A-Za-z0-9_-]{6,}' .env 2>/dev/null | sed -E 's/^(code=|pc\.cd\/)//' || true
   printf '%s\n' "Users/$utilisateur" "Users\\$utilisateur" "sk-ant-"
   git config user.email
 } > "$travail/interdits"
-if grep -raqF -f "$travail/interdits" "$travail/contenu"; then
+if grep -raqF -f "$travail/interdits" "$travail/contenu" ||
+  grep -raqE 'puplink[^"]{0,12}code=[A-Za-z0-9_-]{8,}' "$travail/contenu"; then
   echo "PUBLICATION BLOQUÉE : une donnée personnelle est dans l'APK." >&2
   exit 1
 fi

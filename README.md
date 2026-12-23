@@ -70,8 +70,7 @@ Il faut un téléphone **Android**. L'application n'existe pas pour iPhone.
 
 1. Depuis votre téléphone, touchez **[ce lien de téléchargement](https://github.com/masktell/Siege-578/releases/latest/download/siege-578.apk)**.
 2. Ouvrez le fichier téléchargé. Le téléphone demande l'autorisation d'installer une application qui ne vient pas du Play Store : acceptez.
-3. Ouvrez **Siège 578**, puis **Menu** et **Paramètres**.
-4. Collez le **lien d'accès pCloud**, puis enregistrez. C'est l'adresse où l'application va chercher les fiches. **Il n'est pas fourni ici** : demandez-le à la personne qui vous a parlé de l'application.
+3. Ouvrez **Siège 578** : les fiches arrivent toutes seules. Il n'y a rien à régler.
 
 Pour une mise à jour, refaites les étapes 1 et 2 : vos votes sont gardés.
 

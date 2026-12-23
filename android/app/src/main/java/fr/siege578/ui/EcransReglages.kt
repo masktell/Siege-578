@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -16,19 +15,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import fr.siege578.donnees.LIEN_LECTURE
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -52,25 +47,12 @@ private fun Page(titre: String, onRetour: () -> Unit, contenu: @Composable () ->
 }
 
 @Composable
-fun EcranParametres(lien: String, enCours: Boolean, onEnregistrer: (String) -> Unit, onRetour: () -> Unit) =
+fun EcranParametres(onRetour: () -> Unit) =
     Page("Paramètres", onRetour) {
-        var texte by rememberSaveable { mutableStateOf(lien) }
-        Text(
-            "Collez le lien d’accès au dossier pCloud qui contient les fiches. Il reste sur ce téléphone.",
-            style = MaterialTheme.typography.bodyLarge,
-        )
         OutlinedTextField(
-            texte, { texte = it }, Modifier.fillMaxWidth(),
-            label = { Text("Lien d’accès pCloud") },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-            maxLines = 4,
-        )
-        Button(onClick = { onEnregistrer(texte) }, enabled = !enCours && texte.isNotBlank()) {
-            Text(if (enCours) "Vérification…" else "Tester et enregistrer")
-        }
-        Text(
-            "Changer de lien n’efface jamais vos votes.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            LIEN_LECTURE, {}, Modifier.fillMaxWidth(), readOnly = true,
+            label = { Text("Dossier pCloud des fiches") },
+            supportingText = { Text("L’application y lit les fiches. Vos votes n’y sont jamais envoyés.") },
         )
         val contexte = LocalContext.current
         val version = remember { contexte.packageManager.getPackageInfo(contexte.packageName, 0).versionName }

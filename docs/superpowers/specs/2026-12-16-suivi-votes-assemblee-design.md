@@ -160,7 +160,7 @@ GitHub Actions ──(lien de dépôt)──▶ pCloud / dossier du projet ─�
 
 **Deux liens limités à un dossier** : aucun ne donne accès au reste du compte.
 - **Lien de dépôt** : secret GitHub `PCLOUD_LIEN_DEPOT`. Il permet seulement d'ajouter des fichiers dans ce dossier (`uploadtolink`, sans compte).
-- **Lien de lecture** : lien public du dossier (`showpublink`, puis `getpublinkdownload`, sans compte). L'utilisateur le saisit dans l'écran **Paramètres** de l'application (§7). Il n'est jamais versionné. Qui le possède peut lire les fiches, jamais les votes de l'utilisateur.
+- **Lien de lecture** : lien public du dossier (`showpublink`, puis `getpublinkdownload`, sans compte). Il est inscrit dans le code de l'application (`LIEN_LECTURE`) et donc public. Tout le monde peut lire les fiches, jamais les votes des utilisateurs ni le reste du compte pCloud.
 - Serveur selon la région du compte : `api.pcloud.com` (États-Unis) ou `eapi.pcloud.com` (Europe).
 
 **Un dépôt n'écrase jamais un fichier** : pCloud renomme en cas de conflit. Chaque nom est donc unique et lié au contenu, dans un dossier plat :
@@ -204,11 +204,9 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 2. **Vote** : la fiche, les trois boutons, puis, **seulement après le vote**, le résultat et la position de chaque groupe. L'utilisateur peut modifier son vote ensuite.
 3. **Tableau de bord** : le taux d'accord avec chaque groupe.
 
-4. **Paramètres** : un champ pour coller le lien de lecture pCloud.
-   - Le lien est modifiable à tout moment et enregistré seulement sur le téléphone, hors sauvegarde Google et hors export des votes.
-   - Un bouton « Tester et enregistrer » vérifie que le lien est valide et que le dossier contient un index, puis affiche un message clair : lien invalide, supprimé ou expiré, dossier sans fiches, pas de connexion.
-   - Tant qu'aucun lien n'est enregistré, la liste invite à ouvrir les Paramètres.
-   - Changer de lien ne supprime jamais les votes de l'utilisateur.
+4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
+   - Les fiches se téléchargent dès la première ouverture, sans réglage.
+   - Un message clair s'affiche en cas de problème : lien supprimé ou expiré (installer la dernière version), dossier sans fiches, pas de connexion.
 5. **Mes votes** (écran séparé des Paramètres) : exporter ses votes dans un fichier JSON enregistré sur l'appareil, à l'endroit choisi, et importer un tel fichier. Rien n'est envoyé sur le réseau. Le lien pCloud n'est jamais dans ce fichier.
 6. **Définitions** (à venir) : une page qui explique simplement les principaux mots de l'Assemblée.
    - Par exemple : loi, projet et proposition de loi, amendement, sous-amendement, article, scrutin public, première et nouvelle lecture, commission, groupe politique, abstention, motion de censure.
@@ -244,7 +242,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 16. **Lire le débat** : le compte rendu officiel, mis en forme, avec les orateurs à la couleur de leur groupe. Il s'ouvre sur le débat du vote ; « Toute la séance » montre le reste. Visible seulement après le vote, car il nomme élus et groupes et donne le résultat.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.
-- L'APK ne contient aucun lien, aucune clé et aucune donnée personnelle. Chacun saisit le lien de lecture dans ses Paramètres.
+- L'APK contient le lien de lecture des fiches, mais ni lien de dépôt, ni clé, ni donnée personnelle.
 - Ce lien ne permet que de lire : l'application n'écrit jamais sur pCloud et n'a pas de fonction pour le faire. Le lien de dépôt reste dans les secrets GitHub.
 - Chacun garde ses votes sur son propre téléphone. Personne ne voit les votes des autres, pas même celui qui a partagé l'application.
 - L'APK partagé est une version « release » signée avec une clé conservée hors du dépôt, pour que les mises à jour s'installent sans perdre les votes.

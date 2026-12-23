@@ -21,8 +21,8 @@ import fr.siege578.donnees.Dossier
 import fr.siege578.donnees.ErreurLien
 import fr.siege578.donnees.ErreurPcloud
 import fr.siege578.donnees.GroupeEntite
+import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.LienPcloud
-import fr.siege578.donnees.Reglages
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.VoteDepute
 import fr.siege578.donnees.VoteEntite
@@ -50,7 +50,6 @@ data class Message(val texte: String, val erreur: Boolean)
 data class EtatApp(
     /** Faux tant que la base n'a pas été lue une première fois. */
     val charge: Boolean = false,
-    val lienPresent: Boolean = false,
     val enCours: Boolean = false,
     val message: Message? = null,
     val lois: List<LoiVotes> = emptyList(),
@@ -80,13 +79,12 @@ data class EtatApp(
 
 class VotesViewModel(
     private val dao: VotesDao,
-    private val reglages: Reglages,
     private val actualisation: Actualisation,
     private val ouvrirDossier: (LienPcloud) -> Dossier = { ClientPcloud(it) },
 ) : ViewModel() {
-    private data class Activite(val lienPresent: Boolean, val enCours: Boolean = false, val message: Message? = null)
+    private data class Activite(val enCours: Boolean = false, val message: Message? = null)
 
-    private val activite = MutableStateFlow(Activite(reglages.lien != null))
+    private val activite = MutableStateFlow(Activite())
 
     /** Fichiers déjà lus : chaque vote de l'utilisateur ferait sinon tout relire. */
     private val lus = ConcurrentHashMap<String, List<VoteDepute>>()
@@ -115,19 +113,16 @@ class VotesViewModel(
     }.flowOn(Dispatchers.Default)
 
     val etat: StateFlow<EtatApp> = combine(contenu, activite) { c, a ->
-        c.copy(lienPresent = a.lienPresent, enCours = a.enCours, message = a.message)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, EtatApp(lienPresent = reglages.lien != null))
-
-    val lien: String get() = reglages.lien.orEmpty()
+        c.copy(enCours = a.enCours, message = a.message)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, EtatApp())
 
     init {
-        if (reglages.lien != null) actualiser(discret = true)
+        actualiser(discret = true)
     }
 
     /** `discret` : à l'ouverture, rien n'est dit si tout va bien. */
     fun actualiser(discret: Boolean = false) = occuper {
-        val enregistre = reglages.lien ?: return@occuper null
-        val bilan = actualisation.lancer(ouvrirDossier(lireLien(enregistre)))
+        val bilan = actualisation.lancer(ouvrirDossier(lireLien(LIEN_LECTURE)))
         when {
             bilan.manquants > 0 -> Message("${bilan.manquants} fiche(s) n’ont pas pu être lues. Réessayez plus tard.", true)
             discret && bilan.nouveaux == 0 -> null
@@ -135,16 +130,6 @@ class VotesViewModel(
             bilan.nouveaux == 0 -> Message("Tout est à jour.", false)
             else -> Message("${bilan.nouveaux} fiche(s) ajoutée(s) ou mise(s) à jour.", false)
         }
-    }
-
-    /** Le lien n'est enregistré que s'il mène à un dossier de fiches. */
-    fun enregistrerLien(texte: String) = occuper {
-        val dossier = ouvrirDossier(lireLien(texte))
-        actualisation.verifier(dossier)
-        reglages.lien = texte.trim()
-        activite.update { it.copy(lienPresent = true) }
-        val bilan = actualisation.lancer(dossier)
-        Message("Lien enregistré. ${bilan.nouveaux} fiche(s) ajoutée(s) ou mise(s) à jour.", false)
     }
 
     fun voter(uid: String, choix: Choix) {
