@@ -45,7 +45,7 @@ fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String)
             }
             if (groupes.isEmpty() && deputes.isEmpty()) item {
                 Text(
-                    if (etat.annuaire.isEmpty()) "Aucun résultat. Le vote des députés n’est pas encore téléchargé : touchez « Actualiser »."
+                    if (etat.annuaire.isEmpty()) "Aucun résultat. Le vote des députés n’est pas encore téléchargé : touchez la flèche ronde, en haut."
                     else "Aucun résultat.",
                     Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

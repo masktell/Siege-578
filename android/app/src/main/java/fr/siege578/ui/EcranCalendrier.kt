@@ -66,7 +66,7 @@ fun EcranCalendrier(etat: EtatApp, onRetour: () -> Unit, onImporter: (Set<String
         Vide(
             when {
                 etat.enCours -> "Recherche des nouveaux votes…"
-                etat.attente == null -> "Les nouveaux votes n’ont pas pu être cherchés. Revenez en arrière, puis touchez « Actualiser »."
+                etat.attente == null -> "Les nouveaux votes n’ont pas pu être cherchés. Revenez en arrière, puis touchez la flèche ronde, en haut."
                 else -> "Tout est à jour : aucun nouveau vote à importer."
             },
         )

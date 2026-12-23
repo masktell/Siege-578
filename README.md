@@ -37,7 +37,7 @@ Pas besoin de s'y connaître en politique : chaque texte est expliqué avec des 
 
 - 🔄 **Changer d'avis** : modifier son vote, ou l'annuler pour y revenir plus tard.
 - 🏛️ **Explorer l'hémicycle** : la salle est dessinée en 3D. On touche un siège pour savoir qui l'occupe et ce que cette personne a voté.
-- 💬 **Lire le débat** : tout ce qui a été dit dans la salle, avec le nom de chaque personne et la couleur de son groupe.
+- 💬 **Lire le débat** : tout ce qui a été dit dans la salle, avec le nom de chaque personne et la couleur de son groupe. Il faut Internet : le débat se télécharge quand vous l'ouvrez.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher un parti ou un député** pour voir ses votes.
 
@@ -73,7 +73,7 @@ Il faut un téléphone **Android**. L'application n'existe pas pour iPhone.
 
 1. Depuis votre téléphone, touchez **[ce lien de téléchargement](https://github.com/masktell/Siege-578/releases/latest/download/siege-578.apk)**.
 2. Ouvrez le fichier téléchargé. Le téléphone demande l'autorisation d'installer une application qui ne vient pas du Play Store : acceptez.
-3. Ouvrez **Siège 578** et touchez « Actualiser » : un calendrier montre les jours où il y a de nouveaux votes. Choisissez vos jours, puis touchez « Importer ».
+3. Ouvrez **Siège 578** et touchez la flèche ronde, en haut : un calendrier montre les jours où il y a de nouveaux votes. Choisissez vos jours, puis touchez « Importer ».
 
 Vous pouvez l'installer à tout moment, même longtemps après les premiers votes : le calendrier montre tout ce qui existe déjà, du mois le plus récent au plus ancien, et vous prenez seulement les jours qui vous intéressent. Les autres restent disponibles pour plus tard.
 

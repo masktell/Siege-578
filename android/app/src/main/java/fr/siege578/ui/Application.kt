@@ -1,9 +1,11 @@
 package fr.siege578.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,15 +19,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -52,7 +57,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import fr.siege578.R
-import fr.siege578.domaine.Debat
 
 /** Pages ouvertes, de la première à la dernière, séparées par « | » ; vide : l'accueil. */
 private const val ACCUEIL = ""
@@ -112,8 +116,12 @@ fun Application(modele: VotesViewModel) {
                 }
                 page.startsWith(DEBAT) -> {
                     val uid = page.removePrefix(DEBAT)
-                    val debat by produceState<Debat?>(null, uid) { value = modele.debat(uid) }
-                    EcranDebat(debat, etat.scrutin(uid)?.second?.fiche?.titreSimple.orEmpty(), etat.groupes, retour)
+                    var essai by remember { mutableIntStateOf(0) }
+                    val lecture by produceState<LectureDebat>(LectureDebat.EnCours, uid, essai) {
+                        value = LectureDebat.EnCours
+                        value = modele.debat(uid)
+                    }
+                    EcranDebat(lecture, etat.scrutin(uid)?.second?.fiche?.titreSimple.orEmpty(), etat.groupes, retour) { essai++ }
                 }
                 page.startsWith(GROUPE) ->
                     EcranGroupe(page.removePrefix(GROUPE), etat, { ouvrir(VOTE + it) }, retour, { ouvrir(DEPUTE + it) })
@@ -160,19 +168,35 @@ fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Un
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Enseigne(Modifier.weight(1f))
-    TextButton(onClick = onActualiser, enabled = !etat.enCours) {
-        val attente = etat.attente?.values?.sum() ?: 0
-        Text(if (attente > 0) "Actualiser ($attente)" else "Actualiser")
-    }
+    val attente = etat.attente?.values?.sum() ?: 0
+    BoutonIcone(
+        R.drawable.icone_actualiser, if (attente > 0) "Actualiser, $attente nouveaux votes" else "Actualiser",
+        onActualiser, actif = !etat.enCours, nombre = attente,
+    )
     Box {
         var ouvert by remember { mutableStateOf(false) }
-        TextButton(onClick = { ouvert = true }) { Text("Menu") }
+        BoutonIcone(R.drawable.icone_menu, "Menu", { ouvert = true })
         DropdownMenu(ouvert, { ouvert = false }) {
             DropdownMenuItem({ Text("Paramètres") }, { ouvert = false; onParametres() })
             DropdownMenuItem({ Text("Exporter ou importer") }, { ouvert = false; onMesVotes() })
         }
     }
 }
+
+/** Bouton carré ; `nombre`, s'il n'est pas nul, s'affiche dans son coin. */
+@Composable
+private fun BoutonIcone(@DrawableRes icone: Int, nom: String, onClick: () -> Unit, actif: Boolean = true, nombre: Int = 0) =
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        BadgedBox({
+            if (nombre > 0) Badge(
+                containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) { Text(if (nombre > 99) "99+" else "$nombre", Modifier.clearAndSetSemantics {}) }
+        }) {
+            Box(Modifier.size(38.dp).panneau().clickable(actif, role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+                Icon(painterResource(icone), nom, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = if (actif) 1f else 0.4f))
+            }
+        }
+    }
 
 /** Logo et nom de l'application, « 578 » à la couleur du siège allumé. */
 @Composable

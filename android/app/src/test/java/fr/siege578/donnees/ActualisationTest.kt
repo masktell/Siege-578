@@ -4,6 +4,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -105,26 +108,46 @@ class ActualisationTest {
     }
 
     @Test
-    fun `une seance n'arrive qu'une fois, avec la place de chaque debat`() = runBlocking {
+    fun `seule la place de chaque debat est gardee, et la seance se lit en ligne`() = runBlocking {
         val dossier = dossier()
         dossier.fichiers["index-20261224T080000Z.json"] = INDEX_AVEC_SEANCE
         assertEquals(Bilan(2, 0), actualisation.lancer(dossier, JOURS)) // annoncée mais absente : rien n'est signalé
         assertEquals(emptyList<DebatEntite>(), base.votes().debats().first())
 
         dossier.fichiers[F_SEANCE] = SEANCE_JSON
-        assertEquals(Bilan(0, 0, details = 1), actualisation.lancer(dossier, JOURS))
+        dossier.lus.clear()
+        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
+        assertEquals(false, F_SEANCE in dossier.lus)
         assertEquals(DebatEntite(LOGEMENT, F_SEANCE, 1, 4), base.votes().debat(LOGEMENT))
         assertEquals(DebatEntite(FORETS, F_SEANCE, null, null), base.votes().debat(FORETS))
-        assertEquals("Mme la présidente", base.votes().seance(F_SEANCE)!!.lire().orateurs[0].nom)
+        assertEquals("Mme la présidente", actualisation.seance(dossier, F_SEANCE).orateurs[0].nom)
 
-        dossier.lus.clear()
-        actualisation.lancer(dossier, JOURS)
-        assertEquals(false, F_SEANCE in dossier.lus)
+        dossier.fichiers[F_SEANCE] = "{"
+        assertEquals(Raison.SERVICE, runCatching { actualisation.seance(dossier, F_SEANCE) }.exceptionOrNull().let { (it as ErreurPcloud).raison })
         actualisation.lancer(FauxDossier(
             "index-20261225T080000Z.json" to """{"version":1,"genere_le":"x","groupes":"groupes-3f2a9c1d7e40.json","lois":[]}""",
             "groupes-3f2a9c1d7e40.json" to GROUPES_JSON,
         ), JOURS)
-        assertEquals(emptyList<String>(), base.votes().fichiersSeances())
+        assertEquals(emptyList<DebatEntite>(), base.votes().debats().first())
+    }
+
+    @Test
+    fun `la mise a jour de la base garde les votes`() = runBlocking {
+        val contexte = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val schema = FORMAT.parseToJsonElement(java.io.File("schemas/fr.siege578.donnees.Base/1.json").readText())
+            .jsonObject.getValue("database").jsonObject
+        contexte.openOrCreateDatabase("siege578.db", 0, null).use { db ->
+            for (table in schema.getValue("entities").jsonArray) {
+                val nom = table.jsonObject.getValue("tableName").jsonPrimitive.content
+                db.execSQL(table.jsonObject.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", nom))
+            }
+            for (requete in schema.getValue("setupQueries").jsonArray) db.execSQL(requete.jsonPrimitive.content)
+            db.execSQL("INSERT INTO vote VALUES ('V1', 'pour', '2026-12-23')")
+            db.version = 1
+        }
+        val ouverte = Base.ouvrir(contexte)
+        assertEquals("V1", ouverte.votes().votes().first().single().scrutinUid)
+        ouverte.close()
     }
 
     @Test

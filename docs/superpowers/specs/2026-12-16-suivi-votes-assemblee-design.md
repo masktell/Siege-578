@@ -186,7 +186,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 
 **Technique :** Kotlin, Jetpack Compose, Room pour le stockage local et un client HTTP simple. On vise Android 8 ou plus (API 26). L’application s’installe à partir d’un APK signé (voir « Partage de l’APK »), sans passer par le Play Store. L’APK de debug ne sert qu’au développement.
 
-**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux. « Actualiser » ouvre un calendrier : chaque jour porte le nombre de votes absents de l'application, on touche les jours voulus (ils passent au vert), puis « Importer ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données.
+**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux. Le bouton « Actualiser », une flèche ronde, ouvre un calendrier : chaque jour porte le nombre de votes absents de l'application, on touche les jours voulus (ils passent au vert), puis « Importer ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données.
 
 **Écrans :**
 
@@ -246,7 +246,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Les classements portent sur tous les scrutins présents dans l'application, que l'utilisateur y ait voté ou non. Le calcul se fait sur le téléphone.
    - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un vote manqué.
 15. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
-16. **Lire le débat** : le compte rendu officiel, mis en forme, avec les orateurs à la couleur de leur groupe. Il s'ouvre sur le débat du vote ; « Toute la séance » montre le reste. Visible seulement après le vote, car il nomme élus et groupes et donne le résultat.
+16. **Lire le débat** : le compte rendu officiel, mis en forme, avec les orateurs à la couleur de leur groupe. Il s'ouvre sur le débat du vote ; « Toute la séance » montre le reste. Il est téléchargé à l'ouverture ; la fiche et le vote des députés, eux, restent sur le téléphone. Visible seulement après le vote, car il nomme élus et groupes et donne le résultat.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.
 - L'APK contient le lien de lecture des fiches, mais ni lien de dépôt, ni clé, ni donnée personnelle.

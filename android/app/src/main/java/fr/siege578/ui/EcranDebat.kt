@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -32,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.siege578.domaine.Bloc
-import fr.siege578.domaine.Debat
 import fr.siege578.domaine.blocs
 import fr.siege578.domaine.reactions
 import fr.siege578.donnees.GroupeEntite
@@ -41,7 +42,9 @@ private val VUES = listOf("Ce vote", "Toute la séance")
 
 /** Le compte rendu officiel : d'abord le débat de ce vote, et la séance entière si on la demande. */
 @Composable
-fun EcranDebat(debat: Debat?, titre: String, groupes: Map<String, GroupeEntite>, onRetour: () -> Unit) = Column(Modifier.fillMaxSize()) {
+fun EcranDebat(
+    lecture: LectureDebat, titre: String, groupes: Map<String, GroupeEntite>, onRetour: () -> Unit, onReessayer: () -> Unit = {},
+) = Column(Modifier.fillMaxSize()) {
     Retour(onRetour)
     Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -50,7 +53,22 @@ fun EcranDebat(debat: Debat?, titre: String, groupes: Map<String, GroupeEntite>,
         )
         Text(titre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (debat == null) return@Column
+    val debat = when (lecture) {
+        LectureDebat.EnCours -> {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
+            Text(
+                "Téléchargement du débat…", Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+        is LectureDebat.Echec -> {
+            Text(lecture.raison, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyLarge)
+            TextButton(onReessayer, Modifier.padding(horizontal = 8.dp)) { Text("Réessayer") }
+            return@Column
+        }
+        is LectureDebat.Pret -> lecture.debat
+    }
     var vue by rememberSaveable { mutableIntStateOf(0) }
     if (debat.passage != null) Onglets(VUES, vue) { vue = it }
     else Text(

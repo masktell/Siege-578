@@ -47,7 +47,7 @@ fun EcranListe(etat: EtatApp, aVoter: Boolean, onOuvrir: (String) -> Unit) {
     if (visibles.isEmpty()) {
         when {
             etat.enCours -> Vide("Recherche des votes…")
-            etat.lois.isEmpty() -> Vide("Aucun vote pour le moment. Touchez « Actualiser » pour choisir les jours à importer.")
+            etat.lois.isEmpty() -> Vide("Aucun vote pour le moment. Touchez la flèche ronde, en haut, pour choisir les jours à importer.")
             else -> Vide("Vous avez voté partout. Retrouvez vos votes dans « Tous ».")
         }
         return

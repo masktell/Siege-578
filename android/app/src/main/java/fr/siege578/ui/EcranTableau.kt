@@ -102,7 +102,7 @@ private fun compte(nombre: Int, un: String, plusieurs: String) = "$nombre ${if (
 @Composable
 private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: (String) -> Unit) {
     val s = etat.statistiques
-    if (s.scrutins == 0) return Vide("Le vote des députés n’est pas encore téléchargé : touchez « Actualiser ».")
+    if (s.scrutins == 0) return Vide("Le vote des députés n’est pas encore téléchargé : touchez la flèche ronde, en haut.")
     var ouverts by rememberSaveable(classements.first().deputes) { mutableStateOf(listOf<String>()) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
         item {

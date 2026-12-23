@@ -24,6 +24,7 @@ import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.LienPcloud
 import fr.siege578.donnees.Scrutin
+import fr.siege578.donnees.Seance
 import fr.siege578.donnees.VoteDepute
 import fr.siege578.donnees.VoteEntite
 import fr.siege578.donnees.VotesDao
@@ -61,7 +62,7 @@ data class EtatApp(
     /** Votes des députés, y compris pour les scrutins où l'utilisateur n'a pas encore voté. */
     val deputes: Details = emptyMap(),
     val annuaire: List<Depute> = emptyList(),
-    /** Scrutins dont le compte rendu est sur le téléphone. */
+    /** Scrutins dont le débat peut être lu en ligne. */
     val debats: Set<String> = emptySet(),
     val statistiques: Statistiques = Statistiques(),
 ) {
@@ -79,6 +80,12 @@ data class EtatApp(
         lois.firstNotNullOfOrNull { loi -> loi.scrutins.find { it.uid == uid }?.let { loi to it } }
 }
 
+sealed interface LectureDebat {
+    data object EnCours : LectureDebat
+    data class Pret(val debat: Debat) : LectureDebat
+    data class Echec(val raison: String) : LectureDebat
+}
+
 class VotesViewModel(
     private val dao: VotesDao,
     private val actualisation: Actualisation,
@@ -92,6 +99,10 @@ class VotesViewModel(
 
     /** Fichiers déjà lus : chaque vote de l'utilisateur ferait sinon tout relire. */
     private val lus = ConcurrentHashMap<String, List<VoteDepute>>()
+
+    /** Gardée en mémoire : revenir au débat, ou à un autre vote de la séance, ne retélécharge rien. */
+    @Volatile
+    private var derniereSeance: Pair<String, Seance>? = null
 
     private val contenu = combine(
         dao.scrutins(), dao.votes(), dao.groupes(), dao.details(), dao.debats(),
@@ -152,11 +163,17 @@ class VotesViewModel(
         }
     }
 
-    /** Nul si le compte rendu n'est pas sur le téléphone. */
-    suspend fun debat(uid: String): Debat? = withContext(Dispatchers.Default) {
-        val place = dao.debat(uid) ?: return@withContext null
-        val seance = dao.seance(place.fichier)?.lire() ?: return@withContext null
-        Debat(seance, passage(place.debut, place.fin, seance.paroles.size))
+    /** Le débat d'un scrutin, téléchargé à la demande. */
+    suspend fun debat(uid: String): LectureDebat = withContext(Dispatchers.Default) {
+        try {
+            val place = dao.debat(uid) ?: return@withContext LectureDebat.Echec("Ce débat n’est pas encore publié.")
+            val seance = derniereSeance?.takeIf { it.first == place.fichier }?.second
+                ?: actualisation.seance(ouvrirDossier(lireLien(LIEN_LECTURE)), place.fichier)
+            derniereSeance = place.fichier to seance
+            LectureDebat.Pret(Debat(seance, passage(place.debut, place.fin, seance.paroles.size)))
+        } catch (e: ErreurPcloud) {
+            LectureDebat.Echec(e.message.orEmpty())
+        }
     }
 
     suspend fun exporterVotes(): String = exporter(dao.votes().first())

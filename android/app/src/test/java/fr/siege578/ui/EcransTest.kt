@@ -254,9 +254,26 @@ class EcransTest {
     }
 
     @Test
+    fun `un debat introuvable se redemande, et la barre montre le nombre de nouveaux votes`() {
+        var essais = 0
+        page.setContent {
+            androidx.compose.foundation.layout.Column {
+                BarreAccueil(EtatApp(attente = mapOf("2026-12-15" to 3)), {}, {}, {})
+                EcranDebat(LectureDebat.Echec("Pas de connexion."), "Titre", groupes, {}) { essais++ }
+            }
+        }
+        page.onNodeWithText("Pas de connexion.").assertExists()
+        page.onNodeWithText("Réessayer").performClick()
+        assertEquals(1, essais)
+        page.onNodeWithContentDescription("Actualiser, 3 nouveaux votes").assertExists()
+        page.onNodeWithContentDescription("Menu").performClick()
+        page.onNodeWithText("Paramètres").assertExists()
+    }
+
+    @Test
     fun `le debat montre ce vote, puis toute la seance`() {
         val debat = Debat(FORMAT.decodeFromString<Seance>(SEANCE_JSON), 1 until 4)
-        page.setContent { EcranDebat(debat, "Titre", groupes, {}) }
+        page.setContent { EcranDebat(LectureDebat.Pret(debat), "Titre", groupes, {}) }
         compte("Mme la présidente", 1)
         compte("n’est pas adopté", 1)
         compte("Jean Dupont", 0)

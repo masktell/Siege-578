@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
- * `manquants` : fiches demandées, mais absentes du dossier ou illisibles. `details` : votes de députés et séances reçus.
+ * `manquants` : fiches demandées, mais absentes du dossier ou illisibles. `details` : votes de députés reçus.
  * `attente` : nombre de votes pas encore dans l'application, par jour (AAAA-MM-JJ).
  */
 data class Bilan(val nouveaux: Int, val manquants: Int, val details: Int = 0, val attente: Map<String, Int> = emptyMap())
@@ -51,25 +51,26 @@ class Actualisation(private val dao: VotesDao) {
             lire<VotesDeputes>(contenu)?.takeIf { it.uid == s.uid } ?: return@mapNotNull null
             DetailEntite(s.uid, nom, contenu.decodeToString())
         }
-        val seancesConnues = dao.fichiersSeances().toSet()
-        val avecSeance = retenus.mapNotNull { (_, s) -> s.seance?.let { nom -> nom to s } }
-        val seances = avecSeance.map { it.first }.distinct().filter { it !in seancesConnues }.mapNotNull { nom ->
-            val contenu = fichiers[nom]?.let(dossier::telecharger) ?: return@mapNotNull null
-            lire<Seance>(contenu)?.let { SeanceEntite(nom, contenu.decodeToString()) }
+        // Les comptes rendus sont lourds : seule leur place est gardée, et ils se lisent en ligne.
+        val debats = retenus.mapNotNull { (_, s) ->
+            val nom = s.seance?.takeIf(fichiers::containsKey) ?: return@mapNotNull null
+            DebatEntite(s.uid, nom, s.debat?.getOrNull(0), s.debat?.getOrNull(1))
         }
-        val lisibles = seancesConnues + seances.map { it.fichier }
-        val debats = avecSeance.filter { (nom, _) -> nom in lisibles }
-            .map { (nom, s) -> DebatEntite(s.uid, nom, s.debat?.getOrNull(0), s.debat?.getOrNull(1)) }
         dao.appliquer(
             nouveaux + reclasses,
             details,
-            seances,
             debats,
             groupes.map { (ref, g) -> GroupeEntite(ref, g.nom, g.sigle, g.couleur) },
             attendus.map { (_, s) -> s.uid }.toSet(),
         )
         val attente = attendus.filter { (_, s) -> s.uid !in gardes }.groupingBy { (loi, s) -> jour(loi, s) }.eachCount()
-        Bilan(nouveaux.size, aLire.size - nouveaux.size, details.size + seances.size, attente)
+        Bilan(nouveaux.size, aLire.size - nouveaux.size, details.size, attente)
+    }
+
+    /** Compte rendu d'une séance, lu en ligne. */
+    suspend fun seance(dossier: Dossier, fichier: String): Seance = withContext(Dispatchers.IO) {
+        val fileid = dossier.lister()[fichier] ?: throw ErreurPcloud(DEBAT_ABSENT, Raison.SERVICE)
+        lire<Seance>(dossier.telecharger(fileid)) ?: throw ErreurPcloud(DEBAT_ABSENT, Raison.SERVICE)
     }
 
     private fun avecCategorie(json: String, code: String?): String =
@@ -100,6 +101,7 @@ class Actualisation(private val dao: VotesDao) {
 
     private companion object {
         val DATE_DU_NOM = Regex("""\b\d{4}-\d{2}-\d{2}(?=_)""")
+        const val DEBAT_ABSENT = "Ce débat est introuvable en ligne pour le moment. Réessayez plus tard."
         const val INCOMPLET = "Le dossier pCloud est incomplet ou abîmé. Réessayez plus tard."
     }
 }
