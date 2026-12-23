@@ -1,0 +1,154 @@
+package fr.siege578.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.siege578.domaine.Debat
+
+/** Pages ouvertes, de la première à la dernière, séparées par « | » ; vide : l'accueil. */
+private const val ACCUEIL = ""
+private const val PARAMETRES = "parametres"
+private const val MES_VOTES = "mes-votes"
+private const val VOTE = "vote:"
+private const val GROUPE = "groupe:"
+private const val DEPUTE = "depute:"
+private const val DEBAT = "debat:"
+
+private val ONGLETS = listOf("À voter", "Tous", "Tableau de bord", "Recherche")
+
+@Composable
+fun Application(modele: VotesViewModel) {
+    val etat by modele.etat.collectAsStateWithLifecycle()
+    var pile by rememberSaveable { mutableStateOf(ACCUEIL) }
+    val page = pile.substringAfterLast('|')
+    val ouvrir = { suivante: String -> pile = if (pile == ACCUEIL) suivante else "$pile|$suivante" }
+    var onglet by rememberSaveable { mutableIntStateOf(0) }
+    val bandeau = remember { SnackbarHostState() }
+    // Chaque page ouverte garde ses menus et sa position tant qu'on peut y revenir.
+    val pages = rememberSaveableStateHolder()
+    val retour = {
+        pages.removeState(pile)
+        pile = pile.substringBeforeLast('|', ACCUEIL)
+    }
+
+    LaunchedEffect(etat.message) {
+        val message = etat.message ?: return@LaunchedEffect
+        bandeau.showSnackbar(message.texte, withDismissAction = message.erreur)
+        modele.effacerMessage()
+    }
+    BackHandler(enabled = page != ACCUEIL, onBack = retour)
+
+    Scaffold(snackbarHost = { SnackbarHost(bandeau) }, containerColor = Color.Transparent) { marges ->
+        Column(Modifier.fillMaxSize().padding(marges)) {
+            if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
+            pages.SaveableStateProvider(pile) { when {
+                page == PARAMETRES -> EcranParametres(modele.lien, etat.enCours, modele::enregistrerLien, retour)
+                page == MES_VOTES -> EcranMesVotes(modele, etat.votes.size, retour)
+                page.startsWith(VOTE) -> {
+                    val uid = page.removePrefix(VOTE)
+                    val trouve = etat.scrutin(uid)
+                    if (trouve != null) {
+                        val (loi, scrutin) = trouve
+                        EcranVote(scrutin, loi.titre, etat.groupes, etat.votes[uid], { modele.voter(uid, it) }, retour,
+                            etat.deputes[uid].orEmpty(), { ouvrir(DEPUTE + it) }, { modele.annulerVote(uid) },
+                            if (uid in etat.debats) ({ ouvrir(DEBAT + uid) }) else null)
+                    } else if (etat.charge) {
+                        LaunchedEffect(Unit) { retour() }
+                    }
+                }
+                page.startsWith(DEBAT) -> {
+                    val uid = page.removePrefix(DEBAT)
+                    val debat by produceState<Debat?>(null, uid) { value = modele.debat(uid) }
+                    EcranDebat(debat, etat.scrutin(uid)?.second?.fiche?.titreSimple.orEmpty(), etat.groupes, retour)
+                }
+                page.startsWith(GROUPE) ->
+                    EcranGroupe(page.removePrefix(GROUPE), etat, { ouvrir(VOTE + it) }, retour, { ouvrir(DEPUTE + it) })
+                page.startsWith(DEPUTE) ->
+                    EcranDepute(page.removePrefix(DEPUTE), etat, { ouvrir(VOTE + it) }, retour)
+                else -> {
+                    BarreAccueil(etat, { modele.actualiser() }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) })
+                    Onglets(ONGLETS, onglet) { onglet = it }
+                    when (onglet) {
+                        2 -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
+                        3 -> EcranRecherche(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
+                        else -> EcranListe(etat, aVoter = onglet == 0, { ouvrir(VOTE + it) }, { ouvrir(PARAMETRES) })
+                    }
+                }
+            } }
+        }
+    }
+}
+
+/** Onglets sur une seule ligne, plus larges quand leur nom est long. */
+@Composable
+fun Onglets(titres: List<String>, actif: Int, onChoisir: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).panneau().selectableGroup().padding(4.dp),
+) {
+    titres.forEachIndexed { i, titre ->
+        val choisi = i == actif
+        Box(
+            Modifier.weight(4f + titre.length).heightIn(min = 40.dp).clip(FORME)
+                .background(if (choisi) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                .selectable(choisi, role = Role.Tab) { onChoisir(i) },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                titre, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                color = if (choisi) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Unit, onMesVotes: () -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text("Siège 578", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    if (etat.lienPresent) TextButton(onClick = onActualiser, enabled = !etat.enCours) { Text("Actualiser") }
+    Box {
+        var ouvert by remember { mutableStateOf(false) }
+        TextButton(onClick = { ouvert = true }) { Text("Menu") }
+        DropdownMenu(ouvert, { ouvert = false }) {
+            DropdownMenuItem({ Text("Paramètres") }, { ouvert = false; onParametres() })
+            DropdownMenuItem({ Text("Exporter ou importer") }, { ouvert = false; onMesVotes() })
+        }
+    }
+}

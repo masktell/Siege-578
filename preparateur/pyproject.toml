@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "siege578"
+version = "0.1.0"
+description = "Préparateur des fiches de votes de l'Assemblée nationale"
+requires-python = ">=3.13"
+dependencies = ["anthropic==1.17.0"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+
+[tool.setuptools]
+packages = ["siege578"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,295 @@
+package fr.siege578.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import fr.siege578.domaine.Accord
+import fr.siege578.domaine.Debat
+import fr.siege578.domaine.annuaire
+import fr.siege578.domaine.statistiques
+import fr.siege578.donnees.Choix
+import fr.siege578.donnees.FORMAT
+import fr.siege578.donnees.GroupeEntite
+import fr.siege578.donnees.SEANCE_JSON
+import fr.siege578.donnees.Scrutin
+import fr.siege578.donnees.Seance
+import fr.siege578.donnees.VotesDeputes
+import fr.siege578.donnees.scrutinJson
+import fr.siege578.donnees.votesJson
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h914dp") // la taille du téléphone d'essai
+class EcransTest {
+    @get:Rule
+    val page = createComposeRule()
+
+    private val scrutin = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V10446"))
+    private val groupes = mapOf(
+        "PO1" to GroupeEntite("PO1", "Groupe Alpha", "ALPHA", "#AA0000"),
+        "PO2" to GroupeEntite("PO2", "Groupe Bêta", "BETA", "couleur abîmée"),
+    )
+
+    private val deputes = FORMAT.decodeFromString<VotesDeputes>(votesJson()).deputes
+    private val vote = EtatApp(
+        charge = true, lienPresent = true, groupes = groupes, votes = mapOf("VTANR5L17V10446" to Choix.POUR),
+        lois = listOf(LoiVotes("L1", "Le logement", listOf(scrutin))),
+        deputes = mapOf("VTANR5L17V10446" to deputes), accords = listOf(Accord("PO1", 1, 1)),
+        annuaire = annuaire(listOf(scrutin), mapOf("VTANR5L17V10446" to deputes)),
+    )
+
+    /** Tout ce qui pourrait influencer le vote. */
+    private val secrets = listOf("Officielle", "ALPHA", "BETA", "Alpha", "Bêta", "dopté", "76", "60", "Résultat", "Groupe")
+
+    private fun bouton(texte: String) = page.onNode(hasText(texte) and isSelectable())
+
+    private fun compte(texte: String, attendu: Int) =
+        page.onAllNodesWithText(texte, substring = true).assertCountEquals(attendu)
+
+    @Test
+    fun `rien n'influence le vote avant qu'il soit donne, tout s'affiche apres`() {
+        var choisi: Choix? = null
+        page.setContent {
+            var choix by remember { mutableStateOf<Choix?>(null) }
+            EcranVote(scrutin, "Le logement", groupes, choix, onVoter = { choix = it; choisi = it }, onRetour = {}, deputes = deputes)
+        }
+        page.onNodeWithText("Titre simple VTANR5L17V10446").assertExists()
+        page.onNodeWithText("Un argument contre.", substring = true).assertExists()
+        for (secret in secrets + listOf("Élan", "Martin")) compte(secret, 0)
+        page.onNode(hasContentDescription("Hémicycle", substring = true)).assertDoesNotExist()
+
+        bouton("Pour").performScrollTo().performClick()
+        assertEquals(Choix.POUR, choisi)
+        bouton("Pour").assertIsSelected()
+        page.onNodeWithText("Adopté", substring = true).assertExists()
+        page.onNode(hasContentDescription("Hémicycle", substring = true)).assertExists()
+        // Tout le détail est replié au départ.
+        for (replie in listOf("Mme Officielle", "Groupe Alpha", "Élan")) compte(replie, 0)
+        page.onNodeWithText("Titre officiel").performScrollTo().performClick()
+        page.onNodeWithText("Mme Officielle", substring = true).assertExists()
+        page.onNodeWithText("Position des groupes").performScrollTo().performClick()
+        page.onNodeWithText("Groupe Alpha", substring = true).assertExists()
+        compte("Élan", 0)
+        page.onNodeWithText("Groupe Alpha", substring = true).performScrollTo().performClick()
+        compte("Ana Élan", 1)
+        page.onNodeWithText("Groupe inconnu", substring = true).assertExists() // PO3 n'est pas dans la base
+
+        bouton("Abstention").performScrollTo().performClick()
+        assertEquals(Choix.ABSTENTION, choisi)
+        bouton("Abstention").assertIsSelected()
+    }
+
+    @Test
+    fun `une fiche signale l'absence de debat mais jamais qu'elle est a verifier`() {
+        page.setContent {
+            EcranVote(scrutin.copy(debatTrouve = false, aVerifier = true), "Le logement", groupes, null, {}, {})
+        }
+        page.onNodeWithText("débat n’a pas été retrouvé", substring = true).assertExists()
+        compte("vérifier", 0)
+    }
+
+    @Test
+    fun `sans lien, la liste invite a ouvrir les parametres`() {
+        var ouvert = false
+        page.setContent {
+            EcranListe(EtatApp(charge = true, lienPresent = false), aVoter = true, onOuvrir = {}, onParametres = { ouvert = true })
+        }
+        page.onNodeWithText("Ouvrir les paramètres").performClick()
+        assertEquals(true, ouvert)
+    }
+
+    @Test
+    fun `la liste regroupe par loi et cache les votes faits dans a voter`() {
+        val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Déjà voté"))
+        val etat = EtatApp(
+            charge = true, lienPresent = true,
+            lois = listOf(LoiVotes("L1", "Le logement", listOf(scrutin, autre))),
+            votes = mapOf("VTANR5L17V2" to Choix.CONTRE),
+        )
+        var aVoter by mutableStateOf(true)
+        page.setContent { EcranListe(etat, aVoter, onOuvrir = {}, onParametres = {}) }
+        compte("Le logement", 1)
+        compte("Titre simple VTANR5L17V10446", 1)
+        compte("Déjà voté", 0)
+        aVoter = false
+        compte("Déjà voté", 1)
+        compte("Votre vote", 0) // la couleur le dit, et la description pour les lecteurs d'écran
+        page.onNode(hasText("Déjà voté") and hasStateDescription("Contre")).assertExists()
+        compte("15/12/26", 2)
+        for (secret in secrets) compte(secret, 0)
+    }
+
+    @Test
+    fun `le tableau de bord donne taux et votes communs, et ouvre un groupe`() {
+        var touche: String? = null
+        page.setContent {
+            EcranTableau(EtatApp(charge = true, votes = mapOf("V1" to Choix.POUR), groupes = groupes, accords = listOf(Accord("PO1", 2, 3))), onGroupe = { touche = it })
+        }
+        compte("Vous avez voté 1 fois", 1)
+        compte("67 %", 1)
+        compte("Groupe Alpha", 1)
+        compte("2 votes identiques sur 3", 1)
+        page.onNodeWithText("Groupe Alpha").performClick()
+        assertEquals("PO1", touche)
+    }
+
+    @Test
+    fun `les classements portent sur tous les votes, meme sans avoir vote`() {
+        val touches = mutableListOf<String>()
+        val sansVote = vote.copy(
+            votes = emptyMap(), accords = emptyList(),
+            statistiques = statistiques(listOf(scrutin), vote.deputes, emptySet()),
+        )
+        page.setContent { EcranTableau(sansVote, { touches += it }, { touches += it }) }
+        compte("Votez une première fois", 1)
+        page.onNodeWithText("Partis").performClick()
+        compte("Groupe Alpha", 0)
+        page.onNodeWithText("Cohésion").performClick()
+        compte("Groupe Alpha", 1)
+        compte("98 %", 1)
+        compte("la majorité du parti, sur", 3)
+        page.onNodeWithText("Députés").performClick()
+        page.onNodeWithText("Non-votants").performClick()
+        compte("N’a pas voté 1 fois sur 1", 1)
+        page.onNodeWithText("Luc Absent").performClick()
+        assertEquals(listOf("PA4"), touches)
+    }
+
+    @Test
+    fun `un vote s'annule, et le debat ne s'ouvre qu'apres le vote`() {
+        var choix by mutableStateOf<Choix?>(null)
+        var ouvert = false
+        page.setContent {
+            EcranVote(scrutin, "Le logement", groupes, choix, { choix = it }, {}, deputes, onAnnuler = { choix = null }, onDebat = { ouvert = true })
+        }
+        compte("Annuler mon vote", 0)
+        compte("Lire le débat", 0)
+        bouton("Contre").performScrollTo().performClick()
+        page.onNodeWithText("Lire le débat").performScrollTo().performClick()
+        assertEquals(true, ouvert)
+        page.onNodeWithText("Annuler mon vote").performScrollTo().performClick()
+        assertEquals(null, choix)
+        for (secret in secrets) compte(secret, 0)
+    }
+
+    @Test
+    fun `le debat montre ce vote, puis toute la seance`() {
+        val debat = Debat(FORMAT.decodeFromString<Seance>(SEANCE_JSON), 1 until 4)
+        page.setContent { EcranDebat(debat, "Titre", groupes, {}) }
+        compte("Mme la présidente", 1)
+        compte("n’est pas adopté", 1)
+        compte("Jean Dupont", 0)
+        page.onNodeWithText("Toute la séance").performClick()
+        compte("Jean Dupont", 1)
+        compte("ALPHA", 1)
+    }
+
+    @Test
+    fun `la page d'un groupe montre les votes communs puis les opposes`() {
+        val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Vote opposé"))
+        val etat = EtatApp(
+            charge = true, groupes = groupes, lois = listOf(LoiVotes("L1", "Le logement", listOf(autre, scrutin))),
+            votes = mapOf("VTANR5L17V10446" to Choix.POUR, "VTANR5L17V2" to Choix.ABSTENTION),
+        )
+        var ouvert: String? = null
+        page.setContent { EcranGroupe("PO1", etat, onOuvrir = { ouvert = it }, onRetour = {}) }
+        compte("Groupe Alpha", 1)
+        compte("50 %", 1)
+        compte("Vote opposé", 0)
+        compte("Titre simple", 0)
+        page.onNodeWithText("Même choix que vous").performClick()
+        page.onNodeWithText("Choix différent").performClick()
+        compte("Vous :", 0)
+        page.onNode(hasText("Vote opposé") and hasStateDescription("Pour")).assertExists()
+        val communs = page.onNodeWithText("Titre simple VTANR5L17V10446").fetchSemanticsNode().positionInRoot.y
+        val opposes = page.onNodeWithText("Vote opposé").fetchSemanticsNode().positionInRoot.y
+        assertEquals(true, communs < opposes)
+        page.onNodeWithText("Vote opposé").performClick()
+        assertEquals("VTANR5L17V2", ouvert)
+    }
+
+    @Test
+    fun `la page d'un depute donne ses statistiques et ses votes replies`() {
+        page.setContent { EcranDepute("PA4", vote, onOuvrir = {}, onRetour = {}, chargerPhoto = { null }) }
+        compte("Luc Absent", 1)
+        page.onNode(hasContentDescription("Photo", substring = true)).assertDoesNotExist() // introuvable : rien ne manque
+        page.onNode(hasContentDescription("Non-votant : 1")).assertExists()
+        page.onNode(hasContentDescription("Pour : 0")).assertExists()
+        compte("Titre simple", 0)
+        page.onNode(hasText("Non-votant") and hasStateDescription("Fermé")).performClick()
+        compte("Titre simple", 1)
+    }
+
+    @Test
+    fun `la photo officielle s'affiche sur la page du depute`() {
+        val image = java.io.ByteArrayOutputStream().also {
+            android.graphics.Bitmap.createBitmap(2, 2, android.graphics.Bitmap.Config.ARGB_8888)
+                .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }.toByteArray()
+        val demandes = mutableListOf<String>()
+        page.setContent { EcranDepute("PA1", vote, {}, {}, chargerPhoto = { demandes += it; image }) }
+        page.waitUntil(5_000) { page.onAllNodes(hasContentDescription("Photo de Ana Élan")).fetchSemanticsNodes().size == 1 }
+        assertEquals(listOf("https://www.assemblee-nationale.fr/dyn/static/tribun/17/photos/carre/1.jpg"), demandes)
+    }
+
+    @Test
+    fun `seul un identifiant de depute donne une adresse de photo`() {
+        for (id in listOf("PO1", "PA", "PA1/../x", "")) assertEquals(null, adressePhoto(id))
+    }
+
+    @Test
+    fun `la recherche trouve partis et deputes`() {
+        val touches = mutableListOf<String>()
+        page.setContent { EcranRecherche(vote, onGroupe = { touches += it }, onDepute = { touches += it }) }
+        compte("Groupe Alpha", 1)
+        compte("Ana Élan", 0)
+        page.onNode(hasSetTextAction()).performTextInput("elan")
+        compte("Groupe Alpha", 0)
+        page.onNodeWithText("Ana Élan").performClick()
+        page.onNode(hasSetTextAction()).performTextInput(" zzz")
+        compte("Aucun résultat", 1)
+        assertEquals(listOf("PA1"), touches)
+    }
+
+    @Test
+    fun `la recherche marche avant tout vote`() {
+        page.setContent { EcranRecherche(vote.copy(votes = emptyMap(), accords = emptyList()), {}, {}) }
+        compte("Groupe Alpha", 1)
+    }
+
+    @Test
+    fun `la page d'un depute compte un texte a voter sans dire son choix`() {
+        page.setContent { EcranDepute("PA1", vote.copy(votes = emptyMap()), {}, {}, chargerPhoto = { null }) }
+        page.onNode(hasContentDescription("Pour : 1")).assertExists()
+        compte("d’accord avec vous", 0)
+        compte("même ceux où vous n’avez pas encore voté", 1)
+        page.onNodeWithText("Pas encore votés par vous").performClick()
+        page.onNode(hasText("Titre simple", substring = true) and hasStateDescription("À voter")).assertExists()
+    }
+
+    @Test
+    fun `chaque siege du plan officiel a une place dans le dessin`() {
+        val sieges = lireSieges(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+        assertEquals(582, sieges.size)
+        assertEquals(true, sieges.values.all { it.x in 0f..LARGEUR_PLAN && it.y in 0f..HAUTEUR_PLAN })
+    }
+}

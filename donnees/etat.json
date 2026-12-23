@@ -1,0 +1,156 @@
+{
+  "abandons": {},
+  "date_activation": null,
+  "depenses": {
+    "2026-12": 0.241686
+  },
+  "en_cours": {},
+  "fichier_groupes": "groupes-091daae66c33.json",
+  "groupes": {
+    "PO840056": {
+      "couleur": "#8D949A",
+      "nom": "Non inscrit",
+      "sigle": "NI"
+    },
+    "PO845401": {
+      "couleur": "#313567",
+      "nom": "Rassemblement National",
+      "sigle": "RN"
+    },
+    "PO845407": {
+      "couleur": "#7B4591",
+      "nom": "Ensemble pour la République",
+      "sigle": "EPR"
+    },
+    "PO845413": {
+      "couleur": "#C00D0D",
+      "nom": "La France insoumise - Nouveau Front Populaire",
+      "sigle": "LFI-NFP"
+    },
+    "PO845419": {
+      "couleur": "#F5B4CE",
+      "nom": "Socialistes et apparentés",
+      "sigle": "SOC"
+    },
+    "PO845425": {
+      "couleur": "#8CB0DC",
+      "nom": "Droite Républicaine",
+      "sigle": "DR"
+    },
+    "PO845439": {
+      "couleur": "#77AA79",
+      "nom": "Écologiste et Social",
+      "sigle": "ECOS"
+    },
+    "PO845454": {
+      "couleur": "#F07E26",
+      "nom": "Les Démocrates",
+      "sigle": "DEM"
+    },
+    "PO845470": {
+      "couleur": "#B5E2F9",
+      "nom": "Horizons & Indépendants",
+      "sigle": "HOR"
+    },
+    "PO845485": {
+      "couleur": "#FFD96F",
+      "nom": "Libertés, Indépendants, Outre-mer et Territoires",
+      "sigle": "LIOT"
+    },
+    "PO845514": {
+      "couleur": "#830E21",
+      "nom": "Gauche Démocrate et Républicaine",
+      "sigle": "GDR"
+    },
+    "PO872880": {
+      "couleur": "#3367A7",
+      "nom": "Union des droites pour la République",
+      "sigle": "UDR"
+    }
+  },
+  "groupes_publies": [
+    "PO840056",
+    "PO845401",
+    "PO845407",
+    "PO845413",
+    "PO845419",
+    "PO845425",
+    "PO845439",
+    "PO845454",
+    "PO845470",
+    "PO845485",
+    "PO845514",
+    "PO872880"
+  ],
+  "lot": null,
+  "periodes": {
+    "2026-S48": [
+      "VTANR5L17V10145"
+    ],
+    "2026-S49": [
+      "VTANR5L17V10331"
+    ],
+    "2026-S50": [
+      "VTANR5L17V10408"
+    ],
+    "2026-S51": [
+      "VTANR5L17V10446"
+    ]
+  },
+  "publies": {
+    "VTANR5L17V10145": {
+      "date": "2026-11-26",
+      "debat": [
+        105,
+        123
+      ],
+      "fichier": "VTANR5L17V10145-94c2a9951bea.json",
+      "loi_id": "DLR5L17N55074",
+      "loi_titre": "Maintenir les pharmacies existantes dans les communes rurales",
+      "seance": "2026-11-26_seance-RUANR5L17S2027IDS31069-aaafd93717a7.json",
+      "votes": "2026-11-26_votes-VTANR5L17V10145-12fcffddce58.json"
+    },
+    "VTANR5L17V10331": {
+      "date": "2026-12-03",
+      "debat": [
+        262,
+        297
+      ],
+      "fichier": "VTANR5L17V10331-64393a8cb04d.json",
+      "loi_id": "DLR5L17N55141",
+      "loi_titre": "Protéger nos forêts en encadrant les coupes rases",
+      "seance": "2026-12-03_seance-RUANR5L17S2027IDS31103-f7521a031fd7.json",
+      "votes": "2026-12-03_votes-VTANR5L17V10331-b14aee896f39.json"
+    },
+    "VTANR5L17V10408": {
+      "date": "2026-12-10",
+      "debat": [
+        194,
+        218
+      ],
+      "fichier": "VTANR5L17V10408-734fca20c366.json",
+      "loi_id": "DLR5L17N54988",
+      "loi_titre": "Renforcer la protection et l’accompagnement des dirigeants d’entreprise confrontés à la maladie",
+      "seance": "2026-12-10_seance-RUANR5L17S2027IDS31119-9a9030dd5c13.json",
+      "votes": "2026-12-10_votes-VTANR5L17V10408-39c08206f0ab.json"
+    },
+    "VTANR5L17V10446": {
+      "date": "2026-12-15",
+      "debat": [
+        274,
+        286
+      ],
+      "fichier": "VTANR5L17V10446-7ac9ab671d72.json",
+      "loi_id": "DLR5L17N54608",
+      "loi_titre": "La relance et la décentralisation du logement",
+      "seance": "2026-12-15_seance-RUANR5L17S2027IDS31128-bfc11b69e501.json",
+      "votes": "2026-12-15_votes-VTANR5L17V10446-c3a17535490b.json"
+    }
+  },
+  "terminees": [
+    "VTANR5L17V10145",
+    "VTANR5L17V10331",
+    "VTANR5L17V10408",
+    "VTANR5L17V10446"
+  ]
+}

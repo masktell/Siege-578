@@ -1,0 +1,120 @@
+name: Préparateur
+
+# Lancement manuel depuis l'onglet Actions. Aucun déclenchement sur push ni pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "essai-pcloud : dépose un fichier d'essai, sans dépense. test : fiches de test. normal : rythme quotidien. details : ajoute le vote des députés et les comptes rendus aux fiches publiées, sans dépense."
+        type: choice
+        options:
+          - essai-pcloud
+          - test
+          - normal
+          - details
+        default: essai-pcloud
+      depuis:
+        description: "Facultatif, mode normal seulement : premier jour traité (AAAA-MM-JJ)."
+        type: string
+        required: false
+        default: ""
+  # Exécution quotidienne, désactivée pendant la phase de test. Pour l'activer, retirer les
+  # deux « # » ci-dessous (6 h à Paris en hiver, 7 h en été) ; le mode est alors « normal ».
+  # schedule:
+  #   - cron: "0 5 * * *"
+
+# Une seule exécution à la fois, sans jamais en annuler une en cours.
+concurrency:
+  group: preparateur
+  cancel-in-progress: false
+
+jobs:
+  preparer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # L'état est propre à chaque branche : ailleurs, des fiches déjà payées seraient redemandées.
+      - name: Vérifier la branche
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Le préparateur se lance seulement depuis la branche main. Choisir « main » dans Run workflow."
+          exit 1
+
+      # Sans « ref », une exécution relancée ou mise en file repartirait du commit de son
+      # déclenchement, donc d'un état périmé : fiches repayées et dépenses oubliées.
+      - name: Récupérer le dépôt
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Installer Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: preparateur/pyproject.toml
+
+      # Étape sans aucun secret.
+      - name: Installer et lancer les tests
+        working-directory: preparateur
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest -q -W error
+
+      # Moins que la limite du job (350) : il reste toujours du temps pour enregistrer l'état.
+      - name: Lancer le préparateur
+        timeout-minutes: 330
+        working-directory: preparateur
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PCLOUD_LIEN_DEPOT: ${{ secrets.PCLOUD_LIEN_DEPOT }}
+          # Lors d'une exécution planifiée, les entrées sont vides : le mode est « normal ».
+          MODE: ${{ inputs.mode || 'normal' }}
+          DEPUIS: ${{ inputs.depuis }}
+        run: |
+          arguments=(--mode "$MODE")
+          if [ -n "$DEPUIS" ]; then
+            arguments+=(--depuis "$DEPUIS")
+          fi
+          python -m siege578.cli "${arguments[@]}"
+
+      # Vital : sans l'état, des fiches déjà payées seraient demandées de nouveau.
+      - name: Enregistrer l'état
+        if: always()
+        env:
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          rm -f donnees/etat.json.tmp
+          if [ ! -f donnees/etat.json ]; then
+            echo "Aucun état à enregistrer."
+            exit 0
+          fi
+          git add -- donnees/etat.json
+          if git diff --cached --quiet; then
+            echo "L'état n'a pas changé : rien à enregistrer."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: état du préparateur [skip ci]"
+          for essai in 1 2 3 4 5; do
+            if git pull --rebase origin "$BRANCHE" && git push origin "HEAD:$BRANCHE"; then
+              echo "État enregistré (essai $essai)."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            if [ "$essai" -lt 5 ]; then
+              echo "Essai $essai échoué, nouvelle tentative dans $((essai * 5)) s."
+              sleep $((essai * 5))
+            fi
+          done
+          echo "::error::L'état n'a pas pu être enregistré. Recopier à la main le contenu de donnees/etat.json affiché ci-dessous dans le dépôt, sinon des fiches déjà payées seront redemandées."
+          echo "::group::donnees/etat.json (sans secret)"
+          cat donnees/etat.json
+          echo "::endgroup::"
+          exit 1

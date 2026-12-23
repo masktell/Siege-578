@@ -1,0 +1,51 @@
+package fr.siege578.domaine
+
+import fr.siege578.donnees.Choix
+import fr.siege578.donnees.FORMAT
+import fr.siege578.donnees.PositionGroupe
+import fr.siege578.donnees.Scrutin
+import fr.siege578.donnees.scrutinJson
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class AccordTest {
+    private fun scrutin(uid: String, vararg positions: Pair<String, String?>) =
+        FORMAT.decodeFromString<Scrutin>(scrutinJson(uid))
+            .copy(groupes = positions.map { (ref, p) -> PositionGroupe(ref, p, 0, 0, 0) })
+
+    @Test
+    fun `accords comptes par groupe, abstention comprise, du plus proche au plus eloigne`() {
+        val scrutins = listOf(
+            scrutin("V1", "A" to "pour", "B" to "contre", "C" to null),
+            scrutin("V2", "A" to "contre", "B" to "abstention", "C" to "abstention"),
+            scrutin("V3", "A" to "pour", "B" to "contre", "C" to null),
+            scrutin("V4", "A" to "pour", "D" to "pour"),
+        )
+        val votes = mapOf("V1" to Choix.POUR, "V2" to Choix.ABSTENTION, "V3" to Choix.POUR, "V9" to Choix.POUR)
+        assertEquals(listOf(Accord("C", 1, 1), Accord("A", 2, 3), Accord("B", 1, 3)), calculerAccords(votes, scrutins))
+        assertEquals(67, Accord("A", 2, 3).taux)
+    }
+
+    @Test
+    fun `a taux egal, le plus de votes communs d'abord`() {
+        val scrutins = listOf(scrutin("V1", "A" to "pour", "B" to "pour"), scrutin("V2", "A" to null, "B" to "pour"))
+        val votes = mapOf("V1" to Choix.POUR, "V2" to Choix.POUR)
+        assertEquals(listOf("B", "A"), calculerAccords(votes, scrutins).map { it.organeRef })
+    }
+
+    @Test
+    fun `les votes avec un groupe se partagent en communs, opposes et sans position`() {
+        val scrutins = listOf(
+            scrutin("V1", "A" to "pour"), scrutin("V2", "A" to "contre"), scrutin("V3", "A" to null),
+            scrutin("V4", "B" to "pour"), scrutin("V5", "A" to "pour"), scrutin("V6", "A" to "pour"),
+        )
+        val votes = listOf("V1", "V2", "V3", "V4", "V5").associateWith { Choix.POUR }
+        val avec = votesAvec("A", votes, scrutins)
+        assertEquals(listOf("V1", "V5"), avec.communs.map { it.uid })
+        assertEquals(listOf("V2"), avec.opposes.map { it.uid })
+        assertEquals(listOf("V3"), avec.sansPosition.map { it.uid })
+    }
+
+    @Test
+    fun `sans vote, aucun accord`() = assertEquals(emptyList<Accord>(), calculerAccords(emptyMap(), listOf(scrutin("V1", "A" to "pour"))))
+}

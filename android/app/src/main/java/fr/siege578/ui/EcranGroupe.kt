@@ -1,0 +1,158 @@
+package fr.siege578.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import fr.siege578.domaine.Depute
+import fr.siege578.domaine.VotesAvec
+import fr.siege578.domaine.votesAvec
+import fr.siege578.domaine.votesAvecDepute
+import fr.siege578.donnees.Choix
+import fr.siege578.donnees.GroupeEntite
+import fr.siege578.donnees.Scrutin
+
+/** Les votes d'un groupe sur tous les scrutins, face à ceux de l'utilisateur, puis ses députés. */
+@Composable
+fun EcranGroupe(
+    organeRef: String, etat: EtatApp, onOuvrir: (String) -> Unit, onRetour: () -> Unit, onDepute: (String) -> Unit = {},
+) {
+    val groupe = etat.groupes[organeRef]
+    val avec = remember(organeRef, etat.scrutins, etat.votes) { votesAvec(organeRef, etat.votes, etat.scrutins) }
+    val membres = remember(organeRef, etat.annuaire) { etat.annuaire.filter { it.groupe == organeRef } }
+    val participation = etat.statistiques.participationGroupes.find { it.id == organeRef }?.part
+    PageBilan(
+        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, "Sans position", onOuvrir, onRetour,
+        note = participation?.let { "Participation de ses députés : ${it.taux}\u00A0%" },
+        membres = membres, onDepute = onDepute,
+    )
+}
+
+/** Les votes d'un député face à ceux de l'utilisateur. */
+@Composable
+fun EcranDepute(
+    id: String, etat: EtatApp, onOuvrir: (String) -> Unit, onRetour: () -> Unit,
+    chargerPhoto: (String) -> ByteArray? = ::telechargerPhoto,
+) {
+    val depute = etat.annuaire.find { it.id == id }
+    val groupe = etat.groupes[depute?.groupe]
+    val avec = remember(id, etat.scrutins, etat.votes, etat.deputes) {
+        votesAvecDepute(id, etat.votes, etat.scrutins, etat.deputes)
+    }
+    val nom = depute?.nom ?: "Député inconnu"
+    PageBilan(
+        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, "Non-votant", onOuvrir, onRetour, note = groupe?.nom,
+    )
+}
+
+/** Titre, taux d'accord et compteurs, puis les listes en menus déroulants fermés. */
+@Composable
+private fun PageBilan(
+    id: String, nom: String, image: (@Composable () -> Unit)?, avec: VotesAvec, libelleSans: String,
+    onOuvrir: (String) -> Unit, onRetour: () -> Unit, note: String?,
+    membres: List<Depute> = emptyList(), onDepute: (String) -> Unit = {},
+) {
+    var ouverts by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val basculer = { titre: String -> ouverts = if (titre in ouverts) ouverts - titre else ouverts + titre }
+    Column(Modifier.fillMaxSize()) {
+        Retour(onRetour)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+            item {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        image?.invoke()
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                nom, Modifier.semantics { heading() },
+                                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                            )
+                            if (note != null) Text(
+                                note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    avec.accord(id)?.let { accord ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "${accord.taux} %", Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium,
+                                fontFamily = CHIFFRES, color = MaterialTheme.colorScheme.primary,
+                            )
+                            Text(
+                                "d’accord avec vous, sur " + if (accord.communs > 1) "${accord.communs} votes" else "1 vote", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    Compteurs(
+                        avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
+                        avec.nombre(null), libelleSans,
+                    )
+                    if (avec.aVoter.isNotEmpty()) Text(
+                        "Compteurs sur " + (if (avec.positions.size > 1) "${avec.positions.size} votes" else "1 vote") +
+                            " de l’application, même ceux où vous n’avez pas encore voté.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            val votes = { titre: String, scrutins: List<Scrutin> ->
+                volet(titre, scrutins, titre in ouverts, { basculer(titre) }, { "$titre-${it.uid}" }) { s ->
+                    CarteVote(s.fiche.titreSimple, s.date, Choix.deCode(avec.positions[s.uid]), libelleSans) { onOuvrir(s.uid) }
+                }
+            }
+            votes("Même choix que vous", avec.communs)
+            votes("Choix différent", avec.opposes)
+            votes(libelleSans, avec.sansPosition)
+            // Sans la position : elle influencerait le vote de l'utilisateur.
+            volet(A_VOTER, avec.aVoter, A_VOTER in ouverts, { basculer(A_VOTER) }, { "$A_VOTER-${it.uid}" }) { s ->
+                CarteVote(s.fiche.titreSimple, s.date, null, "À voter") { onOuvrir(s.uid) }
+            }
+            volet("Ses députés", membres, "Ses députés" in ouverts, { basculer("Ses députés") }, { it.id }) { d ->
+                LigneNom(d.nom, null, null) { onDepute(d.id) }
+            }
+        }
+    }
+}
+
+private const val A_VOTER = "Pas encore votés par vous"
+
+private fun <T> LazyListScope.volet(
+    titre: String, lignes: List<T>, ouvert: Boolean, onBasculer: () -> Unit, cle: (T) -> Any, ligne: @Composable (T) -> Unit,
+) {
+    if (lignes.isEmpty()) return
+    item(key = titre) {
+        EnteteVolet(titre, lignes.size, ouvert, Modifier.padding(horizontal = 16.dp, vertical = 5.dp), onBasculer)
+    }
+    if (ouvert) items(lignes, key = cle) { ligne(it) }
+}
+
+@Composable
+fun LigneNom(nom: String, sigle: String?, groupe: GroupeEntite?, onClic: () -> Unit) = Row(
+    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().panneau().clickable(onClick = onClic)
+        .padding(horizontal = 16.dp, vertical = 12.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    if (groupe != null) Pastille(groupe)
+    Text(nom, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+    if (sigle != null) Text(sigle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

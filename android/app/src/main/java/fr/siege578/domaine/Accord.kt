@@ -1,0 +1,60 @@
+package fr.siege578.domaine
+
+import fr.siege578.donnees.Choix
+import fr.siege578.donnees.Scrutin
+import kotlin.math.roundToInt
+
+/** Proximité avec un groupe : `accords` votes identiques sur `communs` votes où les deux ont une position. */
+data class Accord(val organeRef: String, val accords: Int, val communs: Int) {
+    val taux: Int get() = (100.0 * accords / communs).roundToInt()
+}
+
+/** Tous les scrutins qui concernent le groupe ou le député, face aux votes de l'utilisateur. L'ordre reçu est gardé. */
+data class VotesAvec(
+    val communs: List<Scrutin>,
+    val opposes: List<Scrutin>,
+    val sansPosition: List<Scrutin>,
+    /** L'utilisateur n'y a pas encore voté : le choix du groupe ou du député ne doit pas lui être montré. */
+    val aVoter: List<Scrutin>,
+    /** Choix du groupe ou du député pour chaque scrutin ci-dessus, nul s'il n'en a pas. */
+    val positions: Map<String, String?>,
+) {
+    fun accord(id: String): Accord? =
+        (communs.size + opposes.size).takeIf { it > 0 }?.let { Accord(id, communs.size, it) }
+
+    fun nombre(choix: Choix?): Int = positions.values.count { it == choix?.code }
+}
+
+fun votesAvec(organeRef: String, votes: Map<String, Choix>, scrutins: List<Scrutin>): VotesAvec {
+    return comparer(votes, scrutins) { s -> s.groupes.find { it.organeRef == organeRef }?.let { Position(it.position) } }
+}
+
+/** `choix` nul : pas de position, ou pas voté. */
+internal class Position(val choix: String?)
+
+/** `position` rend nul quand le groupe ou le député n'est pas concerné par le scrutin. */
+internal fun comparer(votes: Map<String, Choix>, scrutins: List<Scrutin>, position: (Scrutin) -> Position?): VotesAvec {
+    val concernes = scrutins.mapNotNull { s -> position(s)?.let { s to it.choix } }
+    val (faits, aVoter) = concernes.partition { (s, _) -> s.uid in votes }
+    val (sans, avec) = faits.partition { (_, choix) -> choix == null }
+    val (communs, opposes) = avec.partition { (s, choix) -> choix == votes.getValue(s.uid).code }
+    return VotesAvec(
+        communs.map { it.first }, opposes.map { it.first }, sans.map { it.first }, aVoter.map { it.first },
+        concernes.associate { (s, choix) -> s.uid to choix },
+    )
+}
+
+/** Du groupe le plus proche au plus éloigné. Une abstention des deux côtés est un accord. */
+fun calculerAccords(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<Accord> =
+    scrutins
+        .flatMap { s ->
+            val choix = votes[s.uid] ?: return@flatMap emptyList()
+            s.groupes.filter { it.position != null }.map { it.organeRef to (it.position == choix.code) }
+        }
+        .groupBy({ it.first }, { it.second })
+        .map { (ref, resultats) -> Accord(ref, resultats.count { it }, resultats.size) }
+        .sortedWith(
+            compareByDescending<Accord> { it.accords.toDouble() / it.communs }
+                .thenByDescending { it.communs }
+                .thenBy { it.organeRef },
+        )
