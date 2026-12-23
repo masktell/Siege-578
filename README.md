@@ -81,6 +81,12 @@ Pour une mise à jour, refaites les étapes 1 et 2 : vos votes sont gardés.
 - **Un parti proche de vos votes n'est pas une consigne de vote.** Avec peu de votes, les pourcentages changent encore beaucoup.
 - **Ce projet est personnel** : il n'a aucun lien avec l'Assemblée nationale ni avec un parti.
 
+## Soutenir le projet
+
+Siège 578 est gratuit. Les fiches sont écrites par une intelligence artificielle, et ces traitements sont à mes frais. Si l'application vous plaît, un café m'aide à continuer. Merci !
+
+<a href="https://buymeacoffee.com/masktell"><img src="docs/images/cafe.png" alt="Offrez-moi un café sur Buy Me a Coffee" width="220"></a>
+
 ## Pour les curieux
 
 Le fonctionnement détaillé, les réglages du robot et le format des fichiers sont dans le [guide technique](docs/technique.md).
