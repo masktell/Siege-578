@@ -186,7 +186,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 
 **Technique :** Kotlin, Jetpack Compose, Room pour le stockage local et un client HTTP simple. On vise Android 8 ou plus (API 26). L’application s’installe à partir d’un APK signé (voir « Partage de l’APK »), sans passer par le Play Store. L’APK de debug ne sert qu’au développement.
 
-**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux. Le bouton « Actualiser », une flèche ronde, ouvre un calendrier : chaque jour porte le nombre de votes absents de l'application, on touche les jours voulus (ils passent au vert), puis « Importer ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données.
+**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux. Le bouton « Actualiser », une flèche ronde, ouvre un calendrier : chaque jour porte le nombre de votes absents de l'application, on touche les jours voulus (ils passent au vert), puis « Importer ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données. Le nombre affiché sur la flèche ne compte que les votes manquants à partir du jour le plus récent déjà importé ; les plus anciens restent dans le calendrier.
 
 **Écrans :**
 

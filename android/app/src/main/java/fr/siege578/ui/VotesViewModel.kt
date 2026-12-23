@@ -71,6 +71,15 @@ data class EtatApp(
         lois.flatMap { it.scrutins }.sortedWith(compareByDescending<Scrutin> { it.date }.thenByDescending { it.uid })
     }
 
+    /**
+     * Votes à signaler : ceux qui manquent depuis le jour le plus récent déjà importé. Les plus anciens restent
+     * dans le calendrier, sans être comptés. Tant que rien n'est importé, tous comptent.
+     */
+    val nouveaux: Int by lazy {
+        val dernier = scrutins.firstOrNull()?.date.orEmpty() // les dates AAAA-MM-JJ se comparent comme du texte
+        attente.orEmpty().filterKeys { it >= dernier }.values.sum()
+    }
+
     /** Groupes présents dans au moins un scrutin. */
     val partis: List<GroupeEntite> by lazy {
         scrutins.flatMap { s -> s.groupes.map { it.organeRef } }.distinct().mapNotNull(groupes::get).sortedBy { it.nom }

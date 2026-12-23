@@ -130,6 +130,15 @@ class EcransTest {
     }
 
     @Test
+    fun `les votes plus anciens que le dernier importe ne sont pas signales`() {
+        val jour = scrutin.date
+        val attente = mapOf("2020-01-01" to 40, jour to 2, "2099-01-01" to 3)
+        assertEquals(5, vote.copy(attente = attente).nouveaux)
+        assertEquals(45, EtatApp(charge = true, attente = attente).nouveaux) // première installation
+        assertEquals(0, vote.nouveaux)
+    }
+
+    @Test
     fun `le calendrier n'importe que les jours coches`() {
         var importes: Set<String>? = null
         val attente = mapOf("2026-12-15" to 3, "2026-12-03" to 1, "2026-11-26" to 2)

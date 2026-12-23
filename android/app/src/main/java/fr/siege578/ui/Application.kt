@@ -179,10 +179,10 @@ fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Un
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Enseigne(Modifier.weight(1f))
-    val attente = etat.attente?.values?.sum() ?: 0
+    val nouveaux = etat.nouveaux
     BoutonIcone(
-        R.drawable.icone_actualiser, if (attente > 0) "Actualiser, $attente nouveaux votes" else "Actualiser",
-        onActualiser, actif = !etat.enCours, nombre = attente,
+        R.drawable.icone_actualiser, if (nouveaux > 0) "Actualiser, $nouveaux nouveaux votes" else "Actualiser",
+        onActualiser, actif = !etat.enCours, nombre = nouveaux,
     )
     Box {
         var ouvert by remember { mutableStateOf(false) }
