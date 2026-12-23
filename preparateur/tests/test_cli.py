@@ -607,15 +607,15 @@ def test_les_votes_assez_concrets_sont_gardes_sans_nombre_fixe(monde):
     assert monde.etat.raisons == {}
 
 
-def test_une_journee_garde_six_votes_au_plus_les_mieux_notes(monde):
+def test_une_journee_garde_cinq_votes_au_plus_les_mieux_notes(monde):
     uids = [monde.scrutin(n, "2026-12-08") for n in range(1, 14)]
     monde.scrutins["V13"]["scrutin"]["titre"] = "l'ensemble de la proposition de loi sur l'eau."
     # Les votes sont numérotés dans l'ordre des uid : V1, V10, V11, V12, V2, V3, V4…
-    monde.client.noter = lambda n: (4 if n in (1, 2, 5, 7, 12) else 3, 3, f"sujet {n}", "x")
+    monde.client.noter = lambda n: (4 if n in (1, 2, 5, 7) else 3, 3, f"sujet {n}", "x")
     monde.reponses(*uids)
     monde.lancer("--depuis", "2026-12-08", mode="normal")
     gardes = monde.etat.periodes["2026-12-08"]
-    assert set(gardes) == {"V13", "V1", "V10", "V2", "V4", "V9"}
+    assert set(gardes) == {"V13", "V1", "V10", "V2", "V4"}
 
 
 def test_une_journee_sans_vote_concret_ne_donne_aucune_fiche(monde):

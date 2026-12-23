@@ -104,7 +104,7 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 ### 6.2 Sélection des votes
 - **Mode test** : pour chaque semaine (lundi à dimanche) du dernier mois, on tire **1 scrutin au hasard** parmi tous ceux de la semaine, 5 au maximum au total. Une semaine sans scrutin est ignorée.
 - Ce tirage est **reproductible** : la graine est dérivée de la semaine.
-- **Mode normal** : pour chaque jour de séance, sans nombre fixe, 6 votes au plus : ceux pris d'office, puis les mieux notés.
+- **Mode normal** : pour chaque jour de séance, sans nombre fixe, 5 votes au plus : ceux pris d'office, puis les mieux notés.
   - Les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet.
   - Claude Haiku 5.5 note les autres sur 4 : l'effet sur la vie de personnes, quel que soit leur métier ou leur situation (3 au moins), et la facilité à se représenter ce qui change (3 au moins).
   - Il ne connaît ni le résultat, ni le nom, ni le groupe des orateurs. Deux votes sur la même question ne donnent qu'une fiche.

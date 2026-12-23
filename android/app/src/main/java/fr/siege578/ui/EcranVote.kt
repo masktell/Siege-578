@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -36,14 +37,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import fr.siege578.donnees.Argument
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.PositionGroupe
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.VoteDepute
+
+private val CADRE = RoundedCornerShape(16.dp)
 
 /**
  * La fiche, puis le vote. Titre officiel, groupes des arguments, résultat et positions n'apparaissent
@@ -63,102 +68,104 @@ fun EcranVote(
     onDebat: (() -> Unit)? = null,
 ) {
     val vote = choix != null
-    val fiche = scrutin.fiche
     Column(Modifier.fillMaxSize()) {
         Retour(onRetour)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp),
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    fiche.titreSimple, Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    "${dateCourte(scrutin.date)} · $loiTitre",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!scrutin.debatTrouve) {
-                Text(
-                    "Le débat n’a pas été retrouvé : cette fiche est rédigée à partir du titre seul.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (scrutin.raison.isNotBlank()) Text(
-                "Pourquoi ce vote : ${scrutin.raison}", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (fiche.situation.isNotBlank()) Text(texteMarque(fiche.situation), style = MaterialTheme.typography.bodyLarge)
-            Partie("Ce qu’on vote", fiche.quoi)
-            Partie("Pourquoi", fiche.pourquoi)
-            Partie("La loi", fiche.contexteLoi)
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Encadre("Le contexte du vote", fiche.contexte)
-                Encadre("Aujourd’hui", fiche.aujourdhui)
-                Encadre("Si le pour gagne", fiche.siPour, VERT)
-                Encadre("Si le contre gagne", fiche.siContre, ROUGE)
-                Encadre("En chiffres", fiche.enChiffres)
-            }
-            Arguments("Pour", fiche.argumentsPour, vote, VERT)
-            Arguments("Contre l’idée", fiche.argumentsContreFond, vote, ROUGE)
-            Arguments("Contre, car ça ne va pas assez loin", fiche.argumentsContreInsuffisant, vote, AMBRE)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Fiche(scrutin, loiTitre, vote)
             Bulletin(choix, onVoter, onAnnuler)
             if (vote) Resultats(scrutin, groupes, deputes, onDepute, onDebat)
         }
     }
 }
 
+/** La fiche dans un seul cadre : la situation, les encadrés, puis les arguments. */
 @Composable
-private fun Intertitre(texte: String, couleur: Color = MaterialTheme.colorScheme.primary) = Text(
-    texte, Modifier.semantics { heading() },
-    style = MaterialTheme.typography.titleSmall, color = couleur,
-)
+private fun Fiche(scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean) {
+    val fiche = scrutin.fiche
+    val discret = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        Modifier.fillMaxWidth().clip(CADRE).background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CADRE).padding(horizontal = 16.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                fiche.titreSimple, Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 31.sp), fontWeight = FontWeight.Bold,
+            )
+            Text("${dateCourte(scrutin.date)} · $loiTitre", style = MaterialTheme.typography.bodyMedium, color = discret)
+            if (!scrutin.debatTrouve) Text(
+                "Le débat n’a pas été retrouvé : cette fiche est rédigée à partir du titre seul.",
+                style = MaterialTheme.typography.bodyMedium, color = discret,
+            )
+            if (scrutin.raison.isNotBlank()) Text(
+                "Pourquoi ce vote : ${scrutin.raison}", style = MaterialTheme.typography.bodyMedium, color = discret,
+            )
+        }
+        if (fiche.situation.isNotBlank()) TexteFiche(fiche.situation)
+        Partie("Ce qu’on vote", fiche.quoi)
+        Partie("Pourquoi", fiche.pourquoi)
+        Partie("La loi", fiche.contexteLoi)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Encadre("Le contexte du vote", fiche.contexte)
+            Encadre("Aujourd’hui", fiche.aujourdhui)
+            Encadre("Si le pour gagne", fiche.siPour, VERT)
+            Encadre("Si le contre gagne", fiche.siContre, ROUGE)
+            Encadre("En chiffres", fiche.enChiffres)
+        }
+        Arguments("Pour", fiche.argumentsPour, avecGroupes, VERT)
+        Arguments("Contre l’idée", fiche.argumentsContreFond, avecGroupes, ROUGE)
+        Arguments("Contre, car ça ne va pas assez loin", fiche.argumentsContreInsuffisant, avecGroupes, AMBRE)
+    }
+}
+
+@Composable
+private fun Intertitre(
+    texte: String, couleur: Color = MaterialTheme.colorScheme.primary, style: TextStyle = MaterialTheme.typography.titleSmall,
+) = Text(texte, Modifier.semantics { heading() }, style = style, color = couleur, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun Partie(titre: String, texte: String) {
     if (texte.isBlank()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Intertitre(titre)
-        Text(texte, style = MaterialTheme.typography.bodyLarge)
+        TexteFiche(texte)
     }
 }
 
 @Composable
-private fun Encadre(titre: String, texte: String, teinte: Color? = null) {
+private fun Encadre(titre: String, texte: String, teinte: Color = MaterialTheme.colorScheme.primary) {
     if (texte.isBlank()) return
     Column(
-        Modifier.fillMaxWidth().panneau(teinte).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Intertitre(titre, teinte ?: MaterialTheme.colorScheme.primary)
-        Text(texteMarque(texte), style = MaterialTheme.typography.bodyLarge)
+        Intertitre(titre, teinte)
+        TexteFiche(texte)
     }
 }
 
 @Composable
 private fun Arguments(titre: String, arguments: List<Argument>, avecGroupes: Boolean, teinte: Color) {
     if (arguments.isEmpty()) return
-    Column(
-        Modifier.fillMaxWidth().panneau(teinte).padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Intertitre(titre, teinte)
-        for (argument in arguments) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (argument.accroche.isBlank()) Text("–", style = MaterialTheme.typography.bodyLarge)
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Intertitre(titre, teinte, MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+        arguments.forEachIndexed { rang, argument ->
+            if (rang > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Column {
-                if (argument.accroche.isNotBlank()) {
-                    Text(argument.accroche, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                }
-                Text(texteMarque(argument.texte), style = MaterialTheme.typography.bodyLarge)
-                if (avecGroupes && argument.groupes.isNotEmpty()) {
-                    Text(
-                        "Porté par : ${argument.groupes.joinToString()}",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                if (argument.accroche.isNotBlank()) Text(
+                    argument.accroche, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                    fontWeight = FontWeight.Bold, color = Color.White,
+                )
+                TexteFiche(argument.texte)
+                if (avecGroupes && argument.groupes.isNotEmpty()) Text(
+                    "Porté par : ${argument.groupes.joinToString()}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

@@ -13,7 +13,7 @@ class TexteMarqueTest {
     @Test
     fun `gras et chiffres, meme l'un dans l'autre`() {
         assertEquals(
-            "Un délai de 10\u00A0ans." to listOf("délai" to FontWeight.Bold, "10\u00A0ans" to FontWeight.Black),
+            "Un délai de \u202F10\u00A0ans\u202F." to listOf("délai" to FontWeight.Bold, "\u202F10\u00A0ans\u202F" to FontWeight.Black),
             styles("Un **délai** de **==10 ans==**.").let { (t, s) -> t to s.filter { it.first.isNotEmpty() } },
         )
     }
