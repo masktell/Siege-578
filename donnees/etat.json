@@ -99,6 +99,7 @@
   },
   "publies": {
     "VTANR5L17V10145": {
+      "categorie": "sante",
       "date": "2026-11-26",
       "debat": [
         105,
@@ -111,6 +112,7 @@
       "votes": "2026-11-26_votes-VTANR5L17V10145-12fcffddce58.json"
     },
     "VTANR5L17V10331": {
+      "categorie": "environnement",
       "date": "2026-12-03",
       "debat": [
         262,
@@ -123,6 +125,7 @@
       "votes": "2026-12-03_votes-VTANR5L17V10331-b14aee896f39.json"
     },
     "VTANR5L17V10408": {
+      "categorie": "economie",
       "date": "2026-12-10",
       "debat": [
         194,
@@ -135,6 +138,7 @@
       "votes": "2026-12-10_votes-VTANR5L17V10408-39c08206f0ab.json"
     },
     "VTANR5L17V10446": {
+      "categorie": "logement",
       "date": "2026-12-15",
       "debat": [
         274,
