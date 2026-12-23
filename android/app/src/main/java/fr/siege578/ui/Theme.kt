@@ -37,6 +37,8 @@ val ROUGE = Color(0xFFFF8A94)
 val AMBRE = Color(0xFFFFC46B)
 val GRIS = Color(0xFFB4BFCE)
 val ETEINT = Color(0xFF2B3C5A)
+/** Fond des passages importants d'une fiche, sous un texte blanc. */
+val SURLIGNEUR = Color(0xFF34508A)
 
 /** Partout le même code : vert pour, rouge contre, gris abstention. Nul : pas de vote. */
 fun couleurChoix(choix: Choix?): Color = when (choix) {

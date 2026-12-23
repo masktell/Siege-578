@@ -221,7 +221,12 @@ def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, moi
                 abandons[uid] = f"{etape} : {e}"
                 continue
         else:
-            suite, nouvelle_fiche = _apres_reponse(entree, reponse, controler), etape in ("a_rediger", "a_corriger")
+            nouvelle_fiche = etape in ("a_rediger", "a_corriger")
+            if nouvelle_fiche and not reponse.pop("explique"):
+                abandons[uid] = f"{etape} : le débat n'explique pas ce que ce vote changerait"
+                journal.info("%s écarté, %s.", uid, abandons[uid])
+                continue
+            suite = _apres_reponse(entree, reponse, controler)
         # Seul passage vers « prete » : aucune fiche qui nomme un parti ou un élu ne peut être publiée.
         if suite["etape"] == "prete" and (noms := noms_cites(suite["fiche"])):
             abandons[uid] = f"{etape} : la fiche nomme encore un parti, un groupe ou une personne ({' ; '.join(noms)})"

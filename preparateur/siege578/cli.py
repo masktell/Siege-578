@@ -253,13 +253,15 @@ def _trier(
         sauver()
 
     for cle, scrutins in periodes.items():
-        raisons = tri.d_office(scrutins)
         try:
-            dossiers = {}
-            for s in _a_noter(scrutins):
-                if s.uid not in connus:
-                    dossiers[s.uid] = preparer_dossier(s)
-            a_noter = [d.scrutin for d in dossiers.values()]
+            prepares = {s.uid: preparer_dossier(s) for s in scrutins if s.uid not in connus}
+            muets = {uid for uid, d in prepares.items() if not tri.explique(d.passage.texte)}
+            if muets:
+                journal.info("%s : %d vote(s) sans débat qui les explique, écarté(s) : %s.", cle, len(muets), ", ".join(sorted(muets)))
+            expliques = [s for s in scrutins if s.uid not in muets]
+            raisons = tri.d_office(expliques)
+            a_noter = [s for s in _a_noter(expliques) if s.uid in prepares]
+            dossiers = {s.uid: prepares[s.uid] for s in a_noter}
             if a_noter:
                 lois = {uid: d.loi[1] for uid, d in dossiers.items()}
                 debats = {uid: d.passage.texte for uid, d in dossiers.items()}

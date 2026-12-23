@@ -1,6 +1,6 @@
 """Choix des votes d'une journée, sans nombre fixe.
 
-Les votes sur un texte entier et les motions sont pris d'office. Une IA note les autres sans connaître
+Un vote que le débat n'explique pas est écarté. Les votes sur un texte entier et les motions sont pris d'office. Une IA note les autres sans connaître
 leur résultat, ni qui les défend : seuls ceux qui touchent concrètement la vie des gens sont gardés.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ from .modeles import Scrutin
 
 MODELE_TRI = "claude-haiku-5-5"
 MAX_TOKENS_TRI = 20_000
+DEBAT_MIN = 1_500  # caractères ; au-dessous, le débat n'est qu'une mise aux voix et n'explique rien
 PAR_JOUR = 5  # votes gardés au plus, ceux pris d'office compris
 VIE_MIN, CONCRET_MIN = 3, 3  # notes exigées, sur 4 ; au-dessous, le vote est trop abstrait
 EXTRAIT = 1_800  # caractères du débat montrés pour un vote
@@ -123,6 +124,11 @@ def d_office(scrutins: list[Scrutin]) -> dict[str, str]:
             cle = ("texte", s.uid)
         gardes.setdefault(cle, s)
     return {s.uid: raison_d_office(s) for s in gardes.values()}
+
+
+def explique(debat: str) -> bool:
+    """Assez de débat pour dire ce que le vote change, quel que soit le vote."""
+    return len(debat) >= DEBAT_MIN
 
 
 def limiter(raisons: dict[str, str]) -> dict[str, str]:

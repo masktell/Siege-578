@@ -1,5 +1,15 @@
 {
-  "abandons": {},
+  "abandons": {
+    "VTANR5L17V10227": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10258": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10285": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10385": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10437": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10459": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10498": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10502": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10504": "le débat n'explique pas ce que ce vote changerait"
+  },
   "date_activation": "2026-12-01",
   "depenses": {
     "2026-12": 6.1042459000000004
@@ -222,19 +232,6 @@
       "seance": "2026-12-01_seance-RUANR5L17S2027IDS31104-86fe978a68d6.json",
       "votes": "2026-12-01_essais-nucleaires-indemniser-des-anciens-militaires-restes_VTANR5L17V10221-6a9e92cbd63b.json"
     },
-    "VTANR5L17V10227": {
-      "categorie": "justice",
-      "date": "2026-12-01",
-      "debat": [
-        454,
-        459
-      ],
-      "fichier": "2026-12-01_mieux-reconnaitre-et-indemniser-les-victimes-des-essais_VTANR5L17V10227-9c2cc58d92ce.json",
-      "loi_id": "DLR5L17N53276",
-      "loi_titre": "Reconnaître les victimes de l'exposition aux essais nucléaires français et améliorer leur indemnisation",
-      "seance": "2026-12-01_seance-RUANR5L17S2027IDS31104-86fe978a68d6.json",
-      "votes": "2026-12-01_mieux-reconnaitre-et-indemniser-les-victimes-des-essais_VTANR5L17V10227-9c2cc58d92ce.json"
-    },
     "VTANR5L17V10233": {
       "categorie": "environnement",
       "date": "2026-12-01",
@@ -325,19 +322,6 @@
       "loi_titre": "Interdire la vente de chiens et de chats dans les foires et salons",
       "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
       "votes": "2026-12-01_interdire-dans-un-an-la-vente-d-animaux-de-compagnie-en_VTANR5L17V10254-5d2f9a0b1639.json"
-    },
-    "VTANR5L17V10258": {
-      "categorie": "environnement",
-      "date": "2026-12-01",
-      "debat": [
-        449,
-        454
-      ],
-      "fichier": "2026-12-01_interdire-de-vendre-ou-donner-des-animaux-dans-les-salons_VTANR5L17V10258-df82c0938cc2.json",
-      "loi_id": "DLR5L17N50645",
-      "loi_titre": "Interdire la vente de chiens et de chats dans les foires et salons",
-      "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
-      "votes": "2026-12-01_interdire-de-vendre-ou-donner-des-animaux-dans-les-salons_VTANR5L17V10258-df82c0938cc2.json"
     },
     "VTANR5L17V10263": {
       "categorie": "sante",
@@ -507,19 +491,6 @@
       "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
       "seance": "2026-12-02_seance-RUANR5L17S2027IDS31107-40104f4fd1e0.json",
       "votes": "2026-12-02_permettre-de-tester-les-chromosomes-des-embryons-avant-leur_VTANR5L17V10283-e54dc87d0f41.json"
-    },
-    "VTANR5L17V10285": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        436,
-        441
-      ],
-      "fichier": "2026-12-02_autoriser-a-verifier-les-chromosomes-des-embryons-avant-une_VTANR5L17V10285-b2b8431f7825.json",
-      "loi_id": "DLR5L17N55079",
-      "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31107-40104f4fd1e0.json",
-      "votes": "2026-12-02_autoriser-a-verifier-les-chromosomes-des-embryons-avant-une_VTANR5L17V10285-b2b8431f7825.json"
     },
     "VTANR5L17V10287": {
       "categorie": "justice",
@@ -755,19 +726,6 @@
       "seance": "2026-12-09_seance-RUANR5L17S2027IDS31115-ae758cb8c917.json",
       "votes": "2026-12-09_ecrire-dans-la-loi-que-le-mariage-n-oblige-a-aucun-rapport_VTANR5L17V10383-ee6463dcbbd4.json"
     },
-    "VTANR5L17V10385": {
-      "categorie": "environnement",
-      "date": "2026-12-10",
-      "debat": [
-        39,
-        44
-      ],
-      "fichier": "2026-12-10_paiements-des-proprietaires-publics-de-forets-et-direction_VTANR5L17V10385-3d9120a977e3.json",
-      "loi_id": "DLR5L17N54778",
-      "loi_titre": "Proposition de loi relative aux modalités de recouvrement de la contribution aux frais de garderie et de la contribution additionnelle versées à l’Office national des forêts (ONF) par les collectivités territoriales et personnes morales propriétaires de bois et forêts relevant du régime forestier et à la composition du conseil d’administration de l’ONF",
-      "seance": "2026-12-10_seance-RUANR5L17S2027IDS31117-5d0c865cbceb.json",
-      "votes": "2026-12-10_paiements-des-proprietaires-publics-de-forets-et-direction_VTANR5L17V10385-3d9120a977e3.json"
-    },
     "VTANR5L17V10387": {
       "categorie": "ecole",
       "date": "2026-12-10",
@@ -989,19 +947,6 @@
       "seance": "2026-12-15_seance-RUANR5L17S2027IDS31127-16d4e8b8305a.json",
       "votes": "2026-12-15_retirer-plus-tot-l-argent-d-epargne-recu-grace-a-son_VTANR5L17V10429-e8599bd2712a.json"
     },
-    "VTANR5L17V10437": {
-      "categorie": "logement",
-      "date": "2026-12-15",
-      "debat": [
-        75,
-        131
-      ],
-      "fichier": "2026-12-15_une-proposition-sur-les-logements-accessibles-aux-personnes_VTANR5L17V10437-6d5094716c02.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-15_seance-RUANR5L17S2027IDS31128-bfc11b69e501.json",
-      "votes": "2026-12-15_une-proposition-sur-les-logements-accessibles-aux-personnes_VTANR5L17V10437-6d5094716c02.json"
-    },
     "VTANR5L17V10452": {
       "categorie": "logement",
       "date": "2026-12-15",
@@ -1027,19 +972,6 @@
       "loi_titre": "La relance et la décentralisation du logement",
       "seance": "2026-12-15_seance-RUANR5L17S2027IDS31128-bfc11b69e501.json",
       "votes": "2026-12-15_exiger-un-minimum-de-travaux-pour-obtenir-un-avantage-fiscal_VTANR5L17V10457-4a7a4551331a.json"
-    },
-    "VTANR5L17V10459": {
-      "categorie": "logement",
-      "date": "2026-12-15",
-      "debat": [
-        525,
-        544
-      ],
-      "fichier": "2026-12-15_aide-aux-proprietaires-bailleurs-quels-travaux-d-economie-d_VTANR5L17V10459-ee96ea7e5ff5.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-15_seance-RUANR5L17S2027IDS31128-bfc11b69e501.json",
-      "votes": "2026-12-15_aide-aux-proprietaires-bailleurs-quels-travaux-d-economie-d_VTANR5L17V10459-ee96ea7e5ff5.json"
     },
     "VTANR5L17V10461": {
       "categorie": "sante",
@@ -1274,45 +1206,6 @@
       "loi_titre": "La relance et la décentralisation du logement",
       "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
       "votes": "2026-12-16_tester-le-transfert-du-droit-au-logement-aux-groupements-de_VTANR5L17V10496-4078f9ab2411.json"
-    },
-    "VTANR5L17V10498": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        733,
-        761
-      ],
-      "fichier": "2026-12-16_modifier-le-retour-du-veto-des-maires-sur-les-logements_VTANR5L17V10498-4fc7ccb7e9d5.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_modifier-le-retour-du-veto-des-maires-sur-les-logements_VTANR5L17V10498-4fc7ccb7e9d5.json"
-    },
-    "VTANR5L17V10502": {
-      "categorie": "logement",
-      "date": "2026-12-16",
-      "debat": [
-        835,
-        840
-      ],
-      "fichier": "2026-12-16_toute-la-loi-pour-relancer-le-logement-et-le-decentraliser_VTANR5L17V10502-5647156acb31.json",
-      "loi_id": "DLR5L17N54608",
-      "loi_titre": "La relance et la décentralisation du logement",
-      "seance": "2026-12-16_seance-RUANR5L17S2027IDS31129-1e02f94d3f25.json",
-      "votes": "2026-12-16_toute-la-loi-pour-relancer-le-logement-et-le-decentraliser_VTANR5L17V10502-5647156acb31.json"
-    },
-    "VTANR5L17V10504": {
-      "categorie": "sante",
-      "date": "2026-12-18",
-      "debat": [
-        476,
-        486
-      ],
-      "fichier": "2026-12-18_renverser-le-gouvernement-a-propos-du-budget-2027-de-la-secu_VTANR5L17V10504-caf7119cc932.json",
-      "loi_id": "DLR5L17N55446",
-      "loi_titre": "Engagement de la responsabilité du Gouvernement sur le vote en lecture définitive du projet de loi de financement de la sécurité sociale pour 2027",
-      "seance": "2026-12-18_seance-RUANR5L17S2027IDS31135-bbf5cb17a229.json",
-      "votes": "2026-12-18_renverser-le-gouvernement-a-propos-du-budget-2027-de-la-secu_VTANR5L17V10504-caf7119cc932.json"
     }
   },
   "raisons": {},
@@ -1336,12 +1229,8 @@
     "VTANR5L17V10491",
     "VTANR5L17V10495",
     "VTANR5L17V10496",
-    "VTANR5L17V10498",
-    "VTANR5L17V10502",
-    "VTANR5L17V10504",
     "VTANR5L17V10217",
     "VTANR5L17V10221",
-    "VTANR5L17V10227",
     "VTANR5L17V10233",
     "VTANR5L17V10237",
     "VTANR5L17V10244",
@@ -1349,7 +1238,6 @@
     "VTANR5L17V10248",
     "VTANR5L17V10249",
     "VTANR5L17V10254",
-    "VTANR5L17V10258",
     "VTANR5L17V10263",
     "VTANR5L17V10264",
     "VTANR5L17V10266",
@@ -1363,7 +1251,6 @@
     "VTANR5L17V10279",
     "VTANR5L17V10281",
     "VTANR5L17V10283",
-    "VTANR5L17V10285",
     "VTANR5L17V10287",
     "VTANR5L17V10288",
     "VTANR5L17V10296",
@@ -1382,7 +1269,6 @@
     "VTANR5L17V10381",
     "VTANR5L17V10382",
     "VTANR5L17V10383",
-    "VTANR5L17V10385",
     "VTANR5L17V10387",
     "VTANR5L17V10395",
     "VTANR5L17V10396",
@@ -1400,9 +1286,7 @@
     "VTANR5L17V10427",
     "VTANR5L17V10428",
     "VTANR5L17V10429",
-    "VTANR5L17V10437",
     "VTANR5L17V10452",
-    "VTANR5L17V10457",
-    "VTANR5L17V10459"
+    "VTANR5L17V10457"
   ]
 }

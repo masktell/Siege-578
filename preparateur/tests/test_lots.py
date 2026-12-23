@@ -42,6 +42,8 @@ class Coupure(BaseException):
 
 
 def reussi(contenu, stop="end_turn", entree=1000, sortie=500, **usage):
+    if isinstance(contenu, dict) and "titre_simple" in contenu:
+        contenu = {"explique": True, **contenu}
     texte = contenu if isinstance(contenu, str) else json.dumps(contenu, ensure_ascii=False)
     return {
         "type": "succeeded",

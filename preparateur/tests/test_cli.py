@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from siege578 import cli, sources
+from siege578 import tri
 from siege578.budget import cout, cout_tri
 from siege578.cli import ErreurConfiguration, ErreurPreparation, executer, lire_options, main
 from siege578.etat import Etat, charger, enregistrer
@@ -126,7 +127,8 @@ class Monde:
 
 
 @pytest.fixture
-def monde(tmp_path, caplog):
+def monde(tmp_path, caplog, monkeypatch):
+    monkeypatch.setattr(tri, "DEBAT_MIN", 0)  # les débats d'essai sont courts
     caplog.set_level(logging.INFO)
     return Monde(tmp_path)
 
@@ -616,6 +618,27 @@ def test_une_journee_garde_cinq_votes_au_plus_les_mieux_notes(monde):
     monde.lancer("--depuis", "2026-12-08", mode="normal")
     gardes = monde.etat.periodes["2026-12-08"]
     assert set(gardes) == {"V13", "V1", "V10", "V2", "V4"}
+
+
+def test_un_vote_que_le_debat_n_explique_pas_est_ecarte_meme_d_office(monde, monkeypatch, caplog):
+    monde.scrutin(1, "2026-12-08")
+    monde.scrutin(2, "2026-12-08", SANS_DEBAT)
+    for uid in ("V1", "V2"):
+        monde.scrutins[uid]["scrutin"]["titre"] = "l'ensemble de la proposition de loi sur l'eau."
+    monkeypatch.setattr(tri, "DEBAT_MIN", 10)
+    monde.reponses("V1")
+    monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert monde.etat.periodes == {"2026-12-08": ["V1"]} and monde.etat.terminees == ["V1"]
+    assert "écarté(s) : V2" in caplog.text
+
+
+def test_une_fiche_que_l_ia_dit_inexpliquee_n_est_ni_relue_ni_deposee(monde):
+    monde.scrutin(1, "2026-12-08")
+    monde.reponses("V1", suite=[reussi({**FICHE, "explique": False})])
+    monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert "n'explique pas" in monde.etat.abandons["V1"] and not monde.etat.publies and len(monde.client.crees) == 1
+    monde.lancer(mode="normal")
+    assert len(monde.client.crees) == 1  # jamais repayée
 
 
 def test_une_journee_sans_vote_concret_ne_donne_aucune_fiche(monde):

@@ -36,6 +36,7 @@ GitHub ne garde que le code et un fichier d'état, `donnees/etat.json` : ce qui 
 
 En mode `normal` (`preparateur/siege578/tri.py`), une journée donne de 0 à 5 votes :
 
+- un vote que le débat n'explique pas est écarté, même un texte entier ou une motion : débat de moins de 1 500 caractères (une simple mise aux voix), ou jugé insuffisant par l'IA qui rédige ;
 - les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet ;
 - Claude Haiku 5.5 donne aux autres deux notes sur 4 : l'effet sur la vie de personnes (3 au moins) et la facilité à se représenter ce qui change (3 au moins). Entre deux votes sur la même question, un seul est gardé.
 - au-delà de 5, il reste les votes pris d'office, puis les mieux notés.
@@ -155,7 +156,7 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
 }
 ```
 
-Dans les textes de la fiche, `**…**` marque le gras et `==…==` un chiffre à mettre en avant. `aujourdhui` et `en_chiffres` peuvent être vides. L'index est de version 2 ; les fiches des index de version 1 ont `quoi`, `pourquoi` et `contexte_loi` à la place des six textes après le titre, et l'application les lit toujours.
+Dans les textes de la fiche, `**…**` marque un passage important, surligné, et `==…==` un chiffre à mettre en avant. `aujourdhui` et `en_chiffres` peuvent être vides. L'index est de version 2 ; les fiches des index de version 1 ont `quoi`, `pourquoi` et `contexte_loi` à la place des six textes après le titre, et l'application les lit toujours.
 
 `categorie` vaut `sante`, `economie`, `logement`, `famille`, `environnement`, `ecole`, `justice` ou `etat`. `raison` dit pourquoi le vote a été choisi ; elle peut être vide.
 

@@ -26,10 +26,11 @@ import androidx.compose.ui.unit.sp
 
 private val MARQUE = Regex("""\*\*|==""")
 private const val CHIFFRE = "chiffre"
+private const val GRAS = "gras"
 /** Espace fine insécable : l'air de chaque côté d'un chiffre, dans sa pastille. */
 private const val AIR = "\u202F"
 
-/** Texte d'une fiche : « **…** » en gras, « ==…== » en chiffre mis en avant et jamais coupé de son unité. */
+/** Texte d'une fiche : « **…** » en gras surligné, « ==…== » en chiffre mis en avant et jamais coupé de son unité. */
 fun lireMarques(texte: String, chiffre: Color): AnnotatedString = buildAnnotatedString {
     var gras = false
     var enChiffre = false
@@ -41,7 +42,9 @@ fun lireMarques(texte: String, chiffre: Color): AnnotatedString = buildAnnotated
             enChiffre -> withAnnotation(CHIFFRE, "") {
                 withStyle(SpanStyle(color = chiffre, fontWeight = FontWeight.Black)) { append("$AIR${morceau.replace(' ', '\u00A0')}$AIR") }
             }
-            gras -> withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold)) { append(morceau) }
+            gras -> withAnnotation(GRAS, "") {
+                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold)) { append(morceau) }
+            }
             else -> append(morceau)
         }
     }
@@ -53,30 +56,38 @@ fun lireMarques(texte: String, chiffre: Color): AnnotatedString = buildAnnotated
     ecrire(texte.length)
 }
 
-/** Texte d'une fiche, avec une pastille arrondie derrière chaque chiffre. */
+/** Texte d'une fiche : passages importants surlignés en bleu, chiffres en cyan. */
 @Composable
 fun TexteFiche(texte: String, modifier: Modifier = Modifier) {
     val fond = MaterialTheme.colorScheme.primaryContainer
     var rendu by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(
         lireMarques(texte, MaterialTheme.colorScheme.primary),
-        modifier.drawBehind { rendu?.let { pastilles(it) { coin, taille -> drawRoundRect(fond, coin, taille, CornerRadius(6.dp.toPx())) } } },
+        modifier.drawBehind {
+            rendu?.let {
+                surligner(it, GRAS, SURLIGNEUR)
+                surligner(it, CHIFFRE, fond)
+            }
+        },
         style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 27.sp),
         onTextLayout = { rendu = it },
     )
 }
 
-/** Place de chaque chiffre, ligne par ligne. */
-private fun DrawScope.pastilles(rendu: TextLayoutResult, dessiner: (Offset, Size) -> Unit) {
+/** Une pastille arrondie derrière chaque passage marqué, ligne par ligne. */
+private fun DrawScope.surligner(rendu: TextLayoutResult, marque: String, couleur: Color) {
     val texte = rendu.layoutInput.text
-    val air = 1.dp.toPx()
-    for (chiffre in texte.getStringAnnotations(CHIFFRE, 0, texte.length)) {
-        for (ligne in rendu.getLineForOffset(chiffre.start)..rendu.getLineForOffset(chiffre.end - 1)) {
-            val premier = rendu.getBoundingBox(maxOf(chiffre.start, rendu.getLineStart(ligne)))
-            val dernier = rendu.getBoundingBox(minOf(chiffre.end, rendu.getLineEnd(ligne)) - 1)
-            val hauteur = 23.sp.toPx()
+    val air = 2.dp.toPx()
+    val hauteur = 23.sp.toPx()
+    for (passage in texte.getStringAnnotations(marque, 0, texte.length)) {
+        for (ligne in rendu.getLineForOffset(passage.start)..rendu.getLineForOffset(passage.end - 1)) {
+            val debut = maxOf(passage.start, rendu.getLineStart(ligne))
+            val fin = minOf(passage.end, rendu.getLineEnd(ligne, visibleEnd = true))
+            if (fin <= debut) continue
+            val gauche = rendu.getBoundingBox(debut).left - air
+            val droite = rendu.getBoundingBox(fin - 1).right + air
             val milieu = (rendu.getLineTop(ligne) + rendu.getLineBottom(ligne)) / 2
-            dessiner(Offset(premier.left - air, milieu - hauteur / 2), Size(dernier.right - premier.left + 2 * air, hauteur))
+            drawRoundRect(couleur, Offset(gauche, milieu - hauteur / 2), Size(droite - gauche, hauteur), CornerRadius(6.dp.toPx()))
         }
     }
 }

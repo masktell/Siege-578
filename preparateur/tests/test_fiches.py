@@ -254,7 +254,7 @@ def test_schemas_acceptes_par_les_sorties_structurees(schema):
 
 
 def test_champs_des_schemas():
-    assert list(SCHEMA_FICHE["properties"]) == list(FICHE)
+    assert list(SCHEMA_FICHE["properties"]) == ["explique", *FICHE]
     for champ in LISTES:
         assert list(SCHEMA_FICHE["properties"][champ]["items"]["properties"]) == ["accroche", "texte", "groupes"]
     assert list(SCHEMA_RELECTURE["properties"]) == ["conforme", "motifs"]
@@ -319,3 +319,8 @@ def test_prompt_de_relecture():
     assert systeme != prompt_redaction(SCRUTIN, "Eau", PASSAGE, GROUPES)[0]
     _, message = prompt_relecture(SCRUTIN, SANS_DEBAT, FICHE)
     assert "<debat>" not in message and "Aucun débat" in message
+
+
+def test_une_fiche_ne_parle_pas_de_l_extrait():
+    motifs = controler({**FICHE, "si_pour": "L'extrait ne précise pas la suite."}, [])
+    assert "si_pour : le texte parle de l'extrait, que le lecteur ne voit pas." in motifs
