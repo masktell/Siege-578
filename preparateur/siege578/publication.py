@@ -52,7 +52,7 @@ def _position(g: PositionGroupe) -> str | None:
 
 
 def fichier_scrutin(
-    s: Scrutin, loi: tuple[str, str], fiche: dict, debat_trouve: bool, a_verifier: bool
+    s: Scrutin, loi: tuple[str, str], fiche: dict, debat_trouve: bool, a_verifier: bool, raison: str = ""
 ) -> tuple[str, bytes]:
     return _nommer(
         f"{s.date.isoformat()}_{_titre_court(fiche.get('titre_simple', ''))}_{s.uid}",
@@ -65,6 +65,7 @@ def fichier_scrutin(
             "fiche": fiche,
             "debat_trouve": debat_trouve,
             "a_verifier": a_verifier,
+            "raison": raison,
             "resultat": {
                 "sort": s.sort,
                 "votants": s.votants,
@@ -146,8 +147,8 @@ def fichier_index(publies: dict[str, dict], groupes: str, maintenant: datetime) 
             p["loi_id"],
             {"id": p["loi_id"], "titre": p["loi_titre"], "dernier_vote": p["date"], "scrutins": []},
         )
-        complements = {cle: p[cle] for cle in ("votes", "seance", "debat") if cle in p}
-        loi["scrutins"].append({"uid": uid, "fichier": p["fichier"], **complements})
+        complements = {cle: p[cle] for cle in ("categorie", "votes", "seance", "debat") if cle in p}
+        loi["scrutins"].append({"uid": uid, "date": p["date"], "fichier": p["fichier"], **complements})
     contenu = {
         "version": VERSION,
         "genere_le": f"{maintenant.astimezone(timezone.utc):%Y-%m-%dT%H:%M:%SZ}",

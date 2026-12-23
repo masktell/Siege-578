@@ -58,6 +58,7 @@ import fr.siege578.domaine.Debat
 private const val ACCUEIL = ""
 private const val PARAMETRES = "parametres"
 private const val MES_VOTES = "mes-votes"
+private const val CALENDRIER = "calendrier"
 private const val VOTE = "vote:"
 private const val GROUPE = "groupe:"
 private const val DEPUTE = "depute:"
@@ -93,6 +94,10 @@ fun Application(modele: VotesViewModel) {
             pages.SaveableStateProvider(pile) { when {
                 page == PARAMETRES -> EcranParametres(retour)
                 page == MES_VOTES -> EcranMesVotes(modele, etat.votes.size, retour)
+                page == CALENDRIER -> EcranCalendrier(etat, retour) { jours ->
+                    modele.importerJours(jours)
+                    retour()
+                }
                 page.startsWith(VOTE) -> {
                     val uid = page.removePrefix(VOTE)
                     val trouve = etat.scrutin(uid)
@@ -115,7 +120,7 @@ fun Application(modele: VotesViewModel) {
                 page.startsWith(DEPUTE) ->
                     EcranDepute(page.removePrefix(DEPUTE), etat, { ouvrir(VOTE + it) }, retour)
                 else -> {
-                    BarreAccueil(etat, { modele.actualiser() }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) })
+                    BarreAccueil(etat, { modele.chercher(); ouvrir(CALENDRIER) }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) })
                     Onglets(ONGLETS, onglet) { onglet = it }
                     when (onglet) {
                         2 -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
@@ -155,7 +160,10 @@ fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Un
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Enseigne(Modifier.weight(1f))
-    TextButton(onClick = onActualiser, enabled = !etat.enCours) { Text("Actualiser") }
+    TextButton(onClick = onActualiser, enabled = !etat.enCours) {
+        val attente = etat.attente?.values?.sum() ?: 0
+        Text(if (attente > 0) "Actualiser ($attente)" else "Actualiser")
+    }
     Box {
         var ouvert by remember { mutableStateOf(false) }
         TextButton(onClick = { ouvert = true }) { Text("Menu") }

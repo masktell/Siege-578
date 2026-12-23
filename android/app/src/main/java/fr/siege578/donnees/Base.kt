@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
-/** Un scrutin et sa fiche, gardée telle que reçue. */
+/** Un scrutin et sa fiche, gardée telle que reçue, avec sa catégorie donnée par l'index. */
 @Entity(tableName = "scrutin")
 data class ScrutinEntite(
     @PrimaryKey val uid: String,
@@ -105,6 +105,9 @@ interface VotesDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun importer(votes: List<VoteEntite>)
+
+    @Query("SELECT * FROM scrutin")
+    suspend fun lignes(): List<ScrutinEntite>
 
     @Query("SELECT fichier FROM scrutin")
     suspend fun fichiers(): List<String>

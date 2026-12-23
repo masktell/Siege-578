@@ -52,6 +52,8 @@ data class EtatApp(
     val charge: Boolean = false,
     val enCours: Boolean = false,
     val message: Message? = null,
+    /** Votes pas encore importés, par jour (AAAA-MM-JJ) ; nul tant que le dossier n'a pas été consulté. */
+    val attente: Map<String, Int>? = null,
     val lois: List<LoiVotes> = emptyList(),
     val votes: Map<String, Choix> = emptyMap(),
     val groupes: Map<String, GroupeEntite> = emptyMap(),
@@ -82,7 +84,9 @@ class VotesViewModel(
     private val actualisation: Actualisation,
     private val ouvrirDossier: (LienPcloud) -> Dossier = { ClientPcloud(it) },
 ) : ViewModel() {
-    private data class Activite(val enCours: Boolean = false, val message: Message? = null)
+    private data class Activite(
+        val enCours: Boolean = false, val message: Message? = null, val attente: Map<String, Int>? = null,
+    )
 
     private val activite = MutableStateFlow(Activite())
 
@@ -113,22 +117,26 @@ class VotesViewModel(
     }.flowOn(Dispatchers.Default)
 
     val etat: StateFlow<EtatApp> = combine(contenu, activite) { c, a ->
-        c.copy(enCours = a.enCours, message = a.message)
+        c.copy(enCours = a.enCours, message = a.message, attente = a.attente)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EtatApp())
 
     init {
-        actualiser(discret = true)
+        chercher()
     }
 
-    /** `discret` : à l'ouverture, rien n'est dit si tout va bien. */
-    fun actualiser(discret: Boolean = false) = occuper {
-        val bilan = actualisation.lancer(ouvrirDossier(lireLien(LIEN_LECTURE)))
-        when {
+    /** Compte les votes à importer et met à jour ceux qui sont déjà là. Rien d'autre n'entre dans l'application. */
+    fun chercher() = occuper { consulter(emptySet()) }
+
+    /** Importe les votes de ces jours (AAAA-MM-JJ). */
+    fun importerJours(jours: Set<String>) = occuper { consulter(jours) }
+
+    private suspend fun consulter(jours: Set<String>): Message? {
+        val bilan = actualisation.lancer(ouvrirDossier(lireLien(LIEN_LECTURE)), jours)
+        activite.update { it.copy(attente = bilan.attente) }
+        return when {
             bilan.manquants > 0 -> Message("${bilan.manquants} fiche(s) n’ont pas pu être lues. Réessayez plus tard.", true)
-            discret && bilan.nouveaux == 0 -> null
-            bilan.nouveaux == 0 && bilan.details > 0 -> Message("Votes des députés et débats mis à jour.", false)
-            bilan.nouveaux == 0 -> Message("Tout est à jour.", false)
-            else -> Message("${bilan.nouveaux} fiche(s) ajoutée(s) ou mise(s) à jour.", false)
+            jours.isEmpty() -> null
+            else -> Message("${bilan.nouveaux} vote(s) importé(s).", false)
         }
     }
 

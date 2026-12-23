@@ -39,7 +39,7 @@ def test_fichier_d_un_scrutin():
         "uid": "VTANR5L17V10191", "date": "2026-11-30", "type": "scrutin public ordinaire",
         "titre_officiel": "l'amendement n° 12 de M. X.",
         "loi": {"id": "DLR5L17N55071", "titre": "Le logement"},
-        "fiche": fiche, "debat_trouve": True, "a_verifier": False,
+        "fiche": fiche, "debat_trouve": True, "a_verifier": False, "raison": "",
         "resultat": {"sort": "rejeté", "votants": 56, "pour": 22, "contre": 30, "abstentions": 4},
         "groupes": [{"organe_ref": "PO845401", "position": "pour", "pour": 20, "contre": 0, "abstentions": 0}],
     }
@@ -118,9 +118,9 @@ def test_fichier_index():
         "version": 2, "genere_le": "2026-12-18T06:00:00Z", "groupes": "groupes-0123456789ab.json",
         "lois": [
             {"id": "D1", "titre": "Le logement", "dernier_vote": "2026-11-30",
-             "scrutins": [{"uid": "V3", "fichier": "V3-c.json"}, {"uid": "V1", "fichier": "V1-a.json"}]},
+             "scrutins": [{"uid": "V3", "date": "2026-11-30", "fichier": "V3-c.json"}, {"uid": "V1", "date": "2026-11-20", "fichier": "V1-a.json"}]},
             {"id": "D2", "titre": "L'eau", "dernier_vote": "2026-11-25",
-             "scrutins": [{"uid": "V2", "fichier": "V2-b.json"}]},
+             "scrutins": [{"uid": "V2", "date": "2026-11-25", "fichier": "V2-b.json"}]},
         ],
     }
 

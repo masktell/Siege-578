@@ -19,6 +19,19 @@ CHAMPS_CONTRE = ("arguments_contre_fond", "arguments_contre_insuffisant")
 # --- Schémas ---------------------------------------------------------------
 
 
+# Codes connus de l'application, avec ce que chaque catégorie recouvre.
+CATEGORIES = {
+    "sante": "santé : soins, médicaments, hôpital, maladie, handicap, fin de vie, prévention",
+    "economie": "économie et travail : entreprises, emploi, salaires, impôts, budget, prix, consommation, numérique",
+    "logement": "logement et transports : habitat, loyers, urbanisme, routes, trains",
+    "famille": "famille et solidarité : enfants, retraites, aides sociales, égalité, grand âge",
+    "environnement": "environnement et agriculture : climat, énergie, eau, forêts, animaux, alimentation",
+    "ecole": "école et culture : enseignement, recherche, sport, médias, associations",
+    "justice": "justice et sécurité : police, tribunaux, prisons, victimes, libertés, immigration",
+    "etat": "État et international : élections, institutions, collectivités, services publics, armée, Europe, diplomatie",
+}
+
+
 def _objet(proprietes: dict) -> dict:
     return {
         "type": "object",
@@ -60,6 +73,11 @@ SCHEMA_FICHE = _objet(
         "si_pour": _texte("Dans cet exemple, ce qui se passe si le pour gagne."),
         "si_contre": _texte("Dans cet exemple, ce qui se passe si le contre gagne."),
         "en_chiffres": _texte("Les chiffres réels du débat, 1 ou 2 phrases ; vide s'il n'y en a pas."),
+        "categorie": {
+            "type": "string",
+            "enum": list(CATEGORIES),
+            "description": "Le domaine de vie touché par ce qui est voté. " + " ; ".join(f"{c} = {d}" for c, d in CATEGORIES.items()) + ".",
+        },
         "arguments_pour": _arguments("Raisons de voter pour ce qui est mis aux voix."),
         "arguments_contre_fond": _arguments("Raisons de voter contre par désaccord sur le principe."),
         "arguments_contre_insuffisant": _arguments(
@@ -154,6 +172,8 @@ changement à cette proposition, un « sous-amendement » : passer de… à… �
 - si_contre : ce qui se passe si le contre gagne.
 - en_chiffres : pourquoi la question se pose en vrai, avec les chiffres cités dans le débat, leur période et \
 leur source si elle est dite. Laisse vide si le débat ne donne aucun chiffre utile sur ce vote.
+- categorie : le domaine que la mesure touche le plus dans la vie des gens, pas celui de la loi qui la porte. \
+Un vote sur les pharmacies d'une loi rurale va dans sante.
 - arguments_pour : les raisons de voter pour.
 - arguments_contre_fond : les raisons de voter contre par désaccord sur le principe.
 - arguments_contre_insuffisant : les raisons de voter contre de ceux qui partagent l'objectif, mais jugent \
@@ -412,6 +432,8 @@ def controler(fiche: dict, groupes: list[Groupe]) -> list[str]:
     textes = _textes(fiche)
     motifs = [f"{champ} : le texte est vide." for champ, texte in textes if not texte.strip() and champ not in FACULTATIFS]
     motifs += _marques(fiche)
+    if fiche["categorie"] not in CATEGORIES:
+        motifs.append(f"categorie : « {fiche['categorie']} » n'existe pas.")
 
     total = sum(_mots(texte) for _, texte in textes)
     if total > MOTS_MAX:
@@ -433,15 +455,14 @@ def controler(fiche: dict, groupes: list[Groupe]) -> list[str]:
 
 def noms_cites(fiche: dict, groupes: list[Groupe]) -> list[str]:
     """Partis, groupes et personnes nommés dans les textes : ces défauts-là interdisent la publication."""
-    motifs = []
-    for champ, texte in _textes(fiche):
-        cites = [g for g in groupes if _cite_le_groupe(texte, g)]
-        motifs += [
-            f"{champ} : le texte nomme le groupe {g.sigle} ({g.nom}) ; les groupes ne figurent que dans groupes."
-            for g in cites
-        ]
-        if not cites and (m := _APPELLATION.search(texte)):
-            motifs.append(f"{champ} : le texte désigne un parti ou un camp politique (« {m.group(0)} »).")
-        if m := _ELU.search(texte):
-            motifs.append(f"{champ} : le texte nomme une personne (« {m.group(0)} »).")
+    return [f"{champ} : {motif}" for champ, texte in _textes(fiche) for motif in noms_dans(texte, groupes)]
+
+
+def noms_dans(texte: str, groupes: list[Groupe]) -> list[str]:
+    cites = [g for g in groupes if _cite_le_groupe(texte, g)]
+    motifs = [f"le texte nomme le groupe {g.sigle} ({g.nom}) ; les groupes ne figurent que dans groupes." for g in cites]
+    if not cites and (m := _APPELLATION.search(texte)):
+        motifs.append(f"le texte désigne un parti ou un camp politique (« {m.group(0)} »).")
+    if m := _ELU.search(texte):
+        motifs.append(f"le texte nomme une personne (« {m.group(0)} »).")
     return motifs

@@ -18,10 +18,11 @@ class Etat:
     lot: dict | None = None  # {"id": ..., "etapes": {uid: etape}, "cout_max": dollars}
     depenses: dict[str, float] = field(default_factory=dict)  # "2026-12" -> dollars
     date_activation: str | None = None
-    publies: dict[str, dict] = field(default_factory=dict)  # uid -> {loi_id, loi_titre, date, fichier, votes, seance, debat}
+    publies: dict[str, dict] = field(default_factory=dict)  # uid -> {loi_id, loi_titre, date, fichier, categorie, votes, seance, debat}
     groupes: dict[str, dict] = field(default_factory=dict)  # ref -> {nom, sigle, couleur}, jamais effacés
     groupes_publies: list[str] = field(default_factory=list)  # refs citées par les fiches publiées
     fichier_groupes: str | None = None  # dernier fichier des groupes déposé
+    raisons: dict[str, str] = field(default_factory=dict)  # uid en cours -> pourquoi ce vote a été choisi
 
 
 def charger(chemin: Path) -> Etat:

@@ -6,26 +6,25 @@ Identité Android : `fr.siege578` ; base locale : `siege578.db` ; format d'expor
 
 L'application permet de **voter soi-même, au fil de l'année, sur les mêmes textes que les députés**, puis de découvrir dans un tableau de bord **de quel groupe politique on est le plus proche**, d'après des votes réels plutôt que des discours.
 
-Le rythme visé est de **1 à 2 votes par jour**. Chaque vote doit se comprendre en **1 à 2 minutes de lecture** : ce qu'on vote, pourquoi, les arguments pour et contre. Le tout est résumé par IA à partir des débats officiels.
+Le nombre de votes par jour **n'est pas fixé** : il dépend de ce que l'Assemblée a voté. Chaque vote doit se comprendre en **1 à 2 minutes de lecture** : ce qu'on vote, pourquoi, les arguments pour et contre. Le tout est résumé par IA à partir des débats officiels.
 
 L'application tourne sur un téléphone Android. Chacun vote pour soi, sur son propre téléphone (§7).
 
 ## 2. Objectifs, non-objectifs, anti-objectifs
 
 **Objectifs (v1)**
-- Chaque jour de séance, **sélectionner 2 votes** (scrutins publics) de l'Assemblée nationale (17e législature). En v1, la sélection est **aléatoire**, pour les tests et la mise en place.
+- Chaque jour de séance, **choisir les votes** (scrutins publics) de l'Assemblée nationale (17e législature) qui changent quelque chose de concret dans la vie des gens, sans nombre fixe.
 - Pour chaque vote sélectionné : une fiche IA lisible en 1 à 2 minutes.
-- Afficher ces votes **regroupés par loi**.
+- Afficher ces votes **par date ou par catégorie**.
 - Permettre à l'utilisateur de voter Pour, Contre ou Abstention. Le vote est stocké **uniquement sur le téléphone**.
 - Après son vote, montrer le résultat et la position de chaque groupe politique.
 - Un tableau de bord qui donne le taux d'accord avec chaque groupe.
-- Une actualisation à l'ouverture de l'application et via un bouton (pas de mise à jour en continu).
-- Pour la phase de test : **1 vote par semaine, tiré au hasard, sur le dernier mois, 5 au maximum au total**. Le rythme de 2 votes par jour de séance commence après la phase de test.
-- La phase de test se fait avec 4 fiches. Le nombre de votes par jour est facile à modifier.
+- À l'ouverture, l'application compte les nouveaux votes ; un bouton ouvre un calendrier pour choisir les jours à importer.
+- Pour la phase de test : **1 vote par semaine, tiré au hasard, sur le dernier mois, 5 au maximum au total**. Le choix des votes du jour commence après la phase de test.
+- La phase de test se fait avec 4 fiches.
 - Un coût IA visé de **1 à 2 € par mois**, avec un **plafond strict de 5 € par mois**.
 
 **Non-objectifs (v1)**
-- Pas de sélection « intelligente » des votes importants. Le code doit permettre de remplacer facilement la stratégie de sélection (voir §6.2).
 - Pas d'affichage des votes non sélectionnés.
 - Pas de compte, pas de synchronisation, pas de version web ou iOS.
 - Pas de Sénat, pas de votes en commission.
@@ -78,7 +77,7 @@ Un **préparateur** automatique tourne sur GitHub Actions et fait tout le travai
 
 ```
 data.assemblee-nationale.fr ──(1×/jour)──▶ Préparateur (GitHub Actions, Python)
-                                              │  télécharge, sélectionne 2 votes/jour,
+                                              │  télécharge, choisit les votes,     
                                               │  extrait le débat, rédige la fiche (Claude)
                                               ▼
                                    Dossier pCloud (JSON)
@@ -104,9 +103,13 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 
 ### 6.2 Sélection des votes
 - **Mode test** : pour chaque semaine (lundi à dimanche) du dernier mois, on tire **1 scrutin au hasard** parmi tous ceux de la semaine, 5 au maximum au total. Une semaine sans scrutin est ignorée.
-- **Mode normal** : pour chaque jour de séance qui a eu au moins un scrutin, on tire **2 scrutins au hasard** (ou un seul s'il n'y en a qu'un).
-- Le tirage est **reproductible** : la graine est dérivée de la date (ou de la semaine en mode test), pour qu'une nouvelle exécution ne change pas la sélection passée.
-- La sélection est isolée derrière une interface (`StrategieSelection`), pour qu'on puisse plus tard la remplacer par une version « votes importants » sans toucher au reste.
+- Ce tirage est **reproductible** : la graine est dérivée de la semaine.
+- **Mode normal** : pour chaque jour de séance, sans nombre fixe.
+  - Les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet.
+  - Claude Haiku 5.5 note les autres sur 4 : l'effet sur la vie de personnes, quel que soit leur métier ou leur situation (3 au moins), et la facilité à se représenter ce qui change (2 au moins).
+  - Il ne connaît ni le résultat, ni le nom, ni le groupe des orateurs. Deux votes sur la même question ne donnent qu'une fiche.
+  - Une phrase dit au lecteur pourquoi ce vote a été choisi.
+- Coût du tri : moins de 2 centimes par jour de séance. Le plafond mensuel s'applique aussi au tri.
 
 ### 6.3 Rattachement à la loi
 Le rattachement ne concerne que les scrutins sélectionnés.
@@ -137,6 +140,7 @@ On garde ce passage, avec un peu de contexte autour, limité à environ **15 000
 - `contexte` : ce qu'on vote exactement (loi, article, amendement, sous-amendement), dans quelle loi, et ce que prévoyait la proposition de départ ;
 - `aujourdhui`, `si_pour`, `si_contre` : la règle actuelle, puis ce qui se passe selon le résultat ;
 - `en_chiffres` : les chiffres cités dans le débat, avec leur période et leur source ;
+- `categorie` : santé, économie et travail, logement et transports, famille et solidarité, environnement et agriculture, école et culture, justice et sécurité, État et international ;
 - `arguments_pour` : chaque argument a une accroche, une explication et le ou les groupes qui le portent ;
 - `arguments_contre_fond` : opposés sur le principe ;
 - `arguments_contre_insuffisant` : favorables à l'idée mais jugeant la mesure insuffisante ou mal conçue ; cette liste peut être vide.
@@ -150,7 +154,7 @@ On garde ce passage, avec un peu de contexte autour, limité à environ **15 000
 
 **Coût :**
 - Environ 45 votes/mois × (≈ 15 000 tokens d'entrée + relecture), soit ≈ 0,8 M tokens d'entrée et ≈ 0,1 M de sortie.
-- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie), une fiche relue coûte **≈ 0,03 à 0,05 $**, soit **≈ 2 $/mois**.
+- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie), une fiche relue coûte **≈ 0,03 à 0,04 $**. La relecture se fait à effort réduit (`low`).
 - **Plafond : 5 €/mois.** Avant chaque lot, le préparateur estime le coût (comptage de tokens). Il s'arrête proprement si le cumul mensuel dépasserait le plafond. Les jours non traités sont repris le mois suivant.
 - Le coût réel de chaque appel (champ `usage`) est enregistré dans l'état.
 - **Phase de test** : 5 votes au plus, soit **≈ 0,15 à 0,25 $** au total.
@@ -182,7 +186,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 
 **Technique :** Kotlin, Jetpack Compose, Room pour le stockage local et un client HTTP simple. On vise Android 8 ou plus (API 26). L’application s’installe à partir d’un APK signé (voir « Partage de l’APK »), sans passer par le Play Store. L’APK de debug ne sert qu’au développement.
 
-**Actualisation :** à l'ouverture et via un bouton. Si elle échoue, l'application reste utilisable hors ligne avec les dernières données.
+**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux. « Actualiser » ouvre un calendrier : chaque jour porte le nombre de votes absents de l'application, on touche les jours voulus (ils passent au vert), puis « Importer ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données.
 
 **Écrans :**
 
@@ -204,12 +208,11 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 └─────────────────────────────────────┘
 ```
 
-1. **Liste** : les votes sélectionnés, regroupés par loi et triés par date, avec un filtre « À voter » ou « Tous ».
+1. **Liste** : « À voter » et « Tous », chacun rangé par date ou par catégorie, toujours du plus récent au plus ancien. Par catégorie, un camembert donne la part de chacune.
 2. **Vote** : la fiche, les trois boutons, puis, **seulement après le vote**, le résultat et la position de chaque groupe. L'utilisateur peut modifier son vote ensuite.
 3. **Tableau de bord** : le taux d'accord avec chaque groupe.
 
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
-   - Les fiches se téléchargent dès la première ouverture, sans réglage.
    - Un message clair s'affiche en cas de problème : lien supprimé ou expiré (installer la dernière version), dossier sans fiches, pas de connexion.
 5. **Mes votes** (écran séparé des Paramètres) : exporter ses votes dans un fichier JSON enregistré sur l'appareil, à l'endroit choisi, et importer un tel fichier. Rien n'est envoyé sur le réseau. Le lien pCloud n'est jamais dans ce fichier.
 6. **Définitions** (à venir) : une page qui explique simplement les principaux mots de l'Assemblée.
@@ -227,7 +230,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Le préparateur dépose ces données (fichier séparé de la fiche, une liste commune des députés avec nom, groupe et siège). Aucun appel à l'IA, donc sans coût.
    - Présences vérifiées le 2026-12-23 dans l'agenda officiel (`vp/reunions/Agenda.json.zip`) : 3 755 réunions de commission ont une liste de présents, aucune des 1 241 séances publiques. L'application affiche donc seulement « Non-votant ».
    - Position des sièges : relevée sur le plan officiel du site (`/dyn/vos-deputes/hemicycle`), dont les numéros sont ceux de `numPlace`. Les 574 députés y ont une place.
-   - Une page par député et par groupe : taux d'accord, nombre de pour, contre, abstentions et votes non exprimés, puis les listes de votes.
+   - Une page par député et par groupe : taux d'accord, votes identiques et différents par catégorie, nombre de pour, contre, abstentions et votes non exprimés, puis les listes de votes.
 9. **Charte graphique** : thème sombre « cyber supervision », sérieux mais pas neutre.
    - Code couleur à la place du texte : vert pour, rouge contre, gris abstention. Une description reste disponible pour les lecteurs d'écran. Avant le vote, les trois boutons gardent la même couleur, pour n'en favoriser aucun.
    - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).

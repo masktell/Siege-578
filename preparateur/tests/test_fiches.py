@@ -45,6 +45,7 @@ FICHE = {
     "si_pour": "Elle continue de fixer seule son prix.",
     "si_contre": "La proposition de prix unique reste à voter.",
     "en_chiffres": "Le prix a augmenté de ==10 %== en ==5 ans==.",
+    "categorie": "environnement",
     "arguments_pour": [{"accroche": "Une raison", "texte": "L'article coûterait trop cher.", "groupes": ["RN"]}],
     "arguments_contre_fond": [{"accroche": "Une raison", "texte": "Ses opposants jugent l'article utile.", "groupes": []}],
     "arguments_contre_insuffisant": [
@@ -117,6 +118,11 @@ def test_champ_que_le_debat_peut_laisser_vide(champ):
 def test_marque_mal_placee(champs):
     [motif] = controler(fiche(**champs), GROUPES)
     assert next(iter(champs)) in motif
+
+
+def test_categorie_inconnue():
+    [motif] = controler(fiche(categorie="sport"), GROUPES)
+    assert "categorie" in motif
 
 
 def test_une_marque_ne_cache_pas_un_nom():

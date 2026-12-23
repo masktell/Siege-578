@@ -23,6 +23,7 @@ from .fiches import SCHEMA_FICHE, SCHEMA_RELECTURE
 MODELE = "claude-sonnet-5-6"
 MAX_TOKENS = 8000
 EFFORT = "medium"
+EFFORT_RELECTURE = "low"  # suffit pour repérer les erreurs, pour un coût moindre
 PAUSE = 60  # secondes entre deux consultations d'un lot
 ESSAIS = 2  # par étape
 ABSENCES = 5  # consultations de suite en 404 avant de déclarer un lot perdu
@@ -35,7 +36,7 @@ _SCHEMAS = {
     "a_corriger": SCHEMA_FICHE,
     "a_relire_2": SCHEMA_RELECTURE,
 }
-_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}
+_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int}
 
 journal = logging.getLogger(__name__)
 
@@ -145,7 +146,7 @@ def _params(systeme: str, message: str, schema: dict) -> dict:
         "max_tokens": MAX_TOKENS,
         "system": systeme,
         "messages": [{"role": "user", "content": message}],
-        "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": schema}},
+        "output_config": {"effort": EFFORT_RELECTURE if schema is SCHEMA_RELECTURE else EFFORT, "format": {"type": "json_schema", "schema": schema}},
     }
 
 

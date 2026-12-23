@@ -15,6 +15,7 @@ from pathlib import Path
 
 import anthropic
 
+from . import tri
 from .budget import PLAFOND, mois
 from .debats import Passage, bornes, extraire_passage
 from .etat import Etat, charger, enregistrer
@@ -23,6 +24,7 @@ from .fiches import (
     SCHEMA_RELECTURE,
     controler,
     noms_cites,
+    noms_dans,
     prompt_correction,
     prompt_redaction,
     prompt_relecture,
@@ -43,11 +45,18 @@ from .publication import (
 from .selection import SelectionAleatoire, periodes_normales, periodes_test
 from .sources import ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
 
-PAR_PERIODE = {"test": 1, "normal": 2}
+PAR_SEMAINE_TEST = 1
 MAXIMUM_TEST = 5  # scrutins tirés en mode test, toutes exécutions confondues
 ATTENTE_COMPTE_RENDU = timedelta(days=7)
 # En mode normal, un lot trop long est repris le lendemain : les minutes d'un dépôt privé sont comptées.
 DELAIS = {"test": timedelta(hours=5), "normal": timedelta(minutes=25)}
+# Fiches publiées avant l'existence des catégories.
+PREMIERES_CATEGORIES = {
+    "VTANR5L17V10145": "sante",
+    "VTANR5L17V10331": "environnement",
+    "VTANR5L17V10408": "economie",
+    "VTANR5L17V10446": "logement",
+}
 DEBUT_PASSAGE = 300  # caractères montrés par l'essai à blanc
 RACINE = Path(__file__).resolve().parents[2]
 
@@ -126,11 +135,17 @@ def executer(
     preparer_dossier = partial(_dossier, tous=tous, comptes_rendus=comptes_rendus, acteurs=acteurs)
 
     if options.a_blanc:
+        if options.mode == "normal":
+            periodes = _montrer_tri(periodes)
         _montrer(periodes, preparer_dossier)
         return
 
     sauver = partial(enregistrer, etat, chemin)
     abandons, depense = len(etat.abandons), sum(etat.depenses.values())
+    erreur_tri = None
+    if options.mode == "normal":
+        connus = {*etat.en_cours, *etat.terminees, *etat.abandons}
+        periodes, erreur_tri = _trier(periodes, connus, etat, preparer_dossier, acteurs, creer_client, sauver, maintenant)
     nouveaux = _inscrire(periodes, etat)
     etat.groupes |= {
         g.organe_ref: {"nom": g.nom, "sigle": g.sigle, "couleur": g.couleur} for g in acteurs.groupes.values()
@@ -144,6 +159,8 @@ def executer(
         publiees = _publier(etat, preparation, depot, maintenant, sauver, complements)
         if erreur is not None:
             raise erreur
+        if erreur_tri is not None:
+            raise erreur_tri
         if preparation.erreurs:
             raise ErreurPreparation(f"Scrutin(s) à examiner : {', '.join(preparation.erreurs)}.")
     finally:
@@ -176,7 +193,7 @@ def _essayer_pcloud(depot: Depot, instant: datetime) -> None:
 def _tirer(
     options: argparse.Namespace, etat: Etat, tous: list[Scrutin], aujourdhui: date
 ) -> dict[str, list[Scrutin]]:
-    """Scrutins choisis pour chaque période encore jamais traitée."""
+    """Scrutins de chaque période jamais traitée : tirés au hasard en mode test, tous ceux du jour sinon."""
     deja = set(etat.periodes)
     if options.mode == "test":
         periodes = periodes_test(tous, aujourdhui, deja)
@@ -188,8 +205,9 @@ def _tirer(
             etat.date_activation = (options.depuis or aujourdhui).isoformat()
         debut = options.depuis or date.fromisoformat(etat.date_activation)
         periodes = periodes_normales(tous, debut, aujourdhui, deja)
+        return {cle: sorted(periodes[cle], key=lambda s: s.uid) for cle in sorted(periodes)}  # le tri vient ensuite
     strategie = SelectionAleatoire()
-    return {cle: strategie.choisir(cle, periodes[cle], PAR_PERIODE[options.mode]) for cle in sorted(periodes)}
+    return {cle: strategie.choisir(cle, periodes[cle], PAR_SEMAINE_TEST) for cle in sorted(periodes)}
 
 
 def _reporter(
@@ -208,6 +226,62 @@ def _reporter(
         else:
             gardees[cle] = choisis
     return gardees
+
+
+def _montrer_tri(periodes: dict[str, list[Scrutin]]) -> dict[str, list[Scrutin]]:
+    """Essai à blanc : seuls les votes pris d'office sont connus sans interroger l'IA."""
+    gardees = {}
+    for cle, scrutins in periodes.items():
+        office = tri.d_office(scrutins)
+        gardees[cle] = [s for s in scrutins if s.uid in office]
+        journal.info("%s : %d vote(s) pris d'office, %d à noter.", cle, len(office), len(_a_noter(scrutins)))
+    return gardees
+
+
+def _a_noter(scrutins: list[Scrutin]) -> list[Scrutin]:
+    return [s for s in scrutins if tri.raison_d_office(s) is None]
+
+
+def _trier(
+    periodes: dict[str, list[Scrutin]], connus: set[str], etat: Etat, preparer_dossier: Callable[[Scrutin], Dossier],
+    acteurs: Acteurs, creer_client, sauver, maintenant,
+) -> tuple[dict[str, list[Scrutin]], Exception | None]:
+    """Votes gardés de chaque journée. Une journée impossible à trier reste à faire, et l'erreur est renvoyée."""
+    groupes = list(acteurs.groupes.values())
+    gardees, erreur, client = {}, None, None
+
+    def payer(montant: float) -> None:
+        cle = mois(maintenant())
+        etat.depenses[cle] = etat.depenses.get(cle, 0.0) + montant
+        sauver()
+
+    for cle, scrutins in periodes.items():
+        raisons = tri.d_office(scrutins)
+        try:
+            dossiers = {}
+            for s in _a_noter(scrutins):
+                if s.uid not in connus:
+                    dossiers[s.uid] = preparer_dossier(s)
+            a_noter = [d.scrutin for d in dossiers.values()]
+            if a_noter:
+                lois = {uid: d.loi[1] for uid, d in dossiers.items()}
+                debats = {uid: d.passage.texte for uid, d in dossiers.items()}
+                prevu = tri.cout_maximal(tri.message_tri(a_noter, lois, debats))
+                if etat.depenses.get(mois(maintenant()), 0.0) + prevu > PLAFOND:
+                    journal.warning("Plafond de %.2f $ par mois : le tri du %s attendra.", PLAFOND, cle)
+                    continue
+                client = client or creer_client()
+                raisons |= tri.trier(
+                    client, a_noter, lois, debats, lambda texte: bool(noms_dans(texte, groupes)), payer,
+                )
+        except Exception as e:
+            journal.error("Tri du %s impossible, à reprendre plus tard (%s : %s).", cle, type(e).__name__, e)
+            erreur = erreur or e
+            continue
+        gardees[cle] = [s for s in scrutins if s.uid in raisons]
+        etat.raisons |= {uid: r for uid, r in raisons.items() if uid not in connus and r}
+        journal.info("%s : %d vote(s) gardé(s) sur %d.", cle, len(gardees[cle]), len(scrutins))
+    return gardees, erreur
 
 
 def _inscrire(periodes: dict[str, list[Scrutin]], etat: Etat) -> list[str]:
@@ -326,7 +400,7 @@ def _complements(dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -
     En cas d'échec, les fiches partent sans eux et l'exécution suivante réessaie.
     """
     resultat = Complements()
-    for nom, preparer in (("votes des députés", _ajouter_votes), ("comptes rendus des séances", _ajouter_seances)):
+    for nom, preparer in (("catégories", _ajouter_categories), ("votes des députés", _ajouter_votes), ("comptes rendus des séances", _ajouter_seances)):
         partiel = Complements()
         try:
             preparer(partiel, dossier, tous, publies)
@@ -337,6 +411,12 @@ def _complements(dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -
         for uid, ajout in partiel.ajouts.items():
             resultat.ajouts.setdefault(uid, {}).update(ajout)
     return resultat
+
+
+def _ajouter_categories(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:
+    for uid, categorie in PREMIERES_CATEGORIES.items():
+        if "categorie" not in publies.get(uid, {"categorie": None}):
+            sortie.ajouts[uid] = {"categorie": categorie}
 
 
 def _ajouter_votes(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:
@@ -384,7 +464,7 @@ def _publier(
             continue
         debat_trouve = etat.en_cours[uid].get("debat_trouve", d.passage.trouve)
         try:
-            nom, contenu = fichier_scrutin(d.scrutin, d.loi, f["fiche"], debat_trouve, f["a_verifier"])
+            nom, contenu = fichier_scrutin(d.scrutin, d.loi, f["fiche"], debat_trouve, f["a_verifier"], etat.raisons.get(uid, ""))
         except Exception as e:
             preparation.ecarter(uid, e)
             continue
@@ -393,6 +473,7 @@ def _publier(
         refs |= {g.organe_ref for g in d.scrutin.groupes}
         publies[uid] = {
             "loi_id": d.loi[0], "loi_titre": d.loi[1], "date": d.scrutin.date.isoformat(), "fichier": nom,
+            "categorie": f["fiche"]["categorie"],
         }
     ajoutes = complements(publies)
     if not finies and not ajoutes.ajouts:
@@ -412,6 +493,7 @@ def _publier(
     for uid in finies:
         del etat.en_cours[uid]
         etat.terminees.append(uid)
+        etat.raisons.pop(uid, None)
     sauver()
     return finies
 

@@ -8,6 +8,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -116,6 +119,31 @@ class EcransTest {
     }
 
     @Test
+    fun `le calendrier n'importe que les jours coches`() {
+        var importes: Set<String>? = null
+        val attente = mapOf("2026-12-15" to 3, "2026-12-03" to 1, "2026-11-26" to 2)
+        page.setContent { EcranCalendrier(EtatApp(charge = true, attente = attente), {}) { importes = it } }
+        page.onNodeWithText("Importer").assertIsNotEnabled()
+        page.onNodeWithText("Décembre 2026").assertExists()
+        page.onNodeWithContentDescription("15/12/26 : 3 votes").performClick()
+        page.onNodeWithContentDescription("03/12/26 : 1 vote").performClick()
+        page.onNodeWithText("Importer 4 votes").assertExists()
+        page.onNodeWithContentDescription("15/12/26 : 3 votes").performClick()
+        page.onNodeWithText("Importer 1 vote").performClick()
+        assertEquals(setOf("2026-12-03"), importes)
+        page.onNodeWithText("Tout choisir").performClick()
+        page.onNodeWithText("Importer 6 votes").performClick()
+        assertEquals(attente.keys, importes)
+    }
+
+    @Test
+    fun `les semaines vont du lundi au dimanche`() {
+        val decembre = semaines(java.time.YearMonth.of(2026, 12))
+        assertEquals(listOf(null, 1, 2, 3, 4, 5, 6), decembre.first().map { it?.dayOfMonth })
+        assertEquals(listOf(28, 29, 30, 31, null, null, null), decembre.last().map { it?.dayOfMonth })
+    }
+
+    @Test
     fun `une fiche signale l'absence de debat mais jamais qu'elle est a verifier`() {
         page.setContent {
             EcranVote(scrutin.copy(debatTrouve = false, aVerifier = true), "Le logement", groupes, null, {}, {})
@@ -132,7 +160,7 @@ class EcransTest {
     }
 
     @Test
-    fun `la liste regroupe par loi et cache les votes faits dans a voter`() {
+    fun `la liste cache les votes faits dans a voter, et les range aussi par categorie`() {
         val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Déjà voté"))
         val etat = EtatApp(
             charge = true,
@@ -141,15 +169,35 @@ class EcransTest {
         )
         var aVoter by mutableStateOf(true)
         page.setContent { EcranListe(etat, aVoter, onOuvrir = {}) }
-        compte("Le logement", 1)
         compte("Titre simple VTANR5L17V10446", 1)
         compte("Déjà voté", 0)
+        page.onNodeWithText("Par catégorie").performClick()
+        page.onNode(hasText("Non classé") and hasText("1 · 100\u00A0%")).assertExists()
+        page.onNodeWithText("Par date").performClick()
         aVoter = false
         compte("Déjà voté", 1)
         compte("Votre vote", 0) // la couleur le dit, et la description pour les lecteurs d'écran
         page.onNode(hasText("Déjà voté") and hasStateDescription("Contre")).assertExists()
         compte("15/12/26", 2)
         for (secret in secrets) compte(secret, 0)
+    }
+
+    @Test
+    fun `tous les votes se rangent par date ou par categorie, avec leur part`() {
+        fun vote(uid: String, date: String, code: String?) =
+            FORMAT.decodeFromString<Scrutin>(scrutinJson(uid, date, titreSimple = "Texte $uid")).copy(categorie = code)
+        val lois = listOf(
+            LoiVotes("L1", "Loi une", listOf(vote("A", "2026-12-01", "etat"), vote("B", "2026-12-09", "sante"))),
+            LoiVotes("L2", "Loi deux", listOf(vote("C", "2026-12-05", "sante"), vote("D", "2026-12-04", null))),
+        )
+        page.setContent { EcranListe(EtatApp(charge = true, lois = lois), aVoter = false, onOuvrir = {}) }
+        fun ordre() = listOf("A", "B", "C", "D").sortedBy { page.onNodeWithText("Texte $it").fetchSemanticsNode().positionInRoot.y }
+        assertEquals(listOf("B", "C", "D", "A"), ordre())
+        compte("Santé", 0)
+        page.onNodeWithText("Par catégorie").performClick()
+        page.onNode(hasText("Santé") and hasText("2 · 50\u00A0%")).assertIsDisplayed()
+        page.onNode(hasText("Non classé") and hasText("1 · 25\u00A0%")).assertExists()
+        assertEquals(listOf("B", "C", "A", "D"), ordre())
     }
 
     @Test
@@ -219,9 +267,9 @@ class EcransTest {
 
     @Test
     fun `la page d'un groupe montre les votes communs puis les opposes`() {
-        val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Vote opposé"))
+        val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Vote opposé")).copy(categorie = "sante")
         val etat = EtatApp(
-            charge = true, groupes = groupes, lois = listOf(LoiVotes("L1", "Le logement", listOf(autre, scrutin))),
+            charge = true, groupes = groupes, lois = listOf(LoiVotes("L1", "Le logement", listOf(autre, scrutin.copy(categorie = "sante")))),
             votes = mapOf("VTANR5L17V10446" to Choix.POUR, "VTANR5L17V2" to Choix.ABSTENTION),
         )
         var ouvert: String? = null
@@ -233,6 +281,7 @@ class EcransTest {
         page.onNodeWithText("Même choix que vous").performClick()
         page.onNodeWithText("Choix différent").performClick()
         compte("Vous :", 0)
+        page.onNode(hasText("Santé") and hasText("1 identique, 1 différent")).assertExists()
         page.onNode(hasText("Vote opposé") and hasStateDescription("Pour")).assertExists()
         val communs = page.onNodeWithText("Titre simple VTANR5L17V10446").fetchSemanticsNode().positionInRoot.y
         val opposes = page.onNodeWithText("Vote opposé").fetchSemanticsNode().positionInRoot.y

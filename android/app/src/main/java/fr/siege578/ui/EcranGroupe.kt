@@ -108,6 +108,8 @@ private fun PageBilan(
                         avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
                         avec.nombre(null), libelleSans,
                     )
+                    val parCategorie = avec.parCategorie()
+                    if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
                     if (avec.aVoter.isNotEmpty()) Text(
                         "Compteurs sur " + (if (avec.positions.size > 1) "${avec.positions.size} votes" else "1 vote") +
                             " de l’application, même ceux où vous n’avez pas encore voté.",

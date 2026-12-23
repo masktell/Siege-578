@@ -20,13 +20,16 @@ Pas besoin de s'y connaître en politique : chaque texte est expliqué avec des 
 
 ## Comment on s'en sert ?
 
-<img src="docs/images/captures.png" alt="Trois écrans : la fiche d'un texte, le résultat du vote dans l'hémicycle, et les partis les plus proches de vos votes" width="100%">
+<img src="docs/images/captures.png" alt="Six écrans : le calendrier des nouveaux votes, la fiche d'un texte, le résultat dans l'hémicycle, les partis les plus proches de vos votes, vos accords avec un parti par domaine, et la part de chaque domaine" width="100%">
 
-1. **Vous lisez** un exemple concret, ce qu'on vote exactement, ce qui changerait, et les arguments pour et contre.
-2. **Vous votez** pour, contre ou abstention. Ensuite seulement, l'application montre ce qu'ont fait les députés.
-3. **Vous vous situez** : le tableau de bord dit avec quels partis vous êtes le plus souvent d'accord.
+1. **Vous choisissez les jours** dont vous voulez les votes, sur un calendrier.
+2. **Vous lisez** un exemple concret, ce qu'on vote exactement, ce qui changerait, et les arguments pour et contre.
+3. **Vous votez** pour, contre ou abstention. Ensuite seulement, l'application montre ce qu'ont fait les députés.
+4. **Vous vous situez** : le tableau de bord dit avec quels partis vous êtes le plus souvent d'accord.
+5. **Parti par parti**, ou député par député, vous voyez vos accords dans chaque domaine : santé, logement, école…
+6. **Par grand domaine**, vous retrouvez vos votes et la part de chacun.
 
-*Les votes montrés sur cette image sont inventés, pour l'exemple.*
+*Les votes personnels montrés sur cette image sont inventés, pour l'exemple.*
 
 **Pourquoi le résultat est-il caché au début ?** Pour ne pas vous influencer. Tant que vous n'avez pas voté, la fiche ne dit pas quel parti défend quelle idée, ni si le texte a été adopté.
 
@@ -54,7 +57,7 @@ Personne n'écrit les fiches à la main. Voici le trajet d'un texte, depuis l'As
 | ☁️ pCloud | le kiosque, où l'on dépose le journal |
 | 📱 L'application | vous, qui allez le chercher et le lisez |
 
-Le robot ne traite pas tous les votes : il y en a des milliers par an. Il en tire quelques-uns au hasard. Pour l'instant, le projet est en phase d'essai : le robot est lancé à la main et l'application contient quatre textes.
+Le robot ne traite pas tous les votes : il y en a des milliers par an. Il garde les votes sur une loi entière, et ceux qui changent quelque chose de concret dans la vie des gens. Certains jours il n'y en a aucun, d'autres jours plusieurs. Pour l'instant, le projet est en phase d'essai : le robot est lancé à la main et l'application contient quatre textes.
 
 ## Et mes votes, qui les voit ?
 
@@ -70,7 +73,7 @@ Il faut un téléphone **Android**. L'application n'existe pas pour iPhone.
 
 1. Depuis votre téléphone, touchez **[ce lien de téléchargement](https://github.com/masktell/Siege-578/releases/latest/download/siege-578.apk)**.
 2. Ouvrez le fichier téléchargé. Le téléphone demande l'autorisation d'installer une application qui ne vient pas du Play Store : acceptez.
-3. Ouvrez **Siège 578** : les fiches arrivent toutes seules. Il n'y a rien à régler.
+3. Ouvrez **Siège 578** et touchez « Actualiser » : un calendrier montre les jours où il y a de nouveaux votes. Choisissez vos jours, puis touchez « Importer ».
 
 Pour une mise à jour, refaites les étapes 1 et 2 : vos votes sont gardés.
 

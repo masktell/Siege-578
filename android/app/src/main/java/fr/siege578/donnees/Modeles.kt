@@ -17,6 +17,23 @@ enum class Choix(val code: String, val libelle: String) {
     }
 }
 
+/** Domaine d'un vote. L'ordre est celui de l'affichage et des couleurs. */
+enum class Categorie(val code: String, val libelle: String) {
+    SANTE("sante", "Santé"),
+    ECONOMIE("economie", "Économie et travail"),
+    LOGEMENT("logement", "Logement et transports"),
+    FAMILLE("famille", "Famille et solidarité"),
+    ENVIRONNEMENT("environnement", "Environnement et agriculture"),
+    ECOLE("ecole", "École et culture"),
+    JUSTICE("justice", "Justice et sécurité"),
+    ETAT("etat", "État et international"),
+    AUTRE("", "Non classé");
+
+    companion object {
+        fun deCode(code: String?): Categorie = entries.find { it.code == code } ?: AUTRE
+    }
+}
+
 @Serializable
 data class Index(
     val version: Int,
@@ -36,11 +53,14 @@ data class LoiIndex(
 /**
  * `votes` : fichier du vote de chaque député. `seance` : fichier du compte rendu, partagé par les scrutins du même jour.
  * `debat` : place du débat de ce scrutin dans la séance, fin exclue. Chacun est absent tant qu'il n'a pas été déposé.
+ * `date` : jour du vote, absent des anciens index. `categorie` : code de [Categorie].
  */
 @Serializable
 data class ScrutinIndex(
     val uid: String,
     val fichier: String,
+    val date: String? = null,
+    val categorie: String? = null,
     val votes: String? = null,
     val seance: String? = null,
     val debat: List<Int>? = null,
@@ -59,6 +79,10 @@ data class Scrutin(
     val fiche: Fiche,
     @SerialName("debat_trouve") val debatTrouve: Boolean,
     @SerialName("a_verifier") val aVerifier: Boolean,
+    /** Pourquoi ce vote a été choisi ; vide si ce n'est pas dit. */
+    val raison: String = "",
+    /** Code de [Categorie], recopié de l'index à l'importation. */
+    val categorie: String? = null,
     val resultat: Resultat,
     val groupes: List<PositionGroupe>,
 )

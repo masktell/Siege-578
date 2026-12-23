@@ -1,5 +1,6 @@
 package fr.siege578.domaine
 
+import fr.siege578.donnees.Categorie
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.Scrutin
 import kotlin.math.roundToInt
@@ -8,6 +9,8 @@ import kotlin.math.roundToInt
 data class Accord(val organeRef: String, val accords: Int, val communs: Int) {
     val taux: Int get() = (100.0 * accords / communs).roundToInt()
 }
+
+data class AccordCategorie(val categorie: Categorie, val identiques: Int, val differents: Int)
 
 /** Tous les scrutins qui concernent le groupe ou le député, face aux votes de l'utilisateur. L'ordre reçu est gardé. */
 data class VotesAvec(
@@ -21,6 +24,10 @@ data class VotesAvec(
 ) {
     fun accord(id: String): Accord? =
         (communs.size + opposes.size).takeIf { it > 0 }?.let { Accord(id, communs.size, it) }
+
+    /** Votes identiques et différents dans chaque catégorie où il y en a, dans l'ordre des catégories. */
+    fun parCategorie(): List<AccordCategorie> = (communs + opposes).groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
+        .map { (categorie, votes) -> votes.count { it in communs }.let { AccordCategorie(categorie, it, votes.size - it) } }
 
     fun nombre(choix: Choix?): Int = positions.values.count { it == choix?.code }
 }

@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from siege578 import cli, sources
-from siege578.budget import cout
+from siege578.budget import cout, cout_tri
 from siege578.cli import ErreurConfiguration, ErreurPreparation, executer, lire_options, main
 from siege578.etat import Etat, charger, enregistrer
 from siege578.pcloud import ErreurDepot
@@ -143,9 +143,11 @@ def test_parcours_complet_en_mode_test(monde, caplog):
     assert [sujet(n) for n in monde.depot.noms] == ["V1", "V2", "votes", "votes", "seance", "seance", "groupes", "index"]
     v1, v2, votes1, votes2, seance1, seance2, groupes, _ = monde.depot.noms
     assert etat.publies == {
-        "V1": {"loi_id": "DLR5L17N55071", "loi_titre": "Le logement", "date": "2026-12-01", "fichier": v1, "votes": votes1,
+        "V1": {"loi_id": "DLR5L17N55071", "loi_titre": "Le logement", "date": "2026-12-01", "fichier": v1,
+               "categorie": "environnement", "votes": votes1,
                "seance": seance1, "debat": [1, 3]},
-        "V2": {"loi_id": "DLR5L17N55071", "loi_titre": "Le logement", "date": "2026-12-08", "fichier": v2, "votes": votes2,
+        "V2": {"loi_id": "DLR5L17N55071", "loi_titre": "Le logement", "date": "2026-12-08", "fichier": v2,
+               "categorie": "environnement", "votes": votes2,
                "seance": seance2, "debat": [1, 3]},
     }
     assert etat.fichier_groupes == groupes
@@ -497,7 +499,7 @@ def test_un_scrutin_deja_traite_n_est_pas_refait(monde):
     monde.reponses("V3")
     monde.lancer(mode="normal")
     assert [[r["custom_id"] for r in lot] for lot in monde.client.crees] == [["V3"], ["V3"]]
-    assert monde.etat.periodes == {"2026-12-01": ["V1"], "2026-12-08": ["V2"], "2026-12-09": ["V3"]}
+    assert monde.etat.periodes == {"2026-12-01": [], "2026-12-08": [], "2026-12-09": ["V3"]}
 
 
 def test_l_etat_est_enregistre_avant_le_premier_appel(monde):
@@ -572,11 +574,58 @@ def test_lancements_normaux_suivants(monde):
     assert monde.etat.date_activation == "2026-12-09"
 
 
-def test_deux_scrutins_par_jour(monde):
+def test_les_votes_assez_concrets_sont_gardes_sans_nombre_fixe(monde):
+    """Notes : 1 trop faible, 2 et 3 sur la même question, 4 gardé ; le texte entier est pris d'office."""
     uids = [monde.scrutin(n, "2026-12-08") for n in range(1, 6)]
+    monde.scrutins["V5"]["scrutin"]["titre"] = "l'ensemble de la proposition de loi sur l'eau."
+    notes = {1: (4, 1, "a", "x"), 2: (3, 3, "durée", "x"), 3: (4, 3, "Durée", "Les locataires paient moins."), 4: (3, 4, "b", "x")}
+    monde.client.noter = notes.get
     monde.reponses(*uids)
     monde.lancer("--depuis", "2026-12-08", mode="normal")
-    assert len(monde.etat.periodes["2026-12-08"]) == 2 == len(monde.etat.terminees)
+    assert monde.etat.periodes == {"2026-12-08": ["V3", "V4", "V5"]} and len(monde.client.tris) == 1
+    assert monde.depot.contenu("V3-")["raison"] == "Les locataires paient moins."
+    assert monde.depot.contenu("V5-")["raison"] == "Vote sur l'ensemble d'un texte."
+    assert monde.etat.raisons == {}
+
+
+def test_une_journee_sans_vote_concret_ne_donne_aucune_fiche(monde):
+    monde.scrutin(1, "2026-12-08")
+    monde.client.noter = lambda n: (2, 4, "a", "x")
+    monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert monde.etat.periodes == {"2026-12-08": []} and not monde.client.crees
+    assert monde.etat.depenses["2026-12"] == pytest.approx(cout_tri(1000, 500))
+    monde.lancer(mode="normal")
+    assert len(monde.client.tris) == 1  # la journée n'est pas payée deux fois
+
+
+def test_un_tri_inutilisable_est_paye_puis_refait_sans_bloquer_les_autres_jours(monde):
+    monde.scrutin(1, "2026-12-08")
+    monde.scrutin(2, "2026-12-09")
+    monde.reponses("V1", "V2")
+    notes = [None, (4, 4, "a", "x")]
+    monde.client.noter = lambda n: notes.pop(0)
+    with pytest.raises(ValueError, match="tri inutilisable"):
+        monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert (monde.etat.periodes, monde.etat.terminees) == ({"2026-12-09": ["V2"]}, ["V2"])
+    monde.client.noter = lambda n: (4, 4, "a", "x")
+    monde.lancer(mode="normal")
+    assert monde.etat.terminees == ["V2", "V1"] and len(monde.client.tris) == 3
+
+
+def test_le_tri_attend_sous_le_plafond(monde, caplog):
+    monde.scrutin(1, "2026-12-08")
+    monde.partir_de(date_activation="2026-12-08", depenses={"2026-12": 4.999})
+    monde.lancer(mode="normal")
+    assert (monde.etat.periodes, monde.client.tris) == ({}, [])
+    assert "le tri du 2026-12-08 attendra" in caplog.text
+
+
+def test_une_raison_qui_nomme_un_parti_n_est_pas_montree(monde):
+    monde.scrutin(1, "2026-12-08")
+    monde.client.noter = lambda n: (4, 4, "a", "Le RN veut aider les locataires.")
+    monde.reponses("V1")
+    monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert monde.depot.contenu("V1-")["raison"] == ""
 
 
 def test_mode_test_un_scrutin_par_semaine_et_cinq_au_total(monde):

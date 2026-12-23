@@ -63,14 +63,36 @@ class VotesViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private val jours = setOf("2026-12-15", "2026-12-03")
+
+    /** Une application où les deux votes ont été importés. */
+    private fun rempli() = modele().also { m ->
+        m.attendre { it.attente != null && !it.enCours }
+        m.importerJours(jours)
+        m.attendre { it.lois.size == 2 && !it.enCours }
+    }
+
     private fun modele() = VotesViewModel(base.votes(), Actualisation(base.votes()), { dossier })
 
     private fun VotesViewModel.attendre(condition: (EtatApp) -> Boolean): EtatApp =
         runBlocking { withTimeout(10_000) { etat.first(condition) } }
 
     @Test
-    fun `a l'ouverture les fiches arrivent, et un vote compte`() {
+    fun `a l'ouverture les votes sont seulement comptes`() {
+        val etat = modele().attendre { it.charge && it.attente != null && !it.enCours }
+        assertEquals(mapOf("2026-12-15" to 1, "2026-12-03" to 1), etat.attente)
+        assertTrue(etat.lois.isEmpty() && etat.message == null)
+    }
+
+    @Test
+    fun `les jours choisis sont importes, et un vote compte`() {
         val modele = modele()
+        modele.attendre { it.attente != null && !it.enCours }
+        modele.importerJours(setOf("2026-12-03"))
+        val premier = modele.attendre { it.lois.size == 1 && !it.enCours }
+        assertEquals(mapOf("2026-12-15" to 1), premier.attente)
+        assertEquals("1 vote(s) importé(s).", premier.message!!.texte)
+        modele.importerJours(jours)
         val etat = modele.attendre { it.lois.size == 2 && !it.enCours }
         assertEquals(listOf("Le logement", "Les forêts"), etat.lois.map { it.titre })
         modele.voter("VTANR5L17V10446", Choix.POUR)
@@ -81,8 +103,7 @@ class VotesViewModelTest {
 
     @Test
     fun `un vote annule redevient a voter`() {
-        val modele = modele()
-        modele.attendre { it.lois.size == 2 && !it.enCours }
+        val modele = rempli()
         modele.voter("VTANR5L17V10446", Choix.POUR)
         modele.attendre { it.votes.isNotEmpty() }
         modele.annulerVote("VTANR5L17V10446")
@@ -96,13 +117,13 @@ class VotesViewModelTest {
         val modele = modele()
         assertEquals("Pas de connexion.", modele.attendre { it.message != null && !it.enCours }.message!!.texte)
         panne = false
-        modele.actualiser()
-        modele.attendre { it.lois.size == 2 && !it.enCours }
+        modele.chercher()
+        assertEquals(2, modele.attendre { it.attente != null && !it.enCours }.attente!!.size)
     }
 
     @Test
     fun `a l'ouverture l'application s'actualise, et hors ligne garde ses donnees`() {
-        modele().attendre { it.lois.size == 2 && !it.enCours }
+        rempli()
         panne = true
         val etat = modele().attendre { it.message != null && it.charge && !it.enCours && it.lois.isNotEmpty() }
         assertTrue(etat.message!!.erreur)

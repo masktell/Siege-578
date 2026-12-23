@@ -86,6 +86,10 @@ fun EcranVote(
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (scrutin.raison.isNotBlank()) Text(
+                "Pourquoi ce vote : ${scrutin.raison}", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (fiche.situation.isNotBlank()) Text(texteMarque(fiche.situation), style = MaterialTheme.typography.bodyLarge)
             Partie("Ce qu’on vote", fiche.quoi)
             Partie("Pourquoi", fiche.pourquoi)

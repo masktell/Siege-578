@@ -8,6 +8,7 @@ import anthropic
 import httpx2
 import pytest
 from anthropic.types import MessageTokensCount
+from anthropic.types import Message
 from anthropic.types.messages import MessageBatch, MessageBatchIndividualResponse
 
 from siege578.budget import cout
@@ -22,6 +23,7 @@ FICHE = {
     "aujourdhui": "L'article 2 n'existe pas encore.",
     "si_pour": "L'article 2 disparaît.",
     "si_contre": "L'article 2 reste.",
+    "categorie": "environnement",
     "en_chiffres": "",
     "arguments_pour": [{"accroche": "Une raison", "texte": "Ses partisans le jugent cher.", "groupes": ["RN"]}],
     "arguments_contre_fond": [{"accroche": "Une raison", "texte": "Ses opposants le jugent utile.", "groupes": []}],
@@ -78,6 +80,7 @@ class FauxClient:
         self.tokens = tokens
         self.consultations = consultations  # nombre de « in_progress » avant la fin de chaque lot
         self.crees, self.comptes, self.lots = [], [], {}
+        self.tris, self.noter = [], lambda numero: (4, 4, f"sujet {numero}", "Des gens sont concernés.")
         self.a_l_envers = False
         self.annule = False
         self.archive = False
@@ -100,7 +103,9 @@ class FauxClient:
         n = self.tokens[uid] if isinstance(self.tokens, dict) else self.tokens
         return MessageTokensCount(input_tokens=n)
 
-    def create(self, *, requests):
+    def create(self, *, requests=None, **tri):
+        if requests is None:
+            return self._trier(tri)
         requests = list(requests)
         assert all(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", r["custom_id"]) for r in requests)
         self.crees.append(requests)
@@ -110,6 +115,14 @@ class FauxClient:
             "resultats": [(r["custom_id"], self.reponses[r["custom_id"]].pop(0)) for r in requests],
         }
         return self._lot(id_lot, "in_progress")
+
+    def _trier(self, params):
+        """Tri d'une journée : `noter(numero)` donne vie, concret, sujet et raison, ou None pour oublier le vote."""
+        self.tris.append(params)
+        notes = [(n, self.noter(n)) for n in range(1, params["messages"][0]["content"].count("<vote ") + 1)]
+        cles = ("vie", "concret", "sujet", "raison")
+        votes = [{"numero": n, **dict(zip(cles, note))} for n, note in notes if note]
+        return Message.model_validate(reussi({"votes": votes})["message"])
 
     def retrieve(self, id_lot):
         self.consultes.append(id_lot)
@@ -300,7 +313,8 @@ def test_parametres_exacts_et_comptage_identique(banc):
         params = lot[0]["params"]
         assert set(params) == {"model", "max_tokens", "system", "messages", "output_config"}
         assert params["model"] == "claude-sonnet-5-6" and params["max_tokens"] == 8000
-        assert params["output_config"] == {"effort": "medium", "format": {"type": "json_schema", "schema": schema}}
+        effort = "low" if schema is SCHEMA_RELECTURE else "medium"
+        assert params["output_config"] == {"effort": effort, "format": {"type": "json_schema", "schema": schema}}
         assert [m["role"] for m in params["messages"]] == ["user"]
         assert compte == {c: v for c, v in params.items() if c != "max_tokens"}
 

@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import fr.siege578.donnees.Categorie
 import fr.siege578.donnees.Choix
 
 /** Salle de supervision : nuit bleutée, traits fins, un seul accent cyan. Toujours sombre. */
@@ -43,6 +44,19 @@ fun couleurChoix(choix: Choix?): Color = when (choix) {
     Choix.CONTRE -> ROUGE
     Choix.ABSTENTION -> GRIS
     null -> ETEINT
+}
+
+/** Huit teintes que les daltoniens distinguent aussi entre voisines, sur le fond sombre. */
+fun couleurCategorie(categorie: Categorie): Color = when (categorie) {
+    Categorie.SANTE -> Color(0xFF338CED)
+    Categorie.ECONOMIE -> Color(0xFFE76624)
+    Categorie.LOGEMENT -> Color(0xFF00A888)
+    Categorie.FAMILLE -> Color(0xFFD28E05)
+    Categorie.ENVIRONNEMENT -> Color(0xFFE24D8B)
+    Categorie.ECOLE -> Color(0xFF0AAC23)
+    Categorie.JUSTICE -> Color(0xFF9887EF)
+    Categorie.ETAT -> Color(0xFFEB6263)
+    Categorie.AUTRE -> Color(0xFF6B7C96)
 }
 
 /** Chiffres de tableau de bord. */

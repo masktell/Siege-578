@@ -18,7 +18,7 @@ Assemblée nationale (données ouvertes)
         |  scrutins, comptes rendus, députés
         v
 GitHub Actions : le préparateur
-   1. tire des scrutins au hasard : 2 par jour de séance (1 par semaine en mode test)
+   1. choisit les scrutins du jour, sans nombre fixe (1 par semaine, au hasard, en mode test)
    2. retrouve le passage de débat et la loi concernée
    3. demande à Claude de rédiger la fiche (en différé, moins cher)
    4. vérifie la fiche (longueur, équilibre pour/contre, relecture)
@@ -31,6 +31,15 @@ Application Android
 ```
 
 GitHub ne garde que le code et un fichier d'état, `donnees/etat.json` : ce qui est déjà traité, les dépenses du mois, les fiches en cours. C'est ce fichier qui évite de payer deux fois la même fiche. Il ne contient aucun secret.
+
+## Le choix des votes
+
+En mode `normal` (`preparateur/siege578/tri.py`), le nombre de votes par jour n'est pas fixé :
+
+- les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet ;
+- Claude Haiku 5.5 donne aux autres deux notes sur 4 : l'effet sur la vie de personnes (3 au moins) et la facilité à se représenter ce qui change (2 au moins). Entre deux votes sur la même question, un seul est gardé.
+
+Le modèle ne reçoit ni le résultat, ni le nom ou le groupe de ceux qui parlent. Une phrase, affichée en haut de la fiche, dit pourquoi le vote a été choisi. Une journée dont le tri échoue est reprise à l'exécution suivante.
 
 ## Les deux secrets
 
@@ -54,8 +63,8 @@ Lancez toujours depuis `main` : l'état est propre à chaque branche, et le pré
 |---|---|---|
 | `essai-pcloud` (par défaut) | dépose un petit fichier d'essai sur pCloud, pour vérifier le lien de dépôt | aucune |
 | `test` | prépare 1 fiche par semaine sur les 30 derniers jours, 5 au maximum au total, relances comprises | oui, à mesurer au premier test ; plafond de 5 $ par mois |
-| `normal` | prépare 2 fiches par jour de séance, à partir de la date d'activation | oui, à mesurer aussi ; même plafond |
-| `details` | ajoute le vote de chaque député et le compte rendu de la séance aux fiches déjà publiées qui ne les ont pas encore | aucune |
+| `normal` | choisit les votes de chaque jour de séance depuis la date d'activation, et prépare leurs fiches | oui : moins de 2 centimes par jour pour choisir, 3 à 4 centimes par fiche ; même plafond |
+| `details` | ajoute la catégorie, le vote de chaque député et le compte rendu de la séance aux fiches déjà publiées qui ne les ont pas encore | aucune |
 
 Le champ facultatif « depuis » (format `AAAA-MM-JJ`) ne sert qu'en mode `normal` : il fixe le premier jour traité, par exemple pour rattraper des jours plus anciens. S'il est rempli au tout premier lancement en mode `normal`, il devient la date d'activation. Laissez-le vide sinon.
 
@@ -101,7 +110,8 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
   "lois": [
     {
       "id": "...", "titre": "...", "dernier_vote": "2026-12-17",
-      "scrutins": [ { "uid": "VTANR5L17V...", "fichier": "2026-12-17_titre-court_VTANR5L17V...-a1b2c3d4e5f6.json",
+      "scrutins": [ { "uid": "VTANR5L17V...", "date": "2026-12-17", "categorie": "sante",
+                      "fichier": "2026-12-17_titre-court_VTANR5L17V...-a1b2c3d4e5f6.json",
                       "votes": "2026-12-17_votes-VTANR5L17V...-0a1b2c3d4e5f.json",
                       "seance": "2026-12-17_seance-RUANR5L17S...-9f8e7d6c5b4a.json", "debat": [262, 297] } ]
     }
@@ -124,13 +134,14 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
   "loi": { "id": "...", "titre": "..." },
   "fiche": {
     "titre_simple": "...", "situation": "Imaginez...", "contexte": "...",
-    "aujourdhui": "...", "si_pour": "...", "si_contre": "...", "en_chiffres": "...",
+    "aujourdhui": "...", "si_pour": "...", "si_contre": "...", "en_chiffres": "...", "categorie": "sante",
     "arguments_pour": [ { "accroche": "...", "texte": "...", "groupes": ["SIGLE"] } ],
     "arguments_contre_fond": [ { "accroche": "...", "texte": "...", "groupes": ["SIGLE"] } ],
     "arguments_contre_insuffisant": [ { "accroche": "...", "texte": "...", "groupes": [] } ]
   },
   "debat_trouve": true,
   "a_verifier": false,
+  "raison": "...",
   "resultat": { "sort": "adopté", "votants": 0, "pour": 0, "contre": 0, "abstentions": 0 },
   "groupes": [
     { "organe_ref": "PO000000", "position": "pour", "pour": 0, "contre": 0, "abstentions": 0 }
@@ -139,6 +150,8 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
 ```
 
 Dans les textes de la fiche, `**…**` marque le gras et `==…==` un chiffre à mettre en avant. `aujourdhui` et `en_chiffres` peuvent être vides. L'index est de version 2 ; les fiches des index de version 1 ont `quoi`, `pourquoi` et `contexte_loi` à la place des six textes après le titre, et l'application les lit toujours.
+
+`categorie` vaut `sante`, `economie`, `logement`, `famille`, `environnement`, `ecole`, `justice` ou `etat`. `raison` dit pourquoi le vote a été choisi ; elle peut être vide.
 
 `position` vaut `pour`, `contre`, `abstention` ou `null` (égalité ou aucune voix). `a_verifier` à `true` signale une fiche qui n'a pas passé tous les contrôles (longueur, équilibre, relecture) : l'application peut l'indiquer. Une fiche où un nom de parti, de groupe ou de personne est détecté n'est jamais déposée. `debat_trouve` à `false` signale une fiche rédigée sans le débat.
 
