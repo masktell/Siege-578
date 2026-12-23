@@ -258,9 +258,9 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 - Pour chaque groupe : le nombre de scrutins où le vote de l'utilisateur est égal à la `positionMajoritaire` du groupe, divisé par le nombre de scrutins où les deux ont une position.
 - Dans toutes les statistiques, s'abstenir et ne pas voter comptent pour la même chose : « Abstention / non-vote ». Un groupe dont aucun député n'a voté a donc cette position, et l'abstention de l'utilisateur lui correspond.
 - La majorité d'un groupe se calcule sur ses seuls votants : compter les absents la mettrait presque toujours en abstention.
-- Une motion de censure ne recense que les « pour » : un non-vote n'y est pas compté comme une abstention.
+- Une motion de censure ne recense que les « pour » : ne pas la voter compte aussi comme « Abstention / non-vote ».
 - Une abstention qui rencontre une abstention compte comme un accord.
-- Si un groupe n'a pas de position majoritaire (égalité), le scrutin est exclu pour ce groupe.
+- À égalité avec l'abstention, le pour ou le contre l'emporte. Seule une égalité entre pour et contre exclut le scrutin pour ce groupe.
 - Tous les scrutins ont le même poids.
 - On affiche le nombre de votes communs.
 

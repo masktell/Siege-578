@@ -32,9 +32,9 @@ fun statistiques(scrutins: List<Scrutin>, details: Details, sansConsigne: Set<St
     val connus = scrutins.filter { it.uid in details }
     val personnes = annuaire(connus, details).associateBy { it.id }
     val lignes = connus.flatMap { s ->
-        val positions = s.groupes.associate { it.organeRef to it.position }
+        val positions = s.groupes.associate { it.organeRef to it.choix }
         details.getValue(s.uid)
-            .mapNotNull { d -> s.choixDuDepute(d)?.let { d to it } }
+            .mapNotNull { d -> choixDuDepute(d)?.let { d to it } }
             .map { (it, choix) -> Ligne(it.id, it.groupe, it.vote, choix, positions[it.groupe].takeIf { _ -> it.groupe !in sansConsigne }) }
     }
     val decomptes = connus.flatMap { it.groupes }.groupBy { it.organeRef }

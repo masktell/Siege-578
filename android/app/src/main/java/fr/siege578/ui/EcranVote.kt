@@ -249,7 +249,7 @@ private fun voix(pour: Int, contre: Int, abstentions: Int) = "$pour pour · $con
 @Composable
 private fun LigneGroupe(position: PositionGroupe, groupe: GroupeEntite?, membres: List<VoteDepute>, onDepute: (String) -> Unit) {
     var ouvert by rememberSaveable(position.organeRef) { mutableStateOf(false) }
-    val choix = Choix.deCode(position.position)
+    val choix = Choix.deCode(position.choix)
     val votants = position.pour + position.contre + position.abstentions
     Row(
         Modifier.fillMaxWidth().panneau(couleurChoix(choix)).clickable(enabled = membres.isNotEmpty()) { ouvert = !ouvert }

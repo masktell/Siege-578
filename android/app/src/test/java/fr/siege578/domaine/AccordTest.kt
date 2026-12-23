@@ -67,17 +67,23 @@ class AccordTest {
     }
 
     @Test
-    fun `un groupe dont personne n'a vote compte comme une abstention, sauf a une motion de censure`() {
+    fun `un groupe dont personne n'a vote compte comme une abstention, meme a une motion de censure`() {
         val absent = listOf(PositionGroupe("A", null, 0, 0, 0))
         val scrutins = listOf(
             scrutin("V1").copy(groupes = absent), scrutin("V2").copy(groupes = absent),
             scrutin("V3").copy(groupes = absent, type = "motion de censure"),
         )
-        val votes = mapOf("V1" to Choix.ABSTENTION, "V2" to Choix.POUR, "V3" to Choix.CONTRE)
-        assertEquals(listOf(Accord("A", 1, 2)), calculerAccords(votes, scrutins))
-        val avec = votesAvec("A", votes, scrutins)
-        assertEquals(listOf("V1"), avec.communs.map { it.uid })
-        assertEquals(listOf("V3"), avec.sansPosition.map { it.uid })
-        assertEquals(2, avec.nombre(Choix.ABSTENTION))
+        val votes = mapOf("V1" to Choix.ABSTENTION, "V2" to Choix.POUR, "V3" to Choix.ABSTENTION)
+        assertEquals(listOf(Accord("A", 2, 3)), calculerAccords(votes, scrutins))
+        assertEquals(3, votesAvec("A", votes, scrutins).nombre(Choix.ABSTENTION))
+    }
+
+    @Test
+    fun `a egalite avec l'abstention, le pour ou le contre l'emporte`() {
+        fun choix(pour: Int, contre: Int, abstentions: Int) = choixDuGroupe(PositionGroupe("A", null, pour, contre, abstentions))
+        assertEquals("pour", choix(2, 0, 2))
+        assertEquals("contre", choix(1, 5, 5))
+        for ((pour, contre, abstentions) in listOf(Triple(1, 1, 0), Triple(5, 5, 5))) assertEquals(null, choix(pour, contre, abstentions))
+        assertEquals("abstention", choix(0, 0, 0))
     }
 }

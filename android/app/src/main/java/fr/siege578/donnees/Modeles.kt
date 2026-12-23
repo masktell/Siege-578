@@ -85,10 +85,7 @@ data class Scrutin(
     val categorie: String? = null,
     val resultat: Resultat,
     val groupes: List<PositionGroupe>,
-) {
-    /** Une motion de censure ne compte que les « pour » : y rester sans voter, c'est ne pas la soutenir, pas s'abstenir. */
-    val seulsLesPour: Boolean get() = type == "motion de censure"
-}
+)
 
 @Serializable
 data class Loi(val id: String, val titre: String)
@@ -127,7 +124,14 @@ data class PositionGroupe(
     val pour: Int,
     val contre: Int,
     val abstentions: Int,
-)
+) {
+    /** Choix du groupe : à égalité avec l'abstention, le pour ou le contre l'emporte. Nul si personne n'a voté, ou s'il y a autant de pour que de contre. */
+    val choix: String? get() = position ?: when {
+        pour > contre && pour >= abstentions -> "pour"
+        contre > pour && contre >= abstentions -> "contre"
+        else -> null
+    }
+}
 
 @Serializable
 data class VotesDeputes(val uid: String, val deputes: List<VoteDepute>)

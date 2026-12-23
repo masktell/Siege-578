@@ -73,13 +73,13 @@ def test_le_nom_ne_change_qu_avec_le_contenu():
     assert fichier_scrutin(SCRUTIN, LOI, {"a": 1, "b": 3}, True, False)[0] != nom
 
 
-@pytest.mark.parametrize("voix", [(3, 3, 0), (3, 1, 3), (0, 2, 2), (2, 2, 2), (0, 0, 0)])
-def test_egalite_ou_aucune_voix_donne_une_position_nulle(voix):
+@pytest.mark.parametrize("voix", [(3, 3, 0), (2, 2, 2), (0, 0, 0)])
+def test_autant_de_pour_que_de_contre_ou_aucune_voix_donne_une_position_nulle(voix):
     assert position(*voix) is None
 
 
 @pytest.mark.parametrize(
-    ("voix", "attendue"), [((5, 2, 2), "pour"), ((0, 4, 1), "contre"), ((1, 1, 6), "abstention")]
+    ("voix", "attendue"), [((5, 2, 2), "pour"), ((0, 4, 1), "contre"), ((1, 1, 6), "abstention"), ((3, 1, 3), "pour"), ((0, 2, 2), "contre")]
 )
 @pytest.mark.parametrize("annoncee", ["pour", "contre", "abstention", None])
 def test_la_position_est_le_choix_qui_a_le_plus_de_voix(voix, attendue, annoncee):

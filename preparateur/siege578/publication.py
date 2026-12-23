@@ -42,13 +42,17 @@ def _titre_court(titre: str) -> str:
 
 
 def _position(g: PositionGroupe) -> str | None:
-    """Choix qui a le plus de voix, ou None en cas d'égalité en tête ou sans aucune voix.
+    """Choix qui a le plus de voix ; None s'il y a autant de pour que de contre en tête, ou aucune voix.
+
+    À égalité avec l'abstention, le pour ou le contre l'emporte.
 
     La position annoncée par la source est ignorée : elle contredit parfois son propre décompte.
     """
-    voix = {"pour": g.pour, "contre": g.contre, "abstention": g.abstentions}
-    premier, deuxieme, _ = sorted(voix, key=voix.get, reverse=True)
-    return None if voix[premier] == voix[deuxieme] else premier  # couvre aussi « aucune voix »
+    if g.abstentions > max(g.pour, g.contre):
+        return "abstention"
+    if g.pour == g.contre:  # couvre aussi « aucune voix »
+        return None
+    return "pour" if g.pour > g.contre else "contre"
 
 
 def fichier_scrutin(

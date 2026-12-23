@@ -161,7 +161,7 @@ Dans les textes de la fiche, `**…**` marque un passage important, surligné, e
 
 `categorie` vaut `sante`, `economie`, `logement`, `famille`, `environnement`, `ecole`, `justice` ou `etat`. `raison` dit pourquoi le vote a été choisi ; elle peut être vide.
 
-`position` vaut `pour`, `contre`, `abstention` ou `null` (égalité ou aucune voix). `a_verifier` à `true` signale une fiche qui n'a pas passé tous les contrôles (longueur, équilibre, relecture) : l'application peut l'indiquer. Les défauts restants sont gardés sous `remarques` dans `donnees/etat.json`. Une fiche où un nom de parti, de groupe ou de personne est détecté n'est jamais déposée. `debat_trouve` à `false` signale une fiche rédigée sans le débat.
+`position` vaut `pour`, `contre`, `abstention` ou `null` (autant de pour que de contre, ou aucune voix) ; à égalité avec l'abstention, le pour ou le contre l'emporte. `a_verifier` à `true` signale une fiche qui n'a pas passé tous les contrôles (longueur, équilibre, relecture) : l'application peut l'indiquer. Les défauts restants sont gardés sous `remarques` dans `donnees/etat.json`. Une fiche où un nom de parti, de groupe ou de personne est détecté n'est jamais déposée. `debat_trouve` à `false` signale une fiche rédigée sans le débat.
 
 `deputes` donne le vote de chaque député. L'index cite sous `votes` le fichier qui le contient : celui de la fiche. Si ces votes n'ont pas pu être lus au moment du dépôt, ils arrivent plus tard dans un fichier à part, **`AAAA-MM-JJ_votes-UID-EMPREINTE.json`**, avec seulement `uid` et `deputes`.
 

@@ -18,7 +18,7 @@ data class AccordCategorie(val categorie: Categorie, val identiques: Int, val di
 data class VotesAvec(
     val communs: List<Scrutin>,
     val opposes: List<Scrutin>,
-    /** Rien à comparer : égalité dans le groupe, député qui présidait, ou non-vote à une motion de censure. */
+    /** Rien à comparer : autant de pour que de contre dans le groupe, ou député qui présidait. */
     val sansPosition: List<Scrutin>,
     /** L'utilisateur n'y a pas encore voté : le choix du groupe ou du député ne doit pas lui être montré. */
     val aVoter: List<Scrutin>,
@@ -35,18 +35,15 @@ data class VotesAvec(
     fun nombre(choix: Choix?): Int = positions.values.count { it == choix?.code }
 }
 
-/** Dans les statistiques, ne pas voter compte comme une abstention. */
-private fun Scrutin.nonVote(): String? = if (seulsLesPour) null else Choix.ABSTENTION.code
-
-/** Choix du groupe pour les statistiques ; nul en cas d'égalité. */
-internal fun Scrutin.choixDuGroupe(g: PositionGroupe): String? =
-    if (g.pour + g.contre + g.abstentions == 0) g.position ?: nonVote() else g.position
+/** Choix du groupe pour les statistiques, où ne pas voter compte comme une abstention ; nul s'il y a autant de pour que de contre. */
+internal fun choixDuGroupe(g: PositionGroupe): String? =
+    g.choix ?: Choix.ABSTENTION.code.takeIf { g.pour + g.contre + g.abstentions == 0 }
 
 /** Choix du député pour les statistiques ; nul s'il présidait et ne pouvait donc pas voter. */
-internal fun Scrutin.choixDuDepute(d: VoteDepute): String? = d.vote ?: if (d.cause == null) nonVote() else null
+internal fun choixDuDepute(d: VoteDepute): String? = d.vote ?: Choix.ABSTENTION.code.takeIf { d.cause == null }
 
 fun votesAvec(organeRef: String, votes: Map<String, Choix>, scrutins: List<Scrutin>): VotesAvec {
-    return comparer(votes, scrutins) { s -> s.groupes.find { it.organeRef == organeRef }?.let { Position(s.choixDuGroupe(it)) } }
+    return comparer(votes, scrutins) { s -> s.groupes.find { it.organeRef == organeRef }?.let { Position(choixDuGroupe(it)) } }
 }
 
 /** `choix` nul : pas de position, ou pas voté. */
@@ -69,7 +66,7 @@ fun calculerAccords(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<Ac
     scrutins
         .flatMap { s ->
             val choix = votes[s.uid] ?: return@flatMap emptyList()
-            s.groupes.mapNotNull { g -> s.choixDuGroupe(g)?.let { g.organeRef to (it == choix.code) } }
+            s.groupes.mapNotNull { g -> choixDuGroupe(g)?.let { g.organeRef to (it == choix.code) } }
         }
         .groupBy({ it.first }, { it.second })
         .map { (ref, resultats) -> Accord(ref, resultats.count { it }, resultats.size) }

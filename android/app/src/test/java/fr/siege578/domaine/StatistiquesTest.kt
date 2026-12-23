@@ -60,14 +60,6 @@ class StatistiquesTest {
     }
 
     @Test
-    fun `ne pas voter une motion de censure n'est pas une abstention`() {
-        val motion = scrutins[0].copy(type = "motion de censure")
-        val s = statistiques(listOf(motion), mapOf("V2" to listOf(VoteDepute("PA1", "Ana Un", "PO1"), VoteDepute("PA2", "Bob Deux", "PO1", vote = "pour"))), emptySet())
-        assertEquals(emptyList<Rang>(), s.abstentionsDeputes)
-        assertEquals(listOf(Triple("PO1", 0, 1)), s.abstentionsGroupes.lignes())
-    }
-
-    @Test
     fun `sans donnees, rien n'est classe`() {
         assertEquals(Statistiques(), statistiques(emptyList(), emptyMap(), emptySet()))
     }
