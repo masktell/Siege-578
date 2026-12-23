@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -38,7 +39,18 @@ def test_une_seule_motion_par_sujet():
         scrutin("V6", "la motion de censure", 90, "MOC", jour=9, dossier=None),
         scrutin("V7", f"l'ensemble {LOI}"), scrutin("V8", f"l'article 2 {LOI}"),
     ]
-    assert sorted(d_office(votes)) == ["V2", "V4", "V5", "V6", "V7"]
+    assert sorted(d_office(votes)) == ["V2", "V5", "V6", "V7"]  # la loi passe avant les motions qui voulaient l'écarter
+
+
+def test_une_question_deja_posee_n_est_pas_reprise():
+    def censure(uid, jour, etape, texte="projet de loi de financement de la sécurité sociale pour 2027"):
+        return replace(scrutin(uid, "la motion de censure", 90, "MOC", jour, uid), dossier_libelle=f"Engagement sur {etape} du {texte}")
+
+    premiere = censure("V1", 8, "la première partie")
+    assert d_office([censure("V2", 11, "l'ensemble"), censure("V3", 11, "l'ensemble", "projet de loi de finances pour 2027")], [premiere]).keys() == {"V3"}
+    assert d_office([replace(censure("V2", 11, "l'ensemble"), date=date(2027, 3, 8))], [premiere])
+    loi, motion = scrutin("V4", f"l'ensemble {LOI}", jour=9), scrutin("V5", "la motion de rejet préalable")
+    assert d_office([loi], [motion]) and not d_office([motion], [loi]) and not d_office([replace(loi, uid="V6")], [loi])
 
 
 @pytest.mark.parametrize(

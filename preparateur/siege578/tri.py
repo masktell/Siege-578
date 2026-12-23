@@ -1,6 +1,6 @@
 """Choix des votes d'une journée, sans nombre fixe.
 
-Un vote que le débat n'explique pas est écarté. Les votes sur un texte entier et les motions sont pris d'office. Une IA note les autres sans connaître
+Un vote que le débat n'explique pas est écarté, comme une question déjà posée. Les votes sur un texte entier et les motions sont pris d'office. Une IA note les autres sans connaître
 leur résultat, ni qui les défend : seuls ceux qui touchent concrètement la vie des gens sont gardés.
 """
 from __future__ import annotations
@@ -8,17 +8,20 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Callable
+from datetime import timedelta
 from types import SimpleNamespace
 
 import anthropic
 
 from .budget import cout_tri
+from .lois import nom_du_texte, normaliser
 from .lots import _EchecTechnique, _lire_reponse
 from .modeles import Scrutin
 
 MODELE_TRI = "claude-haiku-5-5"
 MAX_TOKENS_TRI = 20_000
 DEBAT_MIN = 1_500  # caractères ; au-dessous, le débat n'est qu'une mise aux voix et n'explique rien
+REDITE = timedelta(days=60)  # une question déjà expliquée depuis moins longtemps n'est pas reprise
 PAR_JOUR = 5  # votes gardés au plus, ceux pris d'office compris
 VIE_MIN, CONCRET_MIN = 3, 3  # notes exigées, sur 4 ; au-dessous, le vote est trop abstrait
 EXTRAIT = 1_800  # caractères du débat montrés pour un vote
@@ -51,11 +54,19 @@ SCHEMA_TRI = {
                 "properties": {
                     "numero": {"type": "integer", "description": "Le numéro du vote dans la liste."},
                     "sujet": {"type": "string", "description": "La question posée, en 3 à 6 mots ; les mêmes mots pour deux votes sur la même question."},
+                    "doublon_de": {
+                        "type": "integer",
+                        "description": "Le numéro d'un vote placé avant dans la liste et qui pose presque la même question ; 0 sinon.",
+                    },
+                    "deja_explique": {
+                        "type": "boolean",
+                        "description": "Vrai si un titre de <deja_expliques> pose presque la même question.",
+                    },
                     "vie": {"type": "integer", "description": "De 0 à 4 : effet sur la vie de personnes."},
                     "concret": {"type": "integer", "description": "De 0 à 4 : facilité à se représenter ce qui change."},
                     "raison": {"type": "string", "description": "Qui est concerné et par quoi, en 15 mots au plus."},
                 },
-                "required": ["numero", "sujet", "vie", "concret", "raison"],
+                "required": ["numero", "sujet", "doublon_de", "deja_explique", "vie", "concret", "raison"],
                 "additionalProperties": False,
             },
         }
@@ -95,6 +106,11 @@ thème : une mesure que tu trouverais mauvaise reçoit la même note qu'une bonn
 sujet nomme la question posée. Deux votes sur la même question, par exemple deux durées différentes pour la même \
 règle, portent exactement le même sujet : un seul sera gardé.
 
+doublon_de et deja_explique évitent de poser deux fois la même question au lecteur. Compare ce que le vote \
+demande de trancher, pas les mots : supprimer une règle ou l'approuver, la remplacer par un rapport ou la \
+supprimer, l'interdire par deux phrases différentes, c'est la même question. Deux mesures différentes de la même \
+loi n'en sont pas une.
+
 raison s'affiche au lecteur avant qu'il vote. Elle dit qui est concerné et par quoi, avec des mots simples, sans \
 donner d'avis, sans annoncer de résultat et sans nommer de parti, de groupe ni d'élu."""
 
@@ -110,19 +126,29 @@ def raison_d_office(s: Scrutin) -> str | None:
     return None
 
 
-def d_office(scrutins: list[Scrutin]) -> dict[str, str]:
-    """Textes entiers, et une seule motion par sujet : celle qui a réuni le plus de votants."""
+def _question(s: Scrutin) -> tuple:
+    """Ce qu'un vote pris d'office demande de trancher : le sort d'une loi, ou celui du Gouvernement sur un texte."""
+    if s.type_code != "MOC":
+        return "loi", s.dossier_ref or s.uid
+    texte = nom_du_texte(s.dossier_libelle or "")
+    # Un même budget passe par plusieurs étapes, chacune avec son dossier et ses motions.
+    return "censure", normaliser(re.sub(r"\s+de\s+(?:M\.|Mme)\s.*", "", texte)) if texte else s.date
+
+
+def d_office(scrutins: list[Scrutin], deja: list[Scrutin] = ()) -> dict[str, str]:
+    """Textes entiers et motions, un seul vote par question, sauf si l'un des votes `deja` retenus l'a posée.
+
+    Le vote sur la loi passe avant la motion qui voulait l'écarter, puis vient celui qui a réuni le plus de votants.
+    """
+    def rang(s: Scrutin) -> tuple:
+        return not _TEXTE_ENTIER.match(s.titre), -s.votants, s.uid
+
     gardes: dict[tuple, Scrutin] = {}
-    for s in sorted(scrutins, key=lambda s: (-s.votants, s.uid)):
-        if raison_d_office(s) is None:
-            continue
-        if s.type_code == "MOC":
-            cle = ("censure", s.date)
-        elif _MOTION.match(s.titre):
-            cle = ("motion", s.date, s.dossier_ref or s.uid)
-        else:
-            cle = ("texte", s.uid)
-        gardes.setdefault(cle, s)
+    for s in sorted((s for s in scrutins if raison_d_office(s)), key=rang):
+        poses = [d for d in deja if raison_d_office(d) and _question(d) == _question(s) and abs(s.date - d.date) < REDITE]
+        # Une motion n'empêche pas d'expliquer plus tard la loi elle-même.
+        if not any(_TEXTE_ENTIER.match(d.titre) or not _TEXTE_ENTIER.match(s.titre) for d in poses):
+            gardes.setdefault(_question(s), s)
     return {s.uid: raison_d_office(s) for s in gardes.values()}
 
 
@@ -149,12 +175,18 @@ def _extrait(texte: str, taille: int) -> str:
     return f"{texte[: taille - fin]} […] {texte[-fin:]}"
 
 
-def message_tri(scrutins: list[Scrutin], lois: dict[str, str], debats: dict[str, str]) -> str:
+def message_tri(
+    scrutins: list[Scrutin], lois: dict[str, str], debats: dict[str, str], deja: dict[str, list[str]] | None = None
+) -> str:
+    """`deja` : titres des votes déjà expliqués, par nom de loi."""
     taille = min(EXTRAIT, TOTAL // max(1, len(scrutins)))
     blocs = []
     for i, s in enumerate(scrutins, 1):
         debat = _extrait(_sans_noms(debats.get(s.uid, "")), taille) or "(débat non retrouvé)"
         blocs.append(f"<vote numero=\"{i}\">\nIntitulé : {_AUTEUR.sub('', s.titre)}\nLoi : {lois[s.uid]}\nExtrait : {debat}\n</vote>")
+    if deja:
+        lignes = "\n".join(f"{loi} : {' ; '.join(titres)}" for loi, titres in deja.items())
+        blocs.insert(0, f"<deja_expliques>\n{lignes}\n</deja_expliques>")
     return "\n\n".join(blocs)
 
 
@@ -169,6 +201,7 @@ def trier(
     debats: dict[str, str],
     noms_cites: Callable[[str], bool],
     payer: Callable[[float], None],
+    deja: dict[str, list[str]] | None = None,
 ) -> dict[str, str]:
     """Raison de chaque vote gardé parmi `scrutins`, qui ne sont pas pris d'office, du mieux noté au moins bien noté.
 
@@ -178,7 +211,7 @@ def trier(
         model=MODELE_TRI,
         max_tokens=MAX_TOKENS_TRI,
         system=SYSTEME_TRI,
-        messages=[{"role": "user", "content": message_tri(scrutins, lois, debats)}],
+        messages=[{"role": "user", "content": message_tri(scrutins, lois, debats, deja)}],
         output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA_TRI}},
     )
     usage = reponse.usage
@@ -191,14 +224,17 @@ def trier(
     if sorted(n["numero"] for n in notes) != list(range(1, len(scrutins) + 1)):
         raise ValueError("tri inutilisable : il manque des votes, ou certains sont notés deux fois")
 
-    retenus: dict[str, tuple] = {}
-    for n in notes:
+    retenus: dict[tuple, tuple] = {}
+    questions: dict[int, tuple] = {}
+    for n in sorted(notes, key=lambda n: n["numero"]):
         s = scrutins[n["numero"] - 1]
-        journal.info("%s | vie %d, concret %d | %s", s.uid, n["vie"], n["concret"], n["sujet"])
-        if n["vie"] < VIE_MIN or n["concret"] < CONCRET_MIN:
+        doublon = questions.get(n["doublon_de"])
+        cle = questions[n["numero"]] = doublon or (s.dossier_ref, n["sujet"].strip().casefold())
+        mention = " | déjà expliqué" if n["deja_explique"] else f" | comme le n° {n['doublon_de']}" if doublon else ""
+        journal.info("%s | vie %d, concret %d | %s%s", s.uid, n["vie"], n["concret"], n["sujet"], mention)
+        if n["deja_explique"] or n["vie"] < VIE_MIN or n["concret"] < CONCRET_MIN:
             continue
         rang = (n["vie"] + n["concret"], s.votants, s.uid)
-        cle = (s.dossier_ref, n["sujet"].strip().casefold())
         if cle not in retenus or rang > retenus[cle][0]:
             retenus[cle] = (rang, s.uid, n["raison"].strip())
     return {uid: "" if noms_cites(raison) else raison for _, uid, raison in sorted(retenus.values(), reverse=True)}

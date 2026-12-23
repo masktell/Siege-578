@@ -641,6 +641,20 @@ def test_une_fiche_que_l_ia_dit_inexpliquee_n_est_ni_relue_ni_deposee(monde):
     assert len(monde.client.crees) == 1  # jamais repayée
 
 
+def test_une_question_deja_expliquee_n_est_pas_reposee(monde):
+    for n, jour in ((1, "2026-12-08"), (2, "2026-12-09"), (3, "2026-12-09"), (4, "2026-12-09")):
+        monde.scrutin(n, jour)
+    monde.reponses("V1", "V2", "V3", "V4")
+    monde.maintenant = datetime(2026, 12, 10, 6, 0, tzinfo=timezone.utc)
+    monde.lancer("--depuis", "2026-12-08", mode="normal")
+    monde.maintenant = datetime(2026, 12, 14, 6, 0, tzinfo=timezone.utc)
+    notes = {1: (4, 4, "a", "x", {"deja_explique": True}), 2: (3, 3, "b", "x"), 3: (4, 4, "c", "x", {"doublon_de": 2})}
+    monde.client.noter = notes.get
+    monde.lancer("--depuis", "2026-12-08", mode="normal")
+    assert monde.etat.periodes == {"2026-12-08": ["V1"], "2026-12-09": ["V4"]}
+    assert ["<deja_expliques>" in t["messages"][0]["content"] for t in monde.client.tris] == [False, True]
+
+
 def test_une_journee_sans_vote_concret_ne_donne_aucune_fiche(monde):
     monde.scrutin(1, "2026-12-08")
     monde.client.noter = lambda n: (2, 4, "a", "x")

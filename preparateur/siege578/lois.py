@@ -20,7 +20,7 @@ _MENTION_FINALE = re.compile(
 )
 
 
-def _nom_du_texte(titre: str) -> str | None:
+def nom_du_texte(titre: str) -> str | None:
     """« projet de loi … » ou « proposition de loi … », sans la mention finale de lecture."""
     m = _NOM_DU_TEXTE.search(titre)
     if not m:
@@ -61,7 +61,7 @@ def _contredit(nom: str, t: Scrutin, tous: list[Scrutin]) -> bool:
     for autre in tous:
         if not autre.dossier_ref or not autre.dossier_libelle:
             continue
-        autre_nom = _nom_du_texte(autre.titre)
+        autre_nom = nom_du_texte(autre.titre)
         if (
             autre_nom
             and (autre.dossier_ref == t.dossier_ref or normaliser(autre_nom) == cible)
@@ -74,7 +74,7 @@ def _contredit(nom: str, t: Scrutin, tous: list[Scrutin]) -> bool:
 def _loi_du_titre(nom: str, memes: list[Scrutin]) -> tuple[str, str]:
     """Loi identifiée par son seul nom, la même pour tous les scrutins `memes` qui le portent."""
     if memes:
-        nom = _nom_du_texte(min(memes, key=lambda t: t.numero).titre) or nom
+        nom = nom_du_texte(min(memes, key=lambda t: t.numero).titre) or nom
     empreinte = hashlib.sha256(normaliser(nom).encode()).hexdigest()[:12]
     return f"texte-{empreinte}", nom[0].upper() + nom[1:]
 
@@ -90,7 +90,7 @@ def _trouver_loi(s: Scrutin, tous: list[Scrutin]) -> tuple[str, str]:
 
     Si le titre officiel contredit le dossier, le titre l'emporte.
     """
-    nom = _nom_du_texte(s.titre)
+    nom = nom_du_texte(s.titre)
     if s.dossier_ref:
         libelle = s.dossier_libelle or nom or s.dossier_ref
         if not nom or _concorde(nom, libelle):
@@ -104,7 +104,7 @@ def _trouver_loi(s: Scrutin, tous: list[Scrutin]) -> tuple[str, str]:
             return s.dossier_ref, libelle
     if nom:
         cible = normaliser(nom)
-        memes = [t for t in tous if normaliser(_nom_du_texte(t.titre) or "") == cible]
+        memes = [t for t in tous if normaliser(nom_du_texte(t.titre) or "") == cible]
         avec_dossier = [t for t in memes if t.dossier_ref]
         refs_fausses = {
             ref for ref, t in {t.dossier_ref: t for t in avec_dossier}.items() if _contredit(nom, t, tous)

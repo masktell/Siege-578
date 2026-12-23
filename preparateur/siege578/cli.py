@@ -7,7 +7,7 @@ import os
 import sys
 import time
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -142,7 +142,7 @@ def executer(
     erreur_tri = None
     if options.mode == "normal":
         connus = {*etat.en_cours, *etat.terminees, *etat.abandons}
-        periodes, erreur_tri = _trier(periodes, connus, etat, preparer_dossier, acteurs, creer_client, sauver, maintenant)
+        periodes, erreur_tri = _trier(periodes, connus, etat, tous, preparer_dossier, acteurs, creer_client, sauver, maintenant)
     nouveaux = _inscrire(periodes, etat)
     etat.groupes |= {
         g.organe_ref: {"nom": g.nom, "sigle": g.sigle, "couleur": g.couleur} for g in acteurs.groupes.values()
@@ -240,12 +240,13 @@ def _a_noter(scrutins: list[Scrutin]) -> list[Scrutin]:
 
 
 def _trier(
-    periodes: dict[str, list[Scrutin]], connus: set[str], etat: Etat, preparer_dossier: Callable[[Scrutin], Dossier],
+    periodes: dict[str, list[Scrutin]], connus: set[str], etat: Etat, tous: list[Scrutin], preparer_dossier: Callable[[Scrutin], Dossier],
     acteurs: Acteurs, creer_client, sauver, maintenant,
 ) -> tuple[dict[str, list[Scrutin]], Exception | None]:
     """Votes gardés de chaque journée. Une journée impossible à trier reste à faire, et l'erreur est renvoyée."""
     groupes = list(acteurs.groupes.values())
     gardees, erreur, client = {}, None, None
+    retenus = [s for s in tous if s.uid in etat.publies or s.uid in etat.en_cours]
 
     def payer(montant: float) -> None:
         cle = mois(maintenant())
@@ -259,19 +260,20 @@ def _trier(
             if muets:
                 journal.info("%s : %d vote(s) sans débat qui les explique, écarté(s) : %s.", cle, len(muets), ", ".join(sorted(muets)))
             expliques = [s for s in scrutins if s.uid not in muets]
-            raisons = tri.d_office(expliques)
+            raisons = tri.d_office(expliques, retenus)
             a_noter = [s for s in _a_noter(expliques) if s.uid in prepares]
             dossiers = {s.uid: prepares[s.uid] for s in a_noter}
             if a_noter:
                 lois = {uid: d.loi[1] for uid, d in dossiers.items()}
                 debats = {uid: d.passage.texte for uid, d in dossiers.items()}
-                prevu = tri.cout_maximal(tri.message_tri(a_noter, lois, debats))
+                deja = _deja_expliques(etat, dossiers.values())
+                prevu = tri.cout_maximal(tri.message_tri(a_noter, lois, debats, deja))
                 if etat.depenses.get(mois(maintenant()), 0.0) + prevu > plafond(mois(maintenant())):
                     journal.warning("Plafond de %.2f $ par mois : le tri du %s attendra.", plafond(mois(maintenant())), cle)
                     continue
                 client = client or creer_client()
                 raisons |= tri.trier(
-                    client, a_noter, lois, debats, lambda texte: bool(noms_dans(texte, groupes)), payer,
+                    client, a_noter, lois, debats, lambda texte: bool(noms_dans(texte, groupes)), payer, deja,
                 )
         except Exception as e:
             journal.error("Tri du %s impossible, à reprendre plus tard (%s : %s).", cle, type(e).__name__, e)
@@ -279,9 +281,23 @@ def _trier(
             continue
         raisons = tri.limiter(raisons)
         gardees[cle] = [s for s in scrutins if s.uid in raisons]
+        retenus += gardees[cle]
         etat.raisons |= {uid: r for uid, r in raisons.items() if uid not in connus and r}
         journal.info("%s : %d vote(s) gardé(s) sur %d.", cle, len(gardees[cle]), len(scrutins))
     return gardees, erreur
+
+
+def _deja_expliques(etat: Etat, dossiers: Iterable[Dossier]) -> dict[str, list[str]]:
+    """Titres récents des mêmes lois, lus dans le nom de leurs fichiers, pour ne pas reposer la même question."""
+    resultat: dict[str, list[str]] = {}
+    for ref, titre, jour in sorted({(*d.loi, d.scrutin.date) for d in dossiers}):
+        for uid, p in sorted(etat.publies.items()):
+            nom = p["fichier"].split("_")
+            if p["loi_id"] == ref and len(nom) == 3 and abs(jour - date.fromisoformat(p["date"])) < tri.REDITE:
+                titres = resultat.setdefault(titre, [])
+                if (lisible := nom[1].replace("-", " ")) not in titres:
+                    titres.append(lisible)
+    return resultat
 
 
 def _inscrire(periodes: dict[str, list[Scrutin]], etat: Etat) -> list[str]:

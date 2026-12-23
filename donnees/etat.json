@@ -1,9 +1,17 @@
 {
   "abandons": {
     "VTANR5L17V10227": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10233": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10258": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10272": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10273": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10279": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10285": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10385": "le débat n'explique pas ce que ce vote changerait",
+    "VTANR5L17V10399": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10420": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10422": "même question qu'un autre vote déjà publié",
+    "VTANR5L17V10428": "même question qu'un autre vote déjà publié",
     "VTANR5L17V10437": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10459": "le débat n'explique pas ce que ce vote changerait",
     "VTANR5L17V10498": "le débat n'explique pas ce que ce vote changerait",
@@ -232,19 +240,6 @@
       "seance": "2026-12-01_seance-RUANR5L17S2027IDS31104-86fe978a68d6.json",
       "votes": "2026-12-01_essais-nucleaires-indemniser-des-anciens-militaires-restes_VTANR5L17V10221-6a9e92cbd63b.json"
     },
-    "VTANR5L17V10233": {
-      "categorie": "environnement",
-      "date": "2026-12-01",
-      "debat": [
-        68,
-        79
-      ],
-      "fichier": "2026-12-01_interdire-aussi-de-reserver-un-animal-dans-les-salons_VTANR5L17V10233-b5a3af6a20fd.json",
-      "loi_id": "DLR5L17N50645",
-      "loi_titre": "Interdire la vente de chiens et de chats dans les foires et salons",
-      "seance": "2026-12-01_seance-RUANR5L17S2027IDS31105-b87627af3e02.json",
-      "votes": "2026-12-01_interdire-aussi-de-reserver-un-animal-dans-les-salons_VTANR5L17V10233-b5a3af6a20fd.json"
-    },
     "VTANR5L17V10237": {
       "categorie": "environnement",
       "date": "2026-12-01",
@@ -401,32 +396,6 @@
       "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
       "votes": "2026-12-02_creer-un-ordre-professionnel-pour-les-specialistes-des_VTANR5L17V10271-dc13b070423e.json"
     },
-    "VTANR5L17V10272": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        371,
-        393
-      ],
-      "fichier": "2026-12-02_supprimer-l-autorisation-d-un-test-sur-les-embryons-avant_VTANR5L17V10272-6e94e4b7b13e.json",
-      "loi_id": "DLR5L17N55079",
-      "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
-      "votes": "2026-12-02_supprimer-l-autorisation-d-un-test-sur-les-embryons-avant_VTANR5L17V10272-6e94e4b7b13e.json"
-    },
-    "VTANR5L17V10273": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        393,
-        407
-      ],
-      "fichier": "2026-12-02_remplacer-l-autorisation-d-un-test-sur-les-embryons-par-un_VTANR5L17V10273-0645c6d199de.json",
-      "loi_id": "DLR5L17N55079",
-      "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
-      "votes": "2026-12-02_remplacer-l-autorisation-d-un-test-sur-les-embryons-par-un_VTANR5L17V10273-0645c6d199de.json"
-    },
     "VTANR5L17V10276": {
       "categorie": "sante",
       "date": "2026-12-02",
@@ -452,19 +421,6 @@
       "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
       "seance": "2026-12-02_seance-RUANR5L17S2027IDS31106-851dd3e2f381.json",
       "votes": "2026-12-02_test-des-chromosomes-des-embryons-retirer-le-critere-des-35_VTANR5L17V10277-56c53bdf7fad.json"
-    },
-    "VTANR5L17V10279": {
-      "categorie": "sante",
-      "date": "2026-12-02",
-      "debat": [
-        8,
-        32
-      ],
-      "fichier": "2026-12-02_reserver-le-test-des-embryons-aux-femmes-d-au-moins-40-ans_VTANR5L17V10279-d2b8cf6c8c08.json",
-      "loi_id": "DLR5L17N55079",
-      "loi_titre": "Autoriser le diagnostic préimplantatoire des aneuploïdies au bénéfice des couples, et des femmes engagées dans une démarche d’assistance médicale à la procréation",
-      "seance": "2026-12-02_seance-RUANR5L17S2027IDS31107-40104f4fd1e0.json",
-      "votes": "2026-12-02_reserver-le-test-des-embryons-aux-femmes-d-au-moins-40-ans_VTANR5L17V10279-d2b8cf6c8c08.json"
     },
     "VTANR5L17V10281": {
       "categorie": "sante",
@@ -765,19 +721,6 @@
       "seance": "2026-12-10_seance-RUANR5L17S2027IDS31117-5d0c865cbceb.json",
       "votes": "2026-12-10_pret-pour-renover-payer-le-reste-a-la-vente-du-logement_VTANR5L17V10396-f326ff790b56.json"
     },
-    "VTANR5L17V10399": {
-      "categorie": "logement",
-      "date": "2026-12-10",
-      "debat": [
-        262,
-        347
-      ],
-      "fichier": "2026-12-10_rembourser-les-travaux-d-economie-d-energie-grace-aux_VTANR5L17V10399-db4d3b0ce4b1.json",
-      "loi_id": "DLR5L17N55184",
-      "loi_titre": "Faciliter le financement de la rénovation énergétique par les économies d'énergie",
-      "seance": "2026-12-10_seance-RUANR5L17S2027IDS31117-5d0c865cbceb.json",
-      "votes": "2026-12-10_rembourser-les-travaux-d-economie-d-energie-grace-aux_VTANR5L17V10399-db4d3b0ce4b1.json"
-    },
     "VTANR5L17V10400": {
       "categorie": "logement",
       "date": "2026-12-10",
@@ -856,32 +799,6 @@
       "seance": "2026-12-10_seance-RUANR5L17S2027IDS31119-9a9030dd5c13.json",
       "votes": "2026-12-10_mieux-accompagner-les-chefs-d-entreprise-qui-tombent-malades_VTANR5L17V10417-3124fd15d6a4.json"
     },
-    "VTANR5L17V10420": {
-      "categorie": "sante",
-      "date": "2026-12-11",
-      "debat": [
-        2,
-        192
-      ],
-      "fichier": "2026-12-11_faire-tomber-le-gouvernement-a-cause-du-budget-de-la-secu_VTANR5L17V10420-8840dc859951.json",
-      "loi_id": "DLR5L17N55353",
-      "loi_titre": "Engagement de la responsabilité du Gouvernement sur le vote, en nouvelle lecture, de la première partie du projet de loi de financement de la sécurité sociale pour 2027 de M. le Premier ministre",
-      "seance": "2026-12-11_seance-RUANR5L17S2027IDS31120-1e3192c1c1df.json",
-      "votes": "2026-12-11_faire-tomber-le-gouvernement-a-cause-du-budget-de-la-secu_VTANR5L17V10420-8840dc859951.json"
-    },
-    "VTANR5L17V10422": {
-      "categorie": "sante",
-      "date": "2026-12-14",
-      "debat": [
-        4,
-        256
-      ],
-      "fichier": "2026-12-14_faut-il-renverser-le-gouvernement-a-cause-du-budget-de-la_VTANR5L17V10422-34f27cc760a7.json",
-      "loi_id": "DLR5L17N55396",
-      "loi_titre": "Engagement de la responsabilité du Gouvernement sur la deuxième partie et l'article liminaire du projet de loi de financement  de la sécurité sociale pour 2027 de M. le Premier ministre",
-      "seance": "2026-12-14_seance-RUANR5L17S2027IDS31165-e091dae53feb.json",
-      "votes": "2026-12-14_faut-il-renverser-le-gouvernement-a-cause-du-budget-de-la_VTANR5L17V10422-34f27cc760a7.json"
-    },
     "VTANR5L17V10425": {
       "categorie": "justice",
       "date": "2026-12-14",
@@ -920,19 +837,6 @@
       "loi_titre": "Projet de loi relatif à la résilience des infrastructures critiques et au renforcement de la cybersécurité",
       "seance": "2026-12-14_seance-RUANR5L17S2027IDS31150-a204f68c5c19.json",
       "votes": "2026-12-14_une-loi-contre-le-piratage-informatique-des-services-et_VTANR5L17V10427-39ae2a65bd48.json"
-    },
-    "VTANR5L17V10428": {
-      "categorie": "economie",
-      "date": "2026-12-15",
-      "debat": [
-        237,
-        340
-      ],
-      "fichier": "2026-12-15_faut-il-ecarter-la-loi-debloquant-une-partie-de-l-epargne_VTANR5L17V10428-e830a15ac84c.json",
-      "loi_id": "DLR5L17N53699",
-      "loi_titre": "Proposition de loi visant au renforcement de l'attractivité de l'épargne salariale et à la mise en oeuvre d'une procédure de déblocage exceptionnelle",
-      "seance": "2026-12-15_seance-RUANR5L17S2027IDS31127-16d4e8b8305a.json",
-      "votes": "2026-12-15_faut-il-ecarter-la-loi-debloquant-une-partie-de-l-epargne_VTANR5L17V10428-e830a15ac84c.json"
     },
     "VTANR5L17V10429": {
       "categorie": "economie",
@@ -1231,7 +1135,6 @@
     "VTANR5L17V10496",
     "VTANR5L17V10217",
     "VTANR5L17V10221",
-    "VTANR5L17V10233",
     "VTANR5L17V10237",
     "VTANR5L17V10244",
     "VTANR5L17V10247",
@@ -1244,11 +1147,8 @@
     "VTANR5L17V10267",
     "VTANR5L17V10268",
     "VTANR5L17V10271",
-    "VTANR5L17V10272",
-    "VTANR5L17V10273",
     "VTANR5L17V10276",
     "VTANR5L17V10277",
-    "VTANR5L17V10279",
     "VTANR5L17V10281",
     "VTANR5L17V10283",
     "VTANR5L17V10287",
@@ -1272,19 +1172,15 @@
     "VTANR5L17V10387",
     "VTANR5L17V10395",
     "VTANR5L17V10396",
-    "VTANR5L17V10399",
     "VTANR5L17V10400",
     "VTANR5L17V10402",
     "VTANR5L17V10404",
     "VTANR5L17V10406",
     "VTANR5L17V10410",
     "VTANR5L17V10417",
-    "VTANR5L17V10420",
-    "VTANR5L17V10422",
     "VTANR5L17V10425",
     "VTANR5L17V10426",
     "VTANR5L17V10427",
-    "VTANR5L17V10428",
     "VTANR5L17V10429",
     "VTANR5L17V10452",
     "VTANR5L17V10457"
