@@ -43,7 +43,7 @@ fun EcranGroupe(
     val membres = remember(organeRef, etat.annuaire) { etat.annuaire.filter { it.groupe == organeRef } }
     val abstentions = etat.statistiques.abstentionsGroupes.find { it.id == organeRef }?.part
     PageBilan(
-        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, "Non compté", onOuvrir, onRetour,
+        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, ABSTENTION_NON_VOTE_OU_EGALITE, onOuvrir, onRetour,
         note = abstentions?.let { "Abstentions et non-votes de ses députés : ${it.taux}\u00A0%" },
         membres = membres, onDepute = onDepute,
     )
@@ -62,14 +62,14 @@ fun EcranDepute(
     }
     val nom = depute?.nom ?: "Député inconnu"
     PageBilan(
-        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, "Non compté", onOuvrir, onRetour, note = groupe?.nom,
+        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, ABSTENTION_OU_NON_VOTE, onOuvrir, onRetour, note = groupe?.nom,
     )
 }
 
 /** Titre, taux d'accord et compteurs, puis les listes en menus déroulants fermés. */
 @Composable
 private fun PageBilan(
-    id: String, nom: String, image: (@Composable () -> Unit)?, avec: VotesAvec, libelleSans: String,
+    id: String, nom: String, image: (@Composable () -> Unit)?, avec: VotesAvec, libelleAbstention: String,
     onOuvrir: (String) -> Unit, onRetour: () -> Unit, note: String?,
     membres: List<Depute> = emptyList(), onDepute: (String) -> Unit = {},
 ) {
@@ -106,7 +106,7 @@ private fun PageBilan(
                     }
                     Compteurs(
                         avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
-                        avec.nombre(null), libelleSans, ABSTENTION_OU_NON_VOTE,
+                        avec.nombre(null), NON_COMPTE, libelleAbstention,
                     )
                     val parCategorie = avec.parCategorie()
                     if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
@@ -119,12 +119,12 @@ private fun PageBilan(
             }
             val votes = { titre: String, scrutins: List<Scrutin> ->
                 volet(titre, scrutins, titre in ouverts, { basculer(titre) }, { "$titre-${it.uid}" }) { s ->
-                    CarteVote(s.fiche.titreSimple, s.date, Choix.deCode(avec.positions[s.uid]), libelleSans, ABSTENTION_OU_NON_VOTE) { onOuvrir(s.uid) }
+                    CarteVote(s.fiche.titreSimple, s.date, Choix.deCode(avec.positions[s.uid]), NON_COMPTE, libelleAbstention) { onOuvrir(s.uid) }
                 }
             }
             votes("Même choix que vous", avec.communs)
             votes("Choix différent", avec.opposes)
-            votes(libelleSans, avec.sansPosition)
+            votes(NON_COMPTE, avec.sansPosition)
             // Sans la position : elle influencerait le vote de l'utilisateur.
             volet(A_VOTER, avec.aVoter, A_VOTER in ouverts, { basculer(A_VOTER) }, { "$A_VOTER-${it.uid}" }) { s ->
                 CarteVote(s.fiche.titreSimple, s.date, null, "À voter") { onOuvrir(s.uid) }
@@ -137,6 +137,7 @@ private fun PageBilan(
 }
 
 private const val A_VOTER = "Pas encore votés par vous"
+private const val NON_COMPTE = "Non compté"
 
 private fun <T> LazyListScope.volet(
     titre: String, lignes: List<T>, ouvert: Boolean, onBasculer: () -> Unit, cle: (T) -> Any, ligne: @Composable (T) -> Unit,

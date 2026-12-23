@@ -23,19 +23,19 @@ class AccordTest {
             scrutin("V4", "A" to "pour", "D" to "pour"),
         )
         val votes = mapOf("V1" to Choix.POUR, "V2" to Choix.ABSTENTION, "V3" to Choix.POUR, "V9" to Choix.POUR)
-        assertEquals(listOf(Accord("C", 1, 1), Accord("A", 2, 3), Accord("B", 1, 3)), calculerAccords(votes, scrutins))
+        assertEquals(listOf(Accord("A", 2, 3), Accord("B", 1, 3), Accord("C", 1, 3)), calculerAccords(votes, scrutins))
         assertEquals(67, Accord("A", 2, 3).taux)
     }
 
     @Test
     fun `a taux egal, le plus de votes communs d'abord`() {
-        val scrutins = listOf(scrutin("V1", "A" to "pour", "B" to "pour"), scrutin("V2", "A" to null, "B" to "pour"))
+        val scrutins = listOf(scrutin("V1", "A" to "pour", "B" to "pour"), scrutin("V2", "B" to "pour"))
         val votes = mapOf("V1" to Choix.POUR, "V2" to Choix.POUR)
         assertEquals(listOf("B", "A"), calculerAccords(votes, scrutins).map { it.organeRef })
     }
 
     @Test
-    fun `les votes avec un groupe se partagent en communs, opposes et sans position`() {
+    fun `les votes avec un groupe se partagent en communs et opposes, une egalite valant abstention`() {
         val scrutins = listOf(
             scrutin("V1", "A" to "pour"), scrutin("V2", "A" to "contre"), scrutin("V3", "A" to null),
             scrutin("V4", "B" to "pour"), scrutin("V5", "A" to "pour"), scrutin("V6", "A" to "pour"),
@@ -43,8 +43,8 @@ class AccordTest {
         val votes = listOf("V1", "V2", "V3", "V4", "V5").associateWith { Choix.POUR }
         val avec = votesAvec("A", votes, scrutins)
         assertEquals(listOf("V1", "V5"), avec.communs.map { it.uid })
-        assertEquals(listOf("V2"), avec.opposes.map { it.uid })
-        assertEquals(listOf("V3"), avec.sansPosition.map { it.uid })
+        assertEquals(listOf("V2", "V3"), avec.opposes.map { it.uid })
+        assertEquals(emptyList<Scrutin>(), avec.sansPosition)
     }
 
     @Test
@@ -83,7 +83,7 @@ class AccordTest {
         fun choix(pour: Int, contre: Int, abstentions: Int) = choixDuGroupe(PositionGroupe("A", null, pour, contre, abstentions))
         assertEquals("pour", choix(2, 0, 2))
         assertEquals("contre", choix(1, 5, 5))
-        for ((pour, contre, abstentions) in listOf(Triple(1, 1, 0), Triple(5, 5, 5))) assertEquals(null, choix(pour, contre, abstentions))
+        for ((pour, contre, abstentions) in listOf(Triple(1, 1, 0), Triple(5, 5, 5))) assertEquals("abstention", choix(pour, contre, abstentions))
         assertEquals("abstention", choix(0, 0, 0))
     }
 }

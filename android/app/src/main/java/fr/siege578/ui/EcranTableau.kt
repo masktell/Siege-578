@@ -186,7 +186,7 @@ private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
         item {
             Text(
-                "Dans chaque catégorie, les partis du plus proche au plus éloigné de vos choix. À droite : votes identiques sur votes communs. S’abstenir et ne pas voter comptent pareil." +
+                "Dans chaque catégorie, les partis du plus proche au plus éloigné de vos choix. À droite : votes identiques sur votes comparés. S’abstenir, ne pas voter, ou une égalité entre pour et contre dans un parti comptent pareil." +
                     if (categories.any { it.votes < VOTES_FIABLES }) " Avec peu de votes, l’ordre change encore vite." else "",
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -261,7 +261,7 @@ private fun MoiAuTotal(etat: EtatApp, onGroupe: (String) -> Unit) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Vous avez voté ${etat.votes.size} fois", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Part des votes où votre choix est celui de la majorité du groupe. S’abstenir et ne pas voter comptent pareil. Un vote où le groupe a autant de pour que de contre est laissé de côté." +
+                    "Part des votes où votre choix est celui de la majorité du groupe. S’abstenir et ne pas voter comptent pareil, comme une égalité entre pour et contre dans le groupe." +
                         (if (etat.votes.size < VOTES_FIABLES) " Avec si peu de votes, ces chiffres varient encore beaucoup." else "") +
                         " Touchez un groupe pour voir le détail.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

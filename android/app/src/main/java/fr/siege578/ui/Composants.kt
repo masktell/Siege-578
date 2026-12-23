@@ -122,8 +122,9 @@ fun Legende(modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement
     }
 }
 
-/** Dans les statistiques, les deux comptent ensemble. */
+/** Dans les statistiques, tout cela compte ensemble. */
 const val ABSTENTION_OU_NON_VOTE = "Abstention / non-vote"
+const val ABSTENTION_NON_VOTE_OU_EGALITE = "Abstention / non-vote / égalité"
 
 /** Pour, contre, abstention, et ce qui reste s'il y en a. */
 @Composable
