@@ -75,6 +75,8 @@ Il faut un téléphone **Android**. L'application n'existe pas pour iPhone.
 2. Ouvrez le fichier téléchargé. Le téléphone demande l'autorisation d'installer une application qui ne vient pas du Play Store : acceptez.
 3. Ouvrez **Siège 578** et touchez « Actualiser » : un calendrier montre les jours où il y a de nouveaux votes. Choisissez vos jours, puis touchez « Importer ».
 
+Vous pouvez l'installer à tout moment, même longtemps après les premiers votes : le calendrier montre tout ce qui existe déjà, du mois le plus récent au plus ancien, et vous prenez seulement les jours qui vous intéressent. Les autres restent disponibles pour plus tard.
+
 Pour une mise à jour, refaites les étapes 1 et 2 : vos votes sont gardés.
 
 ## Bon à savoir
