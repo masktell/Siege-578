@@ -99,7 +99,7 @@ Une exécution en erreur n'est pas grave : l'état est enregistré quand même, 
 
 ## Les fichiers pour l'application
 
-Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range chaque dépôt dans un sous-dossier « Files from Preparateur on … » : l'application cherche dans tous les sous-dossiers. Un fichier n'est jamais modifié : chaque nom contient une empreinte du contenu, et un nouveau dépôt crée un nouveau fichier. L'application doit ignorer tout nom qui ne suit pas exactement ces formats.
+Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range chaque envoi dans un sous-dossier « Files from Preparateur on … », une centaine au plus par jour : le robot groupe donc ses fichiers, par envois de 4 Mo. L'application cherche dans tous les sous-dossiers. Un fichier n'est jamais modifié : chaque nom contient une empreinte du contenu, et un nouveau dépôt crée un nouveau fichier. L'application doit ignorer tout nom qui ne suit pas exactement ces formats.
 
 **`index-AAAAMMJJTHHMMSSZ.json`**, déposé en dernier. L'application prend le plus récent.
 
@@ -113,7 +113,7 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
       "id": "...", "titre": "...", "dernier_vote": "2026-12-17",
       "scrutins": [ { "uid": "VTANR5L17V...", "date": "2026-12-17", "categorie": "sante",
                       "fichier": "2026-12-17_titre-court_VTANR5L17V...-a1b2c3d4e5f6.json",
-                      "votes": "2026-12-17_votes-VTANR5L17V...-0a1b2c3d4e5f.json",
+                      "votes": "2026-12-17_titre-court_VTANR5L17V...-a1b2c3d4e5f6.json",
                       "seance": "2026-12-17_seance-RUANR5L17S...-9f8e7d6c5b4a.json", "debat": [262, 297] } ]
     }
   ]
@@ -146,6 +146,10 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
   "resultat": { "sort": "adopté", "votants": 0, "pour": 0, "contre": 0, "abstentions": 0 },
   "groupes": [
     { "organe_ref": "PO000000", "position": "pour", "pour": 0, "contre": 0, "abstentions": 0 }
+  ],
+  "deputes": [
+    { "id": "PA0000", "nom": "...", "groupe": "PO000000", "siege": 331, "vote": "pour", "delegation": true },
+    { "id": "PA0001", "nom": "...", "groupe": "PO000000", "siege": 332 }
   ]
 }
 ```
@@ -156,17 +160,7 @@ Dans les textes de la fiche, `**…**` marque le gras et `==…==` un chiffre à
 
 `position` vaut `pour`, `contre`, `abstention` ou `null` (égalité ou aucune voix). `a_verifier` à `true` signale une fiche qui n'a pas passé tous les contrôles (longueur, équilibre, relecture) : l'application peut l'indiquer. Une fiche où un nom de parti, de groupe ou de personne est détecté n'est jamais déposée. `debat_trouve` à `false` signale une fiche rédigée sans le débat.
 
-**`AAAA-MM-JJ_votes-UID-EMPREINTE.json`** : le vote de chaque député à ce scrutin. L'index le cite sous `votes`, absent si ce fichier n'a pas encore été déposé.
-
-```json
-{
-  "uid": "VTANR5L17V...",
-  "deputes": [
-    { "id": "PA0000", "nom": "...", "groupe": "PO000000", "siege": 331, "vote": "pour", "delegation": true },
-    { "id": "PA0001", "nom": "...", "groupe": "PO000000", "siege": 332 }
-  ]
-}
-```
+`deputes` donne le vote de chaque député. L'index cite sous `votes` le fichier qui le contient : celui de la fiche. Si ces votes n'ont pas pu être lus au moment du dépôt, ils arrivent plus tard dans un fichier à part, **`AAAA-MM-JJ_votes-UID-EMPREINTE.json`**, avec seulement `uid` et `deputes`.
 
 Sans `vote`, le député n'a pas voté. `cause` en donne la raison officielle quand elle existe : `PAN` (préside l'Assemblée) ou `PSE` (préside la séance). L'Assemblée ne publie les présences qu'en commission, jamais dans l'hémicycle : rien ne dit donc si un non-votant était absent. Les valeurs vides ou fausses sont omises.
 
@@ -191,7 +185,7 @@ Sans `vote`, le député n'a pas voté. `cause` en donne la raison officielle qu
 - `titre_officiel` : il nomme souvent des élus ;
 - les `groupes` à l'intérieur de chaque argument de la fiche ;
 - `resultat` ;
-- `groupes` (les positions et décomptes) du scrutin ;
+- `groupes` (les positions et décomptes) et `deputes` du scrutin ;
 - le compte rendu de la séance, qui nomme élus et groupes et donne le résultat.
 
 Ils s'affichent seulement une fois le vote donné.

@@ -51,7 +51,7 @@ data class LoiIndex(
 )
 
 /**
- * `votes` : fichier du vote de chaque député. `seance` : fichier du compte rendu, partagé par les scrutins du même jour.
+ * `votes` : fichier du vote de chaque député, le même que `fichier` s'il contient les deux. `seance` : fichier du compte rendu, partagé par les scrutins du même jour.
  * `debat` : place du débat de ce scrutin dans la séance, fin exclue. Chacun est absent tant qu'il n'a pas été déposé.
  * `date` : jour du vote, absent des anciens index. `categorie` : code de [Categorie].
  */

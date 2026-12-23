@@ -64,6 +64,11 @@ fun EcranParametres(onRetour: () -> Unit) =
     }
 
 private const val LIEN_GITHUB = "https://github.com/masktell"
+private val SOUTIEN = listOf(
+    "Siège 578 est gratuit et sans publicité. Mais il faut bien l’avouer : les députés votent beaucoup, parlent encore plus, et il leur arrive de parler longtemps pour ne pas dire grand-chose. Il faut bien que quelqu’un lise tout ça et fasse le tri !",
+    "Ce quelqu’un, c’est une intelligence artificielle. Elle ne s’endort jamais pendant les débats, mais elle se fait payer : quelques centimes par fiche, de ma poche.",
+    "Avec 1 € par mois, moins qu’un café au comptoir, vous lui offrez de quoi écrire une quinzaine de fiches pour tout le monde. Et vous vous épargnez des heures de discours : franchement, c’est une affaire. Merci ! ☕",
+)
 private const val LIEN_CAFE = "https://buymeacoffee.com/masktell"
 
 @Composable
@@ -72,10 +77,9 @@ fun EcranCredits(onRetour: () -> Unit) = Page("Crédits", onRetour) {
     val ouvrir = { lien: String -> runCatching { navigateur.openUri(lien) }; Unit } // sans navigateur, rien ne s'ouvre
     Text("Fait par masktell", style = MaterialTheme.typography.titleMedium)
     OutlinedButton({ ouvrir(LIEN_GITHUB) }, Modifier.fillMaxWidth()) { Text("github.com/masktell") }
-    Text(
-        "Siège 578 est gratuit et sans publicité. Si l’application vous plaît, un café aide à la faire vivre.",
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    for (paragraphe in SOUTIEN) {
+        Text(paragraphe, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
     Button({ ouvrir(LIEN_CAFE) }, Modifier.fillMaxWidth()) { Text("M’offrir un café avec Buy Me a Coffee") }
     Text(
         "Décor de l’hémicycle : photos de NonOmnisMoriar (CC BY-SA 3.0) et de Dev Jadiya (CC BY-SA 4.0), Wikimedia Commons, découpées et redressées.",

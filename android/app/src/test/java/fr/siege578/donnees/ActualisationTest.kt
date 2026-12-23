@@ -108,6 +108,21 @@ class ActualisationTest {
     }
 
     @Test
+    fun `une fiche qui contient le vote des deputes n'est telechargee qu'une fois`() = runBlocking {
+        val dossier = dossier()
+        dossier.fichiers["index-20261224T080000Z.json"] = INDEX_JSON.replace("\"$F_LOGEMENT\"", "\"$F_LOGEMENT\", \"votes\": \"$F_LOGEMENT\"")
+        val deputes = FORMAT.parseToJsonElement(votesJson()).jsonObject.getValue("deputes")
+        dossier.fichiers[F_LOGEMENT] = scrutinJson(LOGEMENT).trimEnd().removeSuffix("}") + ", \"deputes\": $deputes}"
+        assertEquals(Bilan(2, 0, details = 1), actualisation.lancer(dossier, JOURS))
+        assertEquals(1, dossier.lus.count { it == F_LOGEMENT })
+        assertEquals("Ana Élan", base.votes().details().first().single().lire().deputes[0].nom)
+        assertEquals(false, "deputes" in base.votes().scrutins().first()[0].json)
+        dossier.lus.clear()
+        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
+        assertEquals(false, F_LOGEMENT in dossier.lus)
+    }
+
+    @Test
     fun `seule la place de chaque debat est gardee, et la seance se lit en ligne`() = runBlocking {
         val dossier = dossier()
         dossier.fichiers["index-20261224T080000Z.json"] = INDEX_AVEC_SEANCE

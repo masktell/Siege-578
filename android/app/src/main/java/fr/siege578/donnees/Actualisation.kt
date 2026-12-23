@@ -32,10 +32,12 @@ class Actualisation(private val dao: VotesDao) {
         val lignes = dao.lignes().associateBy { it.uid }
         val presents = lignes.keys
         val aLire = attendus.filter { (loi, s) -> s.fichier !in connus && (s.uid in presents || jour(loi, s) in jours) }
+        val lus = mutableMapOf<String, ByteArray>() // un même fichier peut contenir la fiche et le vote des députés
         val nouveaux = aLire.mapNotNull { (loi, s) ->
             val contenu = fichiers[s.fichier]?.let(dossier::telecharger) ?: return@mapNotNull null
             val scrutin = lire<Scrutin>(contenu)?.takeIf { it.uid == s.uid } ?: return@mapNotNull null
-            ScrutinEntite(s.uid, loi.id, loi.titre, scrutin.date, s.fichier, avecCategorie(contenu.decodeToString(), s.categorie))
+            if (s.votes == s.fichier) lus[s.fichier] = contenu
+            ScrutinEntite(s.uid, loi.id, loi.titre, scrutin.date, s.fichier, avecCategorie(sansDeputes(contenu.decodeToString()), s.categorie))
         }
         val reclasses = attendus.mapNotNull { (_, s) ->
             val ligne = lignes[s.uid]?.takeIf { it.fichier == s.fichier && s.categorie != null } ?: return@mapNotNull null
@@ -47,9 +49,9 @@ class Actualisation(private val dao: VotesDao) {
         val detailsConnus = dao.fichiersDetails().toSet()
         val details = retenus.mapNotNull { (_, s) ->
             val nom = s.votes?.takeIf { it !in detailsConnus } ?: return@mapNotNull null
-            val contenu = fichiers[nom]?.let(dossier::telecharger) ?: return@mapNotNull null
-            lire<VotesDeputes>(contenu)?.takeIf { it.uid == s.uid } ?: return@mapNotNull null
-            DetailEntite(s.uid, nom, contenu.decodeToString())
+            val contenu = lus[nom] ?: fichiers[nom]?.let(dossier::telecharger) ?: return@mapNotNull null
+            val votes = lire<VotesDeputes>(contenu)?.takeIf { it.uid == s.uid } ?: return@mapNotNull null
+            DetailEntite(s.uid, nom, FORMAT.encodeToString(votes))
         }
         // Les comptes rendus sont lourds : seule leur place est gardée, et ils se lisent en ligne.
         val debats = retenus.mapNotNull { (_, s) ->
@@ -71,6 +73,12 @@ class Actualisation(private val dao: VotesDao) {
     suspend fun seance(dossier: Dossier, fichier: String): Seance = withContext(Dispatchers.IO) {
         val fileid = dossier.lister()[fichier] ?: throw ErreurPcloud(DEBAT_ABSENT, Raison.SERVICE)
         lire<Seance>(dossier.telecharger(fileid)) ?: throw ErreurPcloud(DEBAT_ABSENT, Raison.SERVICE)
+    }
+
+    /** Le vote des députés est gardé à part : la fiche se relit à chaque changement. */
+    private fun sansDeputes(json: String): String {
+        val objet = FORMAT.parseToJsonElement(json).jsonObject
+        return if ("deputes" in objet) JsonObject(objet - "deputes").toString() else json
     }
 
     private fun avecCategorie(json: String, code: String?): String =

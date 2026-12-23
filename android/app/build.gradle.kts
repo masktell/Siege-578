@@ -12,8 +12,8 @@ android {
         applicationId = "fr.siege578"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "2.3"
+        versionCode = 15
+        versionName = "2.4"
     }
     // Même clé que la version déjà installée : la mise à jour garde les votes. Cette clé reste sur le PC.
     buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }

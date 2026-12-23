@@ -91,6 +91,27 @@ def test_un_fichier_en_multipart(reseau):
     assert partie.get_payload(decode=True) == contenu
 
 
+def test_plusieurs_fichiers_par_envoi(reseau, monkeypatch):
+    monkeypatch.setattr(pcloud, "TAILLE_ENVOI", 10)
+    requetes = reseau({"result": 0}, {"result": 0}, {"result": 0})
+    DepotPcloud(US).deposer_lot([("a.json", b"1" * 4), ("b.json", b"2" * 6), ("c.json", b"3" * 20), ("d.json", b"4")])
+    envois = []
+    for r in requetes:
+        entete = f"Content-Type: {r.get_header('Content-type')}\r\n\r\n".encode()
+        message = email.message_from_bytes(entete + r.data, policy=HTTP)
+        envois.append([(p.get_filename(), len(p.get_payload(decode=True))) for p in message.iter_parts()])
+    assert envois == [[("a.json", 4), ("b.json", 6)], [("c.json", 20)], [("d.json", 1)]]
+    DepotPcloud(US).deposer_lot([])
+    assert len(requetes) == 3
+
+
+def test_une_reponse_illisible_est_montree_sans_le_code(reseau, caplog):
+    reseau(*[f"<html>{CODE} trop de dossiers".encode()] * 3)
+    with pytest.raises(ErreurDepot, match="trop de dossiers") as e:
+        DepotPcloud(US).deposer("a.json", b"{}")
+    assert CODE not in caplog.text + str(e.value)
+
+
 def test_explication_de_pcloud_au_journal_sans_le_code(reseau, caplog):
     reseau({"result": 2001, "error": f"Invalid name for {CODE}."})
     with pytest.raises(ErreurDepot, match="2001"):

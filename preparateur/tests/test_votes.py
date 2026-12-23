@@ -111,6 +111,17 @@ def test_mode_details_complete_sans_claude_puis_ne_fait_plus_rien(monde):  # noq
     assert len(monde.depot.noms) == 3
 
 
+def test_la_fiche_contient_le_vote_des_deputes(monde):  # noqa: F811
+    monde.scrutin(1, "2026-12-01", groupes=GROUPES)
+    monde.reponses("V1")
+    monde.lancer()
+    v1 = monde.depot.contenu("V1-")
+    assert v1["fiche"] and {d["id"]: d.get("vote") for d in v1["deputes"]} == {
+        "PA1": "pour", "PA2": "pour", "PA3": "contre", "PA4": "abstention", "PA5": None,
+    }
+    assert monde.etat.publies["V1"]["votes"] == monde.etat.publies["V1"]["fichier"]
+
+
 def test_un_detail_illisible_ne_bloque_pas_la_fiche(monde, monkeypatch, caplog):  # noqa: F811
     monde.scrutin(1, "2026-12-01")
     monde.reponses("V1")

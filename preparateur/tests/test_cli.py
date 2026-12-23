@@ -54,6 +54,10 @@ class FauxDepot:
     def noms(self):
         return [nom for nom, _ in self.fichiers]
 
+    def deposer_lot(self, fichiers):
+        for nom, contenu in fichiers:
+            self.deposer(nom, contenu)
+
     def contenu(self, debut):
         return json.loads([c for nom, c in self.fichiers if sujet(nom) == debut.rstrip("-")][-1])
 
@@ -140,14 +144,14 @@ def test_parcours_complet_en_mode_test(monde, caplog):
     etat = monde.etat
     assert etat.periodes == {"2026-S49": ["V1"], "2026-S50": ["V2"]}
     assert (etat.en_cours, etat.lot, sorted(etat.terminees)) == ({}, None, ["V1", "V2"])
-    assert [sujet(n) for n in monde.depot.noms] == ["V1", "V2", "votes", "votes", "seance", "seance", "groupes", "index"]
-    v1, v2, votes1, votes2, seance1, seance2, groupes, _ = monde.depot.noms
+    assert [sujet(n) for n in monde.depot.noms] == ["V1", "V2", "seance", "seance", "groupes", "index"]
+    v1, v2, seance1, seance2, groupes, _ = monde.depot.noms
     assert etat.publies == {
         "V1": {"loi_id": "DLR5L17N55071", "loi_titre": "Le logement", "date": "2026-12-01", "fichier": v1,
-               "categorie": "environnement", "votes": votes1,
+               "categorie": "environnement", "votes": v1,
                "seance": seance1, "debat": [1, 3]},
         "V2": {"loi_id": "DLR5L17N55071", "loi_titre": "Le logement", "date": "2026-12-08", "fichier": v2,
-               "categorie": "environnement", "votes": votes2,
+               "categorie": "environnement", "votes": v2,
                "seance": seance2, "debat": [1, 3]},
     }
     assert etat.fichier_groupes == groupes
@@ -215,7 +219,7 @@ def test_l_index_garde_les_anciennes_fiches_et_les_groupes_inchanges(monde):
     monde.reponses("V2")
     monde.maintenant += timedelta(days=1)
     monde.lancer()
-    assert [sujet(n) for n in monde.depot.noms[5:]] == ["V2", "votes", "seance", "index"]
+    assert [sujet(n) for n in monde.depot.noms[4:]] == ["V2", "seance", "index"]
     index = monde.depot.contenu("index-")
     assert index["groupes"] == groupes
     assert [s["uid"] for loi in index["lois"] for s in loi["scrutins"]] == ["V2", "V1"]
@@ -224,7 +228,7 @@ def test_l_index_garde_les_anciennes_fiches_et_les_groupes_inchanges(monde):
 # --- Pannes et reprises -----------------------------------------------------
 
 
-@pytest.mark.parametrize("refuse", ["V2", "votes", "seance", "groupes", "index"])
+@pytest.mark.parametrize("refuse", ["V2", "seance", "groupes", "index"])
 def test_echec_d_un_depot_puis_reprise_sans_claude(monde, refuse):
     monde.scrutin(1, "2026-12-01")
     monde.scrutin(2, "2026-12-08")
@@ -240,7 +244,7 @@ def test_echec_d_un_depot_puis_reprise_sans_claude(monde, refuse):
     clients = monde.clients
     monde.lancer()
     assert monde.clients == clients
-    assert [sujet(n) for n in monde.depot.noms] == ["V1", "V2", "votes", "votes", "seance", "seance", "groupes", "index"]
+    assert [sujet(n) for n in monde.depot.noms] == ["V1", "V2", "seance", "seance", "groupes", "index"]
     assert (monde.etat.en_cours, sorted(monde.etat.terminees)) == ({}, ["V1", "V2"])
 
 
@@ -250,7 +254,7 @@ def test_une_fiche_n_est_terminee_qu_apres_l_index(monde):
     vus = []
     monde.depot.a_chaque_depot = lambda: vus.append((monde.etat.en_cours["V1"]["etape"], monde.etat.terminees))
     monde.lancer()
-    assert vus == [("prete", [])] * 5
+    assert vus == [("prete", [])] * 4
 
 
 def test_exception_de_claude_les_fiches_pretes_sont_deposees(monde):
@@ -263,7 +267,7 @@ def test_exception_de_claude_les_fiches_pretes_sont_deposees(monde):
     monde.client.panne_comptage = RuntimeError("imprévu")
     with pytest.raises(RuntimeError, match="imprévu"):
         monde.lancer()
-    assert [sujet(n) for n in monde.depot.noms] == ["V1", "votes", "seance", "groupes", "index"]
+    assert [sujet(n) for n in monde.depot.noms] == ["V1", "seance", "groupes", "index"]
     assert monde.etat.terminees == ["V1"]
     assert list(monde.etat.en_cours) == ["V2"]
 
@@ -327,7 +331,7 @@ def test_une_fiche_qui_nomme_un_parti_n_est_pas_deposee(monde, caplog):
     monde.reponses("V2")
     monde.lancer()
     assert list(monde.etat.abandons) == ["V1"] and monde.etat.terminees == ["V2"]
-    assert [sujet(n) for n in monde.depot.noms] == ["V2", "votes", "seance", "groupes", "index"]
+    assert [sujet(n) for n in monde.depot.noms] == ["V2", "seance", "groupes", "index"]
     assert "1 abandon(s)" in caplog.messages[-1]
 
 

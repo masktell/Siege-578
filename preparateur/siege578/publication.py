@@ -52,8 +52,10 @@ def _position(g: PositionGroupe) -> str | None:
 
 
 def fichier_scrutin(
-    s: Scrutin, loi: tuple[str, str], fiche: dict, debat_trouve: bool, a_verifier: bool, raison: str = ""
+    s: Scrutin, loi: tuple[str, str], fiche: dict, debat_trouve: bool, a_verifier: bool, raison: str = "",
+    deputes: list[dict] | None = None,
 ) -> tuple[str, bytes]:
+    """Tout ce qui concerne un scrutin. `deputes` : voir `lignes_votes` ; la clé manque si ces votes n'ont pas pu être lus."""
     return _nommer(
         f"{s.date.isoformat()}_{_titre_court(fiche.get('titre_simple', ''))}_{s.uid}",
         {
@@ -83,11 +85,11 @@ def fichier_scrutin(
                 }
                 for g in s.groupes
             ],
-        },
+        } | ({} if deputes is None else {"deputes": deputes}),
     )
 
 
-def fichier_votes(uid: str, jour: date, votes: VotesDeputes, deputes: dict[str, Depute]) -> tuple[str, bytes]:
+def lignes_votes(jour: date, votes: VotesDeputes, deputes: dict[str, Depute]) -> list[dict]:
     """Vote de chaque député en fonction ce jour-là. Sans `vote`, il n'a pas voté.
 
     L'Assemblée ne publie les présences qu'en commission : rien ne dit si un non-votant était absent.
@@ -107,7 +109,12 @@ def fichier_votes(uid: str, jour: date, votes: VotesDeputes, deputes: dict[str, 
             "cause": None if v else votes.causes.get(ref),
         }
         lignes.append({k: x for k, x in ligne.items() if x})
-    return _nommer(f"{jour.isoformat()}_votes-{uid}", {"uid": uid, "deputes": lignes})
+    return lignes
+
+
+def fichier_votes(uid: str, jour: date, votes: VotesDeputes, deputes: dict[str, Depute]) -> tuple[str, bytes]:
+    """Votes des députés à part, pour une fiche déposée sans eux."""
+    return _nommer(f"{jour.isoformat()}_votes-{uid}", {"uid": uid, "deputes": lignes_votes(jour, votes, deputes)})
 
 
 def fichier_seance(ref: str, jour: date, paroles: list[Parole], acteurs: Acteurs) -> tuple[str, bytes]:

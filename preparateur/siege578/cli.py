@@ -41,6 +41,7 @@ from .publication import (
     fichier_seance,
     fichier_votes,
     horodatage,
+    lignes_votes,
 )
 from .selection import SelectionAleatoire, periodes_normales, periodes_test
 from .sources import ARCHIVES, ErreurSource, date_archive, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
@@ -114,8 +115,9 @@ def executer(
     if not tous:
         raise ErreurSource("L'archive des scrutins est vide.")
     complements = partial(_complements, dossier, tous)
+    votes = partial(_votes_deputes, dossier)
     if options.mode == "details":
-        _publier(etat, Preparation(), depot, maintenant, partial(enregistrer, etat, chemin), complements)
+        _publier(etat, Preparation(), depot, maintenant, partial(enregistrer, etat, chemin), complements, votes)
         return
     acteurs = lire_acteurs(dossier / "amo.zip")
     aujourdhui = maintenant().date()
@@ -151,7 +153,7 @@ def executer(
     publiees: dict[str, dict] = {}
     try:
         erreur = _rediger(etat, preparation, acteurs, creer_client, sauver, maintenant, attendre, DELAIS[options.mode])
-        publiees = _publier(etat, preparation, depot, maintenant, sauver, complements)
+        publiees = _publier(etat, preparation, depot, maintenant, sauver, complements, votes)
         if erreur is not None:
             raise erreur
         if erreur_tri is not None:
@@ -408,6 +410,19 @@ def _complements(dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -
     return resultat
 
 
+def _votes_deputes(dossier: Path, scrutins: list[Scrutin]) -> dict[str, list[dict]]:
+    """Vote de chaque député, à joindre aux fiches. En cas d'échec, elles partent sans, et `_ajouter_votes` complète."""
+    if not scrutins:
+        return {}
+    try:
+        votes = lire_votes(dossier / "scrutins.zip", {s.uid for s in scrutins})
+        deputes = lire_deputes(dossier / "amo.zip")
+        return {s.uid: lignes_votes(s.date, votes[s.uid], deputes) for s in scrutins}
+    except Exception as e:
+        journal.error("Fiches déposées sans les votes des députés (%s : %s).", type(e).__name__, e)
+        return {}
+
+
 def _ajouter_votes(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:
     scrutins = [s for s in tous if s.uid in publies and "votes" not in publies[s.uid]]
     if not scrutins:
@@ -439,7 +454,8 @@ def _ajouter_seances(sortie: Complements, dossier: Path, tous: list[Scrutin], pu
 
 
 def _publier(
-    etat: Etat, preparation: Preparation, depot: Depot, maintenant, sauver, complements: Callable[[dict], Complements]
+    etat: Etat, preparation: Preparation, depot: Depot, maintenant, sauver, complements: Callable[[dict], Complements],
+    votes: Callable[[list[Scrutin]], dict[str, list[dict]]],
 ) -> dict[str, dict]:
     """Dépose les fiches prêtes, les groupes s'ils ont changé, puis l'index ; renvoie les fiches déposées.
 
@@ -447,13 +463,17 @@ def _publier(
     """
     finies, fichiers = {}, []
     publies, refs = dict(etat.publies), set(etat.groupes_publies)
-    for uid, f in pretes(etat).items():
+    a_deposer = pretes(etat)
+    deputes = votes([preparation.dossiers[uid].scrutin for uid in a_deposer if uid in preparation.dossiers])
+    for uid, f in a_deposer.items():
         d = preparation.dossiers.get(uid)
         if d is None:
             continue
         debat_trouve = etat.en_cours[uid].get("debat_trouve", d.passage.trouve)
         try:
-            nom, contenu = fichier_scrutin(d.scrutin, d.loi, f["fiche"], debat_trouve, f["a_verifier"], etat.raisons.get(uid, ""))
+            nom, contenu = fichier_scrutin(
+                d.scrutin, d.loi, f["fiche"], debat_trouve, f["a_verifier"], etat.raisons.get(uid, ""), deputes.get(uid),
+            )
         except Exception as e:
             preparation.ecarter(uid, e)
             continue
@@ -463,19 +483,19 @@ def _publier(
         publies[uid] = {
             "loi_id": d.loi[0], "loi_titre": d.loi[1], "date": d.scrutin.date.isoformat(), "fichier": nom,
             "categorie": f["fiche"]["categorie"],
-        }
+        } | ({"votes": nom} if uid in deputes else {})
     ajoutes = complements(publies)
     if not finies and not ajoutes.ajouts:
         return {}
-    for nom, contenu in [*fichiers, *ajoutes.fichiers.items()]:
-        depot.deposer(nom, contenu)
+    fichiers += ajoutes.fichiers.items()
     publies |= {uid: {**publies[uid], **ajout} for uid, ajout in ajoutes.ajouts.items()}
     nom_groupes = etat.fichier_groupes
     if finies or nom_groupes is None:
         connus = [Groupe(organe_ref=ref, **g) for ref, g in etat.groupes.items()]
         nom_groupes, contenu = fichier_groupes(connus, refs)
         if nom_groupes != etat.fichier_groupes:
-            depot.deposer(nom_groupes, contenu)
+            fichiers.append((nom_groupes, contenu))
+    depot.deposer_lot(fichiers)
     depot.deposer(*fichier_index(publies, nom_groupes, maintenant()))
 
     etat.publies, etat.groupes_publies, etat.fichier_groupes = publies, sorted(refs), nom_groupes
