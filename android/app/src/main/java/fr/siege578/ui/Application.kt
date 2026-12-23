@@ -69,7 +69,7 @@ private const val GROUPE = "groupe:"
 private const val DEPUTE = "depute:"
 private const val DEBAT = "debat:"
 
-private val ONGLETS = listOf("À voter", "Tous", "Tableau de bord", "Recherche")
+private val ONGLETS = listOf("À voter", "Votés", "Tableau de bord", "Recherche")
 
 @Composable
 fun Application(modele: VotesViewModel) {
@@ -143,9 +143,9 @@ fun Application(modele: VotesViewModel) {
     }
 }
 
-/** Nombre de votes à faire, puis de tous les votes, pour les deux premiers onglets ; rien tant qu'il n'y en a aucun. */
+/** Nombre de votes à faire, puis de votes faits, pour les deux premiers onglets ; rien tant qu'il n'y en a aucun. */
 fun nombresDeVotes(etat: EtatApp): List<Int> =
-    if (etat.scrutins.isEmpty()) emptyList() else listOf(etat.scrutins.count { it.uid !in etat.votes }, etat.scrutins.size)
+    if (etat.scrutins.isEmpty()) emptyList() else etat.scrutins.count { it.uid in etat.votes }.let { faits -> listOf(etat.scrutins.size - faits, faits) }
 
 /** Onglets sur une seule ligne, plus larges quand leur nom est long. `nombres` s'affichent après les premiers titres. */
 @Composable

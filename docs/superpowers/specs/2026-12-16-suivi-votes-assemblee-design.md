@@ -197,7 +197,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 │ Budget 2027                         │   │ Ce qu'on vote · Pourquoi         │
 │   • Vote final            ✔ Contre  │   │ Pour · Contre (fond)             │
 │─────────────────────────────────────│   │ Contre (insuffisant)             │
-│ [À voter] [Tous] [Tableau de bord]  │   │ [ Pour ] [ Contre ] [ Abstention ]│
+│ [À voter] [Votés] [Tableau de bord] │   │ [ Pour ] [ Contre ] [ Abstention ]│
 └─────────────────────────────────────┘   │ — après votre vote —             │
                                           │ Adopté 76–60 · positions groupes │
 ┌ Tableau de bord ────────────────────┐   └──────────────────────────────────┘
@@ -208,7 +208,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 └─────────────────────────────────────┘
 ```
 
-1. **Liste** : « À voter » et « Tous », chacun rangé par date ou par catégorie, toujours du plus récent au plus ancien. Par catégorie, un camembert donne la part de chacune.
+1. **Liste** : « À voter » (les textes sans réponse) et « Votés » (ceux où l'utilisateur a voté), chacun rangé par date ou par catégorie, toujours du plus récent au plus ancien. Par catégorie, un camembert donne la part de chacune.
 2. **Vote** : la fiche, les trois boutons, puis, **seulement après le vote**, le résultat et la position de chaque groupe. L'utilisateur peut modifier son vote ensuite.
 3. **Tableau de bord** : le taux d'accord avec chaque groupe.
 

@@ -121,13 +121,13 @@ class EcransTest {
     }
 
     @Test
-    fun `les onglets disent combien de votes restent et combien il y en a`() {
+    fun `les onglets disent combien de votes restent et combien sont faits`() {
         assertEquals(listOf(0, 1), nombresDeVotes(vote))
-        assertEquals(listOf(1, 1), nombresDeVotes(vote.copy(votes = emptyMap())))
+        assertEquals(listOf(1, 0), nombresDeVotes(vote.copy(votes = emptyMap())))
         assertEquals(emptyList<Int>(), nombresDeVotes(EtatApp(charge = true)))
-        page.setContent { Onglets(listOf("À voter", "Tous", "Recherche"), 0, listOf(12, 69)) {} }
+        page.setContent { Onglets(listOf("À voter", "Votés", "Recherche"), 0, listOf(12, 69)) {} }
         page.onNode(hasText("À voter") and hasText("12")).assertIsSelected()
-        page.onNode(hasText("Tous") and hasText("69")).assertExists()
+        page.onNode(hasText("Votés") and hasText("69")).assertExists()
     }
 
     @Test
@@ -196,22 +196,30 @@ class EcransTest {
         page.onNode(hasText("Non classé") and hasText("1 · 100\u00A0%")).assertExists()
         page.onNodeWithText("Par date").performClick()
         aVoter = false
+        compte("Titre simple VTANR5L17V10446", 0)
         compte("Déjà voté", 1)
         compte("Votre vote", 0) // la couleur le dit, et la description pour les lecteurs d'écran
         page.onNode(hasText("Déjà voté") and hasStateDescription("Contre")).assertExists()
-        compte("15/12/26", 2)
+        compte("15/12/26", 1)
         for (secret in secrets) compte(secret, 0)
     }
 
     @Test
-    fun `tous les votes se rangent par date ou par categorie, avec leur part`() {
+    fun `sans aucun vote fait, la liste des votes faits renvoie vers a voter`() {
+        page.setContent { EcranListe(vote.copy(votes = emptyMap()), aVoter = false, onOuvrir = {}) }
+        page.onNodeWithText("« À voter »", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `les votes faits se rangent par date ou par categorie, avec leur part`() {
         fun vote(uid: String, date: String, code: String?) =
             FORMAT.decodeFromString<Scrutin>(scrutinJson(uid, date, titreSimple = "Texte $uid")).copy(categorie = code)
         val lois = listOf(
             LoiVotes("L1", "Loi une", listOf(vote("A", "2026-12-01", "etat"), vote("B", "2026-12-09", "sante"))),
             LoiVotes("L2", "Loi deux", listOf(vote("C", "2026-12-05", "sante"), vote("D", "2026-12-04", null))),
         )
-        page.setContent { EcranListe(EtatApp(charge = true, lois = lois), aVoter = false, onOuvrir = {}) }
+        val votes = listOf("A", "B", "C", "D").associateWith { Choix.POUR }
+        page.setContent { EcranListe(EtatApp(charge = true, lois = lois, votes = votes), aVoter = false, onOuvrir = {}) }
         fun ordre() = listOf("A", "B", "C", "D").sortedBy { page.onNodeWithText("Texte $it").fetchSemanticsNode().positionInRoot.y }
         assertEquals(listOf("B", "C", "D", "A"), ordre())
         compte("Santé", 0)

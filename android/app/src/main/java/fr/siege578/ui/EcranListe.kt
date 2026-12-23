@@ -43,12 +43,13 @@ fun dateCourte(date: String): String = try {
 @Composable
 fun EcranListe(etat: EtatApp, aVoter: Boolean, onOuvrir: (String) -> Unit) {
     if (!etat.charge) return
-    val visibles = if (aVoter) etat.scrutins.filter { it.uid !in etat.votes } else etat.scrutins
+    val visibles = etat.scrutins.filter { (it.uid in etat.votes) != aVoter }
     if (visibles.isEmpty()) {
         when {
             etat.enCours -> Vide("Recherche des votes…")
             etat.lois.isEmpty() -> Vide("Aucun vote pour le moment. Touchez la flèche ronde, en haut, pour choisir les jours à importer.")
-            else -> Vide("Vous avez voté partout. Retrouvez vos votes dans « Tous ».")
+            aVoter -> Vide("Vous avez voté partout. Retrouvez vos votes dans « Votés ».")
+            else -> Vide("Vous n’avez pas encore voté. Les textes vous attendent dans « À voter ».")
         }
         return
     }
