@@ -33,6 +33,7 @@ import fr.siege578.donnees.FORMAT
 import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.HOTE_EUROPE
 import fr.siege578.donnees.LIEN_LECTURE
+import fr.siege578.donnees.PositionGroupe
 import fr.siege578.donnees.SEANCE_JSON
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.Seance
@@ -232,6 +233,27 @@ class EcransTest {
         compte("2 votes identiques sur 3", 1)
         page.onNodeWithText("Groupe Alpha").performClick()
         assertEquals("PO1", touche)
+    }
+
+    @Test
+    fun `chaque categorie montre ses trois partis les plus proches, puis tous`() {
+        val partis = listOf("Alpha", "Beta", "Gamma", "Delta").associateWith { GroupeEntite(organeRef = it, nom = it, sigle = it.take(3).uppercase(), couleur = "#00AAFF") }
+        val vote = scrutin.copy(categorie = "sante", groupes = partis.keys.map { PositionGroupe(it, if (it == "Delta") "contre" else "pour", 1, 0, 0) })
+        var touche: String? = null
+        page.setContent {
+            EcranTableau(
+                EtatApp(charge = true, lois = listOf(LoiVotes("L1", "Loi", listOf(vote))), votes = mapOf(vote.uid to Choix.POUR), groupes = partis),
+                onGroupe = { touche = it },
+            )
+        }
+        page.onNodeWithText("Par catégorie").performClick()
+        compte("Santé", 1)
+        compte("Logement et transports", 0)
+        page.onNodeWithContentDescription("Alpha : 100 %, 1 vote identique sur 1").assertExists()
+        page.onNodeWithContentDescription("Delta : 0 %, 0 vote identique sur 1").assertDoesNotExist()
+        page.onNodeWithText("Voir les 4 partis").performClick()
+        page.onNodeWithContentDescription("Delta : 0 %, 0 vote identique sur 1").performClick()
+        assertEquals("Delta", touche)
     }
 
     @Test

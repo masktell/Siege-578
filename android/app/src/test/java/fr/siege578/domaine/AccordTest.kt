@@ -1,5 +1,6 @@
 package fr.siege578.domaine
 
+import fr.siege578.donnees.Categorie
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.FORMAT
 import fr.siege578.donnees.PositionGroupe
@@ -48,4 +49,20 @@ class AccordTest {
 
     @Test
     fun `sans vote, aucun accord`() = assertEquals(emptyList<Accord>(), calculerAccords(emptyMap(), listOf(scrutin("V1", "A" to "pour"))))
+
+    @Test
+    fun `chaque categorie classe les groupes sur ses seuls votes`() {
+        val scrutins = listOf(
+            scrutin("V1", "A" to "pour", "B" to "contre").copy(categorie = "logement"),
+            scrutin("V2", "A" to "contre", "B" to "pour").copy(categorie = "sante"),
+            scrutin("V3", "A" to "contre", "B" to "pour").copy(categorie = "ecole"),
+        )
+        assertEquals(
+            listOf(
+                AccordsCategorie(Categorie.SANTE, 1, listOf(Accord("B", 1, 1), Accord("A", 0, 1))),
+                AccordsCategorie(Categorie.LOGEMENT, 1, listOf(Accord("A", 1, 1), Accord("B", 0, 1))),
+            ),
+            accordsParCategorie(mapOf("V1" to Choix.POUR, "V2" to Choix.POUR), scrutins),
+        )
+    }
 }

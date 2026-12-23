@@ -25,7 +25,7 @@ Pas besoin de s'y connaître en politique : chaque texte est expliqué avec des 
 1. **Vous choisissez les jours** dont vous voulez les votes, sur un calendrier.
 2. **Vous lisez** un exemple concret, ce qu'on vote exactement, ce qui changerait, et les arguments pour et contre.
 3. **Vous votez** pour, contre ou abstention. Ensuite seulement, l'application montre ce qu'ont fait les députés.
-4. **Vous vous situez** : le tableau de bord dit avec quels partis vous êtes le plus souvent d'accord.
+4. **Vous vous situez** : le tableau de bord dit avec quels partis vous êtes le plus souvent d'accord, au total et dans chaque catégorie (santé, logement…).
 5. **Parti par parti**, ou député par député, vous voyez vos accords dans chaque domaine : santé, logement, école…
 6. **Par grand domaine**, vous retrouvez vos votes et la part de chacun.
 

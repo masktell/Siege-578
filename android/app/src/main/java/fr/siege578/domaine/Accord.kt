@@ -65,3 +65,11 @@ fun calculerAccords(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<Ac
                 .thenByDescending { it.communs }
                 .thenBy { it.organeRef },
         )
+
+/** Dans une catégorie : combien de fois l'utilisateur y a voté, et les groupes du plus proche au plus éloigné. */
+data class AccordsCategorie(val categorie: Categorie, val votes: Int, val accords: List<Accord>)
+
+/** Seules les catégories où l'utilisateur a voté, dans leur ordre d'affichage. */
+fun accordsParCategorie(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<AccordsCategorie> =
+    scrutins.filter { it.uid in votes }.groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
+        .map { (categorie, faits) -> AccordsCategorie(categorie, faits.size, calculerAccords(votes, faits)) }
