@@ -193,6 +193,7 @@ def test_une_fiche_mal_notee_est_corrigee_puis_signalee(monde, caplog):
     monde.reponses("V1", suite=[reussi(trop), reussi(FICHE), reussi(NON)])
     monde.lancer()
     assert monde.depot.contenu("V1-")["a_verifier"] is True
+    assert monde.etat.remarques["V1"] and "V1 à vérifier : " in caplog.text
     assert "1 à vérifier" in caplog.messages[-1]
 
 

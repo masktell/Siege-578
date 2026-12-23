@@ -500,7 +500,10 @@ def _publier(
     depot.deposer(*fichier_index(publies, nom_groupes, maintenant()))
 
     etat.publies, etat.groupes_publies, etat.fichier_groupes = publies, sorted(refs), nom_groupes
-    for uid in finies:
+    for uid, f in finies.items():
+        if f["a_verifier"]:
+            etat.remarques[uid] = etat.en_cours[uid]["motifs"]
+            journal.info("%s à vérifier : %s", uid, " | ".join(etat.remarques[uid]))
         del etat.en_cours[uid]
         etat.terminees.append(uid)
         etat.raisons.pop(uid, None)
