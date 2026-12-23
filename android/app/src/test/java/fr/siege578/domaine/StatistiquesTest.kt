@@ -36,18 +36,16 @@ class StatistiquesTest {
     fun `les groupes sont classes, les non-inscrits sans cohesion`() {
         assertEquals(2, s.scrutins)
         // La présidence de séance de PA3 n'est pas un vote manqué.
-        assertEquals(listOf(Triple("NI", 2, 2), Triple("PO1", 4, 5)), s.participationGroupes.lignes())
-        assertEquals(listOf(Triple("PO1", 1, 4), Triple("NI", 0, 2)), s.abstentionsGroupes.lignes())
+        assertEquals(listOf(Triple("PO1", 2, 5), Triple("NI", 0, 2)), s.abstentionsGroupes.lignes())
         assertEquals(listOf(Triple("PO1", 3, 4)), s.cohesionGroupes.lignes())
         assertEquals(75, s.cohesionGroupes.single().part.taux)
     }
 
     @Test
     fun `seuls les deputes concernes sont classes`() {
-        assertEquals(listOf(Triple("PA3", 1, 1)), s.abstentionsDeputes.lignes())
+        assertEquals(listOf(Triple("PA3", 1, 1), Triple("PA2", 1, 2)), s.abstentionsDeputes.lignes())
         assertEquals(listOf(Triple("PA3", 1, 1)), s.differentsDeputes.lignes())
-        assertEquals(listOf(Triple("PA2", 1, 2)), s.nonVotantsDeputes.lignes())
-        assertEquals("Zoé Trois", s.abstentionsDeputes.single().nom)
+        assertEquals("Zoé Trois", s.abstentionsDeputes.first().nom)
     }
 
     @Test
@@ -57,7 +55,16 @@ class StatistiquesTest {
             mapOf("V2" to listOf(VoteDepute("PA1", "Ana Un", "PO1", vote = "abstention")), "V1" to listOf(VoteDepute("PA1", "Ana Un", "PO1"))),
             emptySet(),
         )
-        for (rangs in listOf(s.abstentionsDeputes, s.differentsDeputes, s.nonVotantsDeputes)) assertEquals(listOf(Triple("PA1", 1, 2)), rangs.lignes())
+        assertEquals(listOf(Triple("PA1", 2, 2)), s.abstentionsDeputes.lignes())
+        assertEquals(listOf(Triple("PA1", 1, 2)), s.differentsDeputes.lignes())
+    }
+
+    @Test
+    fun `ne pas voter une motion de censure n'est pas une abstention`() {
+        val motion = scrutins[0].copy(type = "motion de censure")
+        val s = statistiques(listOf(motion), mapOf("V2" to listOf(VoteDepute("PA1", "Ana Un", "PO1"), VoteDepute("PA2", "Bob Deux", "PO1", vote = "pour"))), emptySet())
+        assertEquals(emptyList<Rang>(), s.abstentionsDeputes)
+        assertEquals(listOf(Triple("PO1", 0, 1)), s.abstentionsGroupes.lignes())
     }
 
     @Test

@@ -230,7 +230,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Le préparateur dépose ces données (fichier séparé de la fiche, une liste commune des députés avec nom, groupe et siège). Aucun appel à l'IA, donc sans coût.
    - Présences vérifiées le 2026-12-23 dans l'agenda officiel (`vp/reunions/Agenda.json.zip`) : 3 755 réunions de commission ont une liste de présents, aucune des 1 241 séances publiques. L'application affiche donc seulement « Non-votant ».
    - Position des sièges : relevée sur le plan officiel du site (`/dyn/vos-deputes/hemicycle`), dont les numéros sont ceux de `numPlace`. Les 574 députés y ont une place.
-   - Une page par député et par groupe : taux d'accord, votes identiques et différents par catégorie, nombre de pour, contre, abstentions et votes non exprimés, puis les listes de votes.
+   - Une page par député et par groupe : taux d'accord, votes identiques et différents par catégorie, nombre de pour, de contre et d'abstentions ou non-votes, puis les listes de votes.
 9. **Charte graphique** : thème sombre « cyber supervision », sérieux mais pas neutre.
    - Code couleur à la place du texte : vert pour, rouge contre, gris abstention. Une description reste disponible pour les lecteurs d'écran. Avant le vote, les trois boutons gardent la même couleur, pour n'en favoriser aucun.
    - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).
@@ -242,9 +242,9 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Constat : l'Assemblée donne un nouvel identifiant à un groupe renommé ou recréé, et le champ `organePrecedentRef` est vide. Exemple : `PO847173` (jusqu'au 2025-07-10) puis `PO872880` (UDR, depuis le 2025-09-08), 15 députés communs sur 16.
 12. **Images** : la photo officielle sur la page d'un député, prise à la volée sur le site de l'Assemblée (`/dyn/static/tribun/17/photos/carre/NUMERO.jpg`) et jamais enregistrée. Aucun logo de groupe n'y est publié : la page d'un parti montre seulement son nom.
 13. **Hémicycle en 3D** : les vraies places, vues de trois quarts à l'ouverture, sièges colorés selon le vote. Un doigt fait tourner la salle, deux doigts l'agrandissent. C'est la salle réelle (colonnes, balcon, galeries, tapisserie, tribune) d’après de vraies photos libres ; les murs disparaissent vus de dessus ou de dos ; les non-votants gardent le velours rouge sombre.
-14. **Statistiques** : des sous-onglets dans le tableau de bord. « Moi » reprend l'accord avec les partis, au total ou par catégorie (un graphique chacune, du parti le plus proche au plus éloigné) ; d'autres classent partis et députés : le plus d'abstentions, la participation, les votes contre leur propre groupe, la cohésion des groupes. Les pages d’un parti et d’un député et la recherche portent elles aussi sur tous les votes de l’application ; un texte pas encore voté y figure sans le choix du parti ou du député, et chaque ligne de classement écrit son calcul en toutes lettres.
+14. **Statistiques** : des sous-onglets dans le tableau de bord. « Moi » reprend l'accord avec les partis, au total ou par catégorie (un graphique chacune, du parti le plus proche au plus éloigné) ; d'autres classent partis et députés : le plus d'abstentions et de non-votes, les votes contre leur propre groupe, la cohésion des groupes. Les pages d’un parti et d’un député et la recherche portent elles aussi sur tous les votes de l’application ; un texte pas encore voté y figure sans le choix du parti ou du député, et chaque ligne de classement écrit son calcul en toutes lettres.
    - Les classements portent sur tous les scrutins présents dans l'application, que l'utilisateur y ait voté ou non. Le calcul se fait sur le téléphone.
-   - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un vote manqué.
+   - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un non-vote.
 15. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
 16. **Lire le débat** : le compte rendu officiel, mis en forme, avec les orateurs à la couleur de leur groupe. Il s'ouvre sur le débat du vote ; « Toute la séance » montre le reste. Il est téléchargé à l'ouverture ; la fiche et le vote des députés, eux, restent sur le téléphone. Visible seulement après le vote, car il nomme élus et groupes et donne le résultat.
 
@@ -256,6 +256,9 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 
 **Calcul du taux d'accord :**
 - Pour chaque groupe : le nombre de scrutins où le vote de l'utilisateur est égal à la `positionMajoritaire` du groupe, divisé par le nombre de scrutins où les deux ont une position.
+- Dans toutes les statistiques, s'abstenir et ne pas voter comptent pour la même chose : « Abstention / non-vote ». Un groupe dont aucun député n'a voté a donc cette position, et l'abstention de l'utilisateur lui correspond.
+- La majorité d'un groupe se calcule sur ses seuls votants : compter les absents la mettrait presque toujours en abstention.
+- Une motion de censure ne recense que les « pour » : un non-vote n'y est pas compté comme une abstention.
 - Une abstention qui rencontre une abstention compte comme un accord.
 - Si un groupe n'a pas de position majoritaire (égalité), le scrutin est exclu pour ce groupe.
 - Tous les scrutins ont le même poids.

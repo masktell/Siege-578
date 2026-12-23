@@ -11,7 +11,7 @@ data class Depute(val id: String, val nom: String, val groupe: String?)
 typealias Details = Map<String, List<VoteDepute>>
 
 fun votesAvecDepute(id: String, votes: Map<String, Choix>, scrutins: List<Scrutin>, details: Details): VotesAvec =
-    comparer(votes, scrutins) { s -> details[s.uid]?.find { it.id == id }?.let { Position(it.vote) } }
+    comparer(votes, scrutins) { s -> details[s.uid]?.find { it.id == id }?.let { Position(s.choixDuDepute(it)) } }
 
 /** Chaque député nommé, avec son groupe le plus récent, trié par nom de famille. */
 fun annuaire(scrutins: List<Scrutin>, details: Details): List<Depute> {

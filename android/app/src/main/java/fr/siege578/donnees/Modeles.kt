@@ -85,7 +85,10 @@ data class Scrutin(
     val categorie: String? = null,
     val resultat: Resultat,
     val groupes: List<PositionGroupe>,
-)
+) {
+    /** Une motion de censure ne compte que les « pour » : y rester sans voter, c'est ne pas la soutenir, pas s'abstenir. */
+    val seulsLesPour: Boolean get() = type == "motion de censure"
+}
 
 @Serializable
 data class Loi(val id: String, val titre: String)

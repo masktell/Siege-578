@@ -14,15 +14,15 @@ data class Rang(val id: String, val nom: String?, val groupe: String?, val part:
 /** Classements sur tous les scrutins reçus, que l'utilisateur y ait voté ou non. */
 data class Statistiques(
     val scrutins: Int = 0,
-    val participationGroupes: List<Rang> = emptyList(),
+    /** Abstentions et non-votes ensemble, comme pour les députés. */
     val abstentionsGroupes: List<Rang> = emptyList(),
     val cohesionGroupes: List<Rang> = emptyList(),
     val abstentionsDeputes: List<Rang> = emptyList(),
     val differentsDeputes: List<Rang> = emptyList(),
-    val nonVotantsDeputes: List<Rang> = emptyList(),
 )
 
-private class Ligne(val depute: String, val groupe: String?, val vote: String?, val position: String?)
+/** `choix` : le vote, où ne pas voter compte comme une abstention. */
+private class Ligne(val depute: String, val groupe: String?, val vote: String?, val choix: String, val position: String?)
 
 /**
  * `sansConsigne` : les non-inscrits, qui ne forment pas un groupe ; ni cohésion, ni écart avec lui.
@@ -34,9 +34,8 @@ fun statistiques(scrutins: List<Scrutin>, details: Details, sansConsigne: Set<St
     val lignes = connus.flatMap { s ->
         val positions = s.groupes.associate { it.organeRef to it.position }
         details.getValue(s.uid)
-            // Qui préside ne peut pas voter : ce n'est pas un vote manqué.
-            .filter { it.cause == null || it.vote != null }
-            .map { Ligne(it.id, it.groupe, it.vote, positions[it.groupe].takeIf { _ -> it.groupe !in sansConsigne }) }
+            .mapNotNull { d -> s.choixDuDepute(d)?.let { d to it } }
+            .map { (it, choix) -> Ligne(it.id, it.groupe, it.vote, choix, positions[it.groupe].takeIf { _ -> it.groupe !in sansConsigne }) }
     }
     val decomptes = connus.flatMap { it.groupes }.groupBy { it.organeRef }
 
@@ -59,19 +58,14 @@ fun statistiques(scrutins: List<Scrutin>, details: Details, sansConsigne: Set<St
 
     return Statistiques(
         scrutins = connus.size,
-        participationGroupes = groupes { ref -> parGroupe[ref]?.let { l -> part(l.count { it.vote != null }, l.size) } },
-        abstentionsGroupes = groupes { ref ->
-            val d = decomptes.getValue(ref)
-            part(d.sumOf { it.abstentions }, d.sumOf { it.pour + it.contre + it.abstentions })
-        },
+        abstentionsGroupes = groupes { ref -> parGroupe[ref]?.let { l -> part(l.count { it.choix == "abstention" }, l.size) } },
         cohesionGroupes = groupes { ref ->
             val d = decomptes.getValue(ref)
             if (ref in sansConsigne) null
             else part(d.sumOf { maxOf(it.pour, it.contre, it.abstentions) }, d.sumOf { it.pour + it.contre + it.abstentions })
         },
-        abstentionsDeputes = deputes { it.vote == "abstention" },
+        abstentionsDeputes = deputes { it.choix == "abstention" },
         differentsDeputes = deputes { it.vote != null && it.position != null && it.vote != it.position },
-        nonVotantsDeputes = deputes { it.vote == null },
     )
 }
 

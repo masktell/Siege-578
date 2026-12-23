@@ -12,7 +12,7 @@ import org.junit.Test
 class AccordTest {
     private fun scrutin(uid: String, vararg positions: Pair<String, String?>) =
         FORMAT.decodeFromString<Scrutin>(scrutinJson(uid))
-            .copy(groupes = positions.map { (ref, p) -> PositionGroupe(ref, p, 0, 0, 0) })
+            .copy(groupes = positions.map { (ref, p) -> PositionGroupe(ref, p, if (p == null) 1 else 0, if (p == null) 1 else 0, 0) })
 
     @Test
     fun `accords comptes par groupe, abstention comprise, du plus proche au plus eloigne`() {
@@ -64,5 +64,20 @@ class AccordTest {
             ),
             accordsParCategorie(mapOf("V1" to Choix.POUR, "V2" to Choix.POUR), scrutins),
         )
+    }
+
+    @Test
+    fun `un groupe dont personne n'a vote compte comme une abstention, sauf a une motion de censure`() {
+        val absent = listOf(PositionGroupe("A", null, 0, 0, 0))
+        val scrutins = listOf(
+            scrutin("V1").copy(groupes = absent), scrutin("V2").copy(groupes = absent),
+            scrutin("V3").copy(groupes = absent, type = "motion de censure"),
+        )
+        val votes = mapOf("V1" to Choix.ABSTENTION, "V2" to Choix.POUR, "V3" to Choix.CONTRE)
+        assertEquals(listOf(Accord("A", 1, 2)), calculerAccords(votes, scrutins))
+        val avec = votesAvec("A", votes, scrutins)
+        assertEquals(listOf("V1"), avec.communs.map { it.uid })
+        assertEquals(listOf("V3"), avec.sansPosition.map { it.uid })
+        assertEquals(2, avec.nombre(Choix.ABSTENTION))
     }
 }

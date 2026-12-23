@@ -18,13 +18,14 @@ class DeputesTest {
     )
 
     @Test
-    fun `les votes d'un depute se partagent en identiques, differents et non-votant`() {
+    fun `les votes d'un depute se partagent en identiques et differents, un non-vote valant abstention`() {
         val avec = votesAvecDepute("PA1", votes, scrutins, details)
         assertEquals(listOf("V1"), avec.communs.map { it.uid })
-        assertEquals(listOf("V2"), avec.opposes.map { it.uid })
-        assertEquals(listOf("V3"), avec.sansPosition.map { it.uid })
-        assertEquals(mapOf("V1" to "pour", "V2" to "contre", "V3" to null), avec.positions)
-        assertEquals(Accord("PA1", 1, 2), avec.accord("PA1"))
+        assertEquals(listOf("V3", "V2"), avec.opposes.map { it.uid })
+        assertEquals(mapOf("V1" to "pour", "V2" to "contre", "V3" to "abstention"), avec.positions)
+        assertEquals(Accord("PA1", 1, 3), avec.accord("PA1"))
+        val preside = mapOf("V1" to listOf(VoteDepute("PA1", cause = "PSE")))
+        assertEquals(listOf("V1"), votesAvecDepute("PA1", votes, scrutins, preside).sansPosition.map { it.uid })
         assertEquals(null, votesAvecDepute("PA9", votes, scrutins, details).accord("PA9"))
     }
 
@@ -44,8 +45,8 @@ class DeputesTest {
     fun `un scrutin pas encore vote compte, mais reste a part`() {
         val avec = votesAvecDepute("PA1", votes - "V2", scrutins, details)
         assertEquals(listOf("V2"), avec.aVoter.map { it.uid })
-        assertEquals(emptyList<Scrutin>(), avec.opposes)
+        assertEquals(listOf("V3"), avec.opposes.map { it.uid })
         assertEquals(1, avec.nombre(Choix.CONTRE))
-        assertEquals(Accord("PA1", 1, 1), avec.accord("PA1"))
+        assertEquals(Accord("PA1", 1, 2), avec.accord("PA1"))
     }
 }

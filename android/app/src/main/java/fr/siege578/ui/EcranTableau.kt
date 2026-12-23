@@ -75,13 +75,9 @@ private class Classement(
 
 private val CLASSEMENTS_PARTIS = listOf(
     Classement(
-        "Participation",
-        "Les députés du parti viennent-ils voter ? 100 % : tous ont voté à chaque fois. Un vote possible, c’est un député pour un texte.",
-        false, { "${compte(it.nombre, "vote exprimé", "votes exprimés")} sur ${it.total} possibles" },
-    ) { it.participationGroupes },
-    Classement(
-        "Abstentions", "Quand ils votent, les députés du parti choisissent-ils «\u00A0abstention\u00A0» ? 0 % : jamais.",
-        false, { "${compte(it.nombre, "abstention", "abstentions")} sur ${compte(it.total, "vote exprimé", "votes exprimés")}" },
+        "Abstentions et non-votes",
+        "Les députés du parti choisissent-ils entre pour et contre ? 0 % : tous, à chaque fois. S’abstenir et ne pas voter comptent pareil. Un vote possible, c’est un député pour un texte.",
+        false, { "${compte(it.nombre, "abstention ou non-vote", "abstentions et non-votes")} sur ${compte(it.total, "vote possible", "votes possibles")}" },
     ) { it.abstentionsGroupes },
     Classement(
         "Cohésion", "Les députés du parti votent-ils tous pareil ? 100 % : ceux qui votent font toujours le même choix.",
@@ -91,17 +87,14 @@ private val CLASSEMENTS_PARTIS = listOf(
 
 private val CLASSEMENTS_DEPUTES = listOf(
     Classement(
-        "Abstentions", "Les députés qui ont le plus souvent voté «\u00A0abstention\u00A0».",
-        true, { "${compte(it.nombre, "abstention", "abstentions")} sur ${compte(it.total, "vote", "votes")}" },
+        "Abstentions et non-votes",
+        "Les députés qui se sont le plus souvent abstenus ou n’ont pas voté. L’Assemblée ne dit pas si un non-votant était absent ou présent sans voter.",
+        true, { "${compte(it.nombre, "abstention ou non-vote", "abstentions et non-votes")} sur ${compte(it.total, "vote", "votes")}" },
     ) { it.abstentionsDeputes },
     Classement(
         "Votes différents de leur groupe", "Les députés qui ont le plus souvent fait un autre choix que la majorité de leur groupe.",
         true, { "${compte(it.nombre, "choix différent", "choix différents")} sur ${compte(it.total, "vote", "votes")}" },
     ) { it.differentsDeputes },
-    Classement(
-        "Non-votants", "Les députés qui ont le plus souvent manqué un vote. L’Assemblée ne dit pas s’ils étaient absents ou présents sans voter.",
-        true, { "N’a pas voté ${it.nombre} fois sur ${it.total}" },
-    ) { it.nonVotantsDeputes },
 )
 
 private fun compte(nombre: Int, un: String, plusieurs: String) = "$nombre ${if (nombre > 1) plusieurs else un}"
@@ -119,8 +112,8 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
                 else "Sur le seul vote de l’application.") +
                     (if (s.scrutins < VOTES_FIABLES) " Avec si peu de votes, ces classements varient encore beaucoup." else "") +
                     // Présidence de séance, ou mandat commencé ou fini entre deux votes.
-                    if (classements.first().deputes && s.nonVotantsDeputes.plus(s.abstentionsDeputes).any { it.part.total < s.scrutins })
-                        " Quand un total est plus petit, le député présidait la séance ou n’était pas en fonction ce jour-là." else "",
+                    if (classements.first().deputes && s.abstentionsDeputes.any { it.part.total < s.scrutins })
+                        " Quand un total est plus petit, le député présidait la séance, n’était pas en fonction ce jour-là, ou n’a pas soutenu une motion de censure." else "",
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -193,7 +186,7 @@ private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
         item {
             Text(
-                "Dans chaque catégorie, les partis du plus proche au plus éloigné de vos choix. À droite : votes identiques sur votes communs." +
+                "Dans chaque catégorie, les partis du plus proche au plus éloigné de vos choix. À droite : votes identiques sur votes communs. S’abstenir et ne pas voter comptent pareil." +
                     if (categories.any { it.votes < VOTES_FIABLES }) " Avec peu de votes, l’ordre change encore vite." else "",
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -268,7 +261,7 @@ private fun MoiAuTotal(etat: EtatApp, onGroupe: (String) -> Unit) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Vous avez voté ${etat.votes.size} fois", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Part des votes où votre choix est celui de la majorité du groupe." +
+                    "Part des votes où votre choix est celui de la majorité du groupe. S’abstenir et ne pas voter comptent pareil. Un vote où le groupe est à égalité est laissé de côté." +
                         (if (etat.votes.size < VOTES_FIABLES) " Avec si peu de votes, ces chiffres varient encore beaucoup." else "") +
                         " Touchez un groupe pour voir le détail.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

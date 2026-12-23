@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +37,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.siege578.donnees.Choix
@@ -54,10 +58,12 @@ fun Modifier.panneau(teinte: Color? = null): Modifier {
 
 /** Intitulé et date ; la couleur dit le vote, la description le dit aux lecteurs d'écran. */
 @Composable
-fun CarteVote(titre: String, date: String, choix: Choix?, sansChoix: String, onClic: () -> Unit) = Row(
+fun CarteVote(
+    titre: String, date: String, choix: Choix?, sansChoix: String, libelleAbstention: String = Choix.ABSTENTION.libelle, onClic: () -> Unit,
+) = Row(
     Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth()
         .panneau(choix?.let(::couleurChoix)).clickable(onClick = onClic)
-        .semantics(mergeDescendants = true) { stateDescription = choix?.libelle ?: sansChoix }
+        .semantics(mergeDescendants = true) { stateDescription = if (choix == Choix.ABSTENTION) libelleAbstention else choix?.libelle ?: sansChoix }
         .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
@@ -116,16 +122,19 @@ fun Legende(modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement
     }
 }
 
-/** Quatre compteurs : pour, contre, abstention, et ce qui reste. */
+/** Dans les statistiques, les deux comptent ensemble. */
+const val ABSTENTION_OU_NON_VOTE = "Abstention / non-vote"
+
+/** Pour, contre, abstention, et ce qui reste s'il y en a. */
 @Composable
-fun Compteurs(pour: Int, contre: Int, abstentions: Int, sans: Int, libelleSans: String) = Row(
-    Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+fun Compteurs(pour: Int, contre: Int, abstentions: Int, sans: Int, libelleSans: String, libelleAbstention: String = Choix.ABSTENTION.libelle) = Row(
+    Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    for ((nombre, libelle, choix) in listOf(
+    for ((nombre, libelle, choix) in listOfNotNull(
         Triple(pour, "Pour", Choix.POUR), Triple(contre, "Contre", Choix.CONTRE),
-        Triple(abstentions, "Abstention", Choix.ABSTENTION), Triple(sans, libelleSans, null),
+        Triple(abstentions, libelleAbstention, Choix.ABSTENTION), Triple(sans, libelleSans, null).takeIf { sans > 0 },
     )) Column(
-        Modifier.weight(1f).clip(FORME).background(MaterialTheme.colorScheme.surfaceContainer)
+        Modifier.weight(1f).fillMaxHeight().clip(FORME).background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, couleurChoix(choix).copy(alpha = 0.6f), FORME)
             .clearAndSetSemantics { contentDescription = "$libelle : $nombre" }.padding(vertical = 10.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -135,7 +144,7 @@ fun Compteurs(pour: Int, contre: Int, abstentions: Int, sans: Int, libelleSans: 
             color = choix?.let(::couleurChoix) ?: MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            libelle, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, maxLines = 1,
+            libelle, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, maxLines = 2, textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

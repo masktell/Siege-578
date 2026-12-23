@@ -41,10 +41,10 @@ fun EcranGroupe(
     val groupe = etat.groupes[organeRef]
     val avec = remember(organeRef, etat.scrutins, etat.votes) { votesAvec(organeRef, etat.votes, etat.scrutins) }
     val membres = remember(organeRef, etat.annuaire) { etat.annuaire.filter { it.groupe == organeRef } }
-    val participation = etat.statistiques.participationGroupes.find { it.id == organeRef }?.part
+    val abstentions = etat.statistiques.abstentionsGroupes.find { it.id == organeRef }?.part
     PageBilan(
-        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, "Sans position", onOuvrir, onRetour,
-        note = participation?.let { "Participation de ses députés : ${it.taux}\u00A0%" },
+        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, "Non compté", onOuvrir, onRetour,
+        note = abstentions?.let { "Abstentions et non-votes de ses députés : ${it.taux}\u00A0%" },
         membres = membres, onDepute = onDepute,
     )
 }
@@ -62,7 +62,7 @@ fun EcranDepute(
     }
     val nom = depute?.nom ?: "Député inconnu"
     PageBilan(
-        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, "Non-votant", onOuvrir, onRetour, note = groupe?.nom,
+        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, "Non compté", onOuvrir, onRetour, note = groupe?.nom,
     )
 }
 
@@ -106,7 +106,7 @@ private fun PageBilan(
                     }
                     Compteurs(
                         avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
-                        avec.nombre(null), libelleSans,
+                        avec.nombre(null), libelleSans, ABSTENTION_OU_NON_VOTE,
                     )
                     val parCategorie = avec.parCategorie()
                     if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
@@ -119,7 +119,7 @@ private fun PageBilan(
             }
             val votes = { titre: String, scrutins: List<Scrutin> ->
                 volet(titre, scrutins, titre in ouverts, { basculer(titre) }, { "$titre-${it.uid}" }) { s ->
-                    CarteVote(s.fiche.titreSimple, s.date, Choix.deCode(avec.positions[s.uid]), libelleSans) { onOuvrir(s.uid) }
+                    CarteVote(s.fiche.titreSimple, s.date, Choix.deCode(avec.positions[s.uid]), libelleSans, ABSTENTION_OU_NON_VOTE) { onOuvrir(s.uid) }
                 }
             }
             votes("Même choix que vous", avec.communs)

@@ -276,8 +276,8 @@ class EcransTest {
         compte("98 %", 1)
         compte("la majorité du parti, sur", 3)
         page.onNodeWithText("Députés").performClick()
-        page.onNodeWithText("Non-votants").performClick()
-        compte("N’a pas voté 1 fois sur 1", 1)
+        page.onNodeWithText("Abstentions et non-votes").performClick()
+        compte("1 abstention ou non-vote sur 1", 2)
         page.onNodeWithText("Luc Absent").performClick()
         assertEquals(listOf("PA4"), touches)
     }
@@ -380,10 +380,11 @@ class EcransTest {
         page.setContent { EcranDepute("PA4", vote, onOuvrir = {}, onRetour = {}, chargerPhoto = { null }) }
         compte("Luc Absent", 1)
         page.onNode(hasContentDescription("Photo", substring = true)).assertDoesNotExist() // introuvable : rien ne manque
-        page.onNode(hasContentDescription("Non-votant : 1")).assertExists()
+        page.onNode(hasContentDescription("Abstention / non-vote : 1")).assertExists()
+        page.onNode(hasContentDescription("Non compté", substring = true)).assertDoesNotExist()
         page.onNode(hasContentDescription("Pour : 0")).assertExists()
         compte("Titre simple", 0)
-        page.onNode(hasText("Non-votant") and hasStateDescription("Fermé")).performClick()
+        page.onNode(hasText("Choix différent") and hasStateDescription("Fermé")).performClick()
         compte("Titre simple", 1)
     }
 
