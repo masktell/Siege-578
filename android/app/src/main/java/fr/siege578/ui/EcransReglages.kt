@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -60,14 +61,30 @@ fun EcranParametres(onRetour: () -> Unit) =
             "Version $version", style = MaterialTheme.typography.bodySmall, fontFamily = CHIFFRES,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            "Décor de l’hémicycle : photos de NonOmnisMoriar (CC BY-SA 3.0) et de Dev Jadiya (CC BY-SA 4.0), Wikimedia Commons, découpées et redressées.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 
+private const val LIEN_GITHUB = "https://github.com/masktell"
+private const val LIEN_CAFE = "https://buymeacoffee.com/masktell"
+
 @Composable
-fun EcranMesVotes(modele: VotesViewModel, nombre: Int, onRetour: () -> Unit) = Page("Mes votes", onRetour) {
+fun EcranCredits(onRetour: () -> Unit) = Page("Crédits", onRetour) {
+    val navigateur = LocalUriHandler.current
+    val ouvrir = { lien: String -> runCatching { navigateur.openUri(lien) }; Unit } // sans navigateur, rien ne s'ouvre
+    Text("Fait par masktell", style = MaterialTheme.typography.titleMedium)
+    OutlinedButton({ ouvrir(LIEN_GITHUB) }, Modifier.fillMaxWidth()) { Text("github.com/masktell") }
+    Text(
+        "Siège 578 est gratuit et sans publicité. Si l’application vous plaît, un café aide à la faire vivre.",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Button({ ouvrir(LIEN_CAFE) }, Modifier.fillMaxWidth()) { Text("M’offrir un café avec Buy Me a Coffee") }
+    Text(
+        "Décor de l’hémicycle : photos de NonOmnisMoriar (CC BY-SA 3.0) et de Dev Jadiya (CC BY-SA 4.0), Wikimedia Commons, découpées et redressées.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+fun EcranMesVotes(modele: VotesViewModel, nombre: Int, onRetour: () -> Unit) = Page("Sauvegarde", onRetour) {
     val resolveur = LocalContext.current.contentResolver
     val portee = rememberCoroutineScope()
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->

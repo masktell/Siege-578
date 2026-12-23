@@ -20,6 +20,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -268,6 +269,28 @@ class EcransTest {
         page.onNodeWithContentDescription("Actualiser, 3 nouveaux votes").assertExists()
         page.onNodeWithContentDescription("Menu").performClick()
         page.onNodeWithText("Paramètres").assertExists()
+    }
+
+    @Test
+    fun `les credits menent a github et a buy me a coffee`() {
+        val ouverts = mutableListOf<String>()
+        val navigateur = object : androidx.compose.ui.platform.UriHandler {
+            override fun openUri(uri: String) { ouverts += uri }
+        }
+        page.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides navigateur) {
+                androidx.compose.foundation.layout.Column {
+                    BarreAccueil(EtatApp(), {}, {}, {}, { ouverts += "crédits" })
+                    EcranCredits {}
+                }
+            }
+        }
+        page.onNodeWithContentDescription("Menu").performClick()
+        page.onNodeWithText("Sauvegarde").assertExists()
+        page.onAllNodesWithText("Crédits").onLast().performClick()
+        page.onNodeWithText("github.com/masktell").performClick()
+        page.onNodeWithText("M’offrir un café avec Buy Me a Coffee").performClick()
+        assertEquals(listOf("crédits", "https://github.com/masktell", "https://buymeacoffee.com/masktell"), ouverts)
     }
 
     @Test

@@ -63,6 +63,7 @@ private const val ACCUEIL = ""
 private const val PARAMETRES = "parametres"
 private const val MES_VOTES = "mes-votes"
 private const val CALENDRIER = "calendrier"
+private const val CREDITS = "credits"
 private const val VOTE = "vote:"
 private const val GROUPE = "groupe:"
 private const val DEPUTE = "depute:"
@@ -97,6 +98,7 @@ fun Application(modele: VotesViewModel) {
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             pages.SaveableStateProvider(pile) { when {
                 page == PARAMETRES -> EcranParametres(retour)
+                page == CREDITS -> EcranCredits(retour)
                 page == MES_VOTES -> EcranMesVotes(modele, etat.votes.size, retour)
                 page == CALENDRIER -> EcranCalendrier(etat, retour) { jours ->
                     modele.importerJours(jours)
@@ -128,7 +130,7 @@ fun Application(modele: VotesViewModel) {
                 page.startsWith(DEPUTE) ->
                     EcranDepute(page.removePrefix(DEPUTE), etat, { ouvrir(VOTE + it) }, retour)
                 else -> {
-                    BarreAccueil(etat, { modele.chercher(); ouvrir(CALENDRIER) }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) })
+                    BarreAccueil(etat, { modele.chercher(); ouvrir(CALENDRIER) }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) }, { ouvrir(CREDITS) })
                     Onglets(ONGLETS, onglet) { onglet = it }
                     when (onglet) {
                         2 -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
@@ -163,7 +165,7 @@ fun Onglets(titres: List<String>, actif: Int, onChoisir: (Int) -> Unit) = Row(
 }
 
 @Composable
-fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Unit, onMesVotes: () -> Unit) = Row(
+fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Unit, onMesVotes: () -> Unit, onCredits: () -> Unit = {}) = Row(
     Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
@@ -178,7 +180,8 @@ fun BarreAccueil(etat: EtatApp, onActualiser: () -> Unit, onParametres: () -> Un
         BoutonIcone(R.drawable.icone_menu, "Menu", { ouvert = true })
         DropdownMenu(ouvert, { ouvert = false }) {
             DropdownMenuItem({ Text("Paramètres") }, { ouvert = false; onParametres() })
-            DropdownMenuItem({ Text("Exporter ou importer") }, { ouvert = false; onMesVotes() })
+            DropdownMenuItem({ Text("Sauvegarde") }, { ouvert = false; onMesVotes() })
+            DropdownMenuItem({ Text("Crédits") }, { ouvert = false; onCredits() })
         }
     }
 }
