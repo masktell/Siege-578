@@ -50,13 +50,6 @@ MAXIMUM_TEST = 5  # scrutins tirés en mode test, toutes exécutions confondues
 ATTENTE_COMPTE_RENDU = timedelta(days=7)
 # En mode normal, un lot trop long est repris le lendemain : les minutes d'un dépôt privé sont comptées.
 DELAIS = {"test": timedelta(hours=5), "normal": timedelta(minutes=25)}
-# Fiches publiées avant l'existence des catégories.
-PREMIERES_CATEGORIES = {
-    "VTANR5L17V10145": "sante",
-    "VTANR5L17V10331": "environnement",
-    "VTANR5L17V10408": "economie",
-    "VTANR5L17V10446": "logement",
-}
 DEBUT_PASSAGE = 300  # caractères montrés par l'essai à blanc
 RACINE = Path(__file__).resolve().parents[2]
 
@@ -400,7 +393,7 @@ def _complements(dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -
     En cas d'échec, les fiches partent sans eux et l'exécution suivante réessaie.
     """
     resultat = Complements()
-    for nom, preparer in (("catégories", _ajouter_categories), ("votes des députés", _ajouter_votes), ("comptes rendus des séances", _ajouter_seances)):
+    for nom, preparer in (("votes des députés", _ajouter_votes), ("comptes rendus des séances", _ajouter_seances)):
         partiel = Complements()
         try:
             preparer(partiel, dossier, tous, publies)
@@ -411,12 +404,6 @@ def _complements(dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -
         for uid, ajout in partiel.ajouts.items():
             resultat.ajouts.setdefault(uid, {}).update(ajout)
     return resultat
-
-
-def _ajouter_categories(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:
-    for uid, categorie in PREMIERES_CATEGORIES.items():
-        if "categorie" not in publies.get(uid, {"categorie": None}):
-            sortie.ajouts[uid] = {"categorie": categorie}
 
 
 def _ajouter_votes(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:

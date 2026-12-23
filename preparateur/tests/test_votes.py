@@ -130,15 +130,3 @@ def test_details_refuse_a_blanc():
 
     with pytest.raises(SystemExit):
         lire_options(["--mode", "details", "--a-blanc"])
-
-
-def test_les_premieres_fiches_recoivent_leur_categorie(monde):  # noqa: F811
-    uid = "VTANR5L17V10145"
-    monde.scrutin(1, "2026-12-01")
-    monde.partir_de(publies={uid: {**PUBLIE, "votes": "v.json", "seance": "s.json"}}, terminees=[uid],
-                    groupes_publies=["PO845401"], fichier_groupes="groupes-0123456789ab.json")
-    monde.lancer(mode="details", creer_client=interdit)
-    [loi] = monde.depot.contenu("index-")["lois"]
-    assert loi["scrutins"][0]["categorie"] == "sante" == monde.etat.publies[uid]["categorie"]
-    monde.lancer(mode="details", creer_client=interdit)
-    assert len(monde.depot.noms) == 1

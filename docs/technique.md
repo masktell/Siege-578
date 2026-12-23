@@ -64,7 +64,7 @@ Lancez toujours depuis `main` : l'état est propre à chaque branche, et le pré
 | `essai-pcloud` (par défaut) | dépose un petit fichier d'essai sur pCloud, pour vérifier le lien de dépôt | aucune |
 | `test` | prépare 1 fiche par semaine sur les 30 derniers jours, 5 au maximum au total, relances comprises | oui, à mesurer au premier test ; plafond de 5 $ par mois |
 | `normal` | choisit les votes de chaque jour de séance depuis la date d'activation, et prépare leurs fiches | oui : moins de 2 centimes par jour pour choisir, 3 à 4 centimes par fiche ; même plafond |
-| `details` | ajoute la catégorie, le vote de chaque député et le compte rendu de la séance aux fiches déjà publiées qui ne les ont pas encore | aucune |
+| `details` | ajoute le vote de chaque député et le compte rendu de la séance aux fiches déjà publiées qui ne les ont pas encore | aucune |
 
 Le champ facultatif « depuis » (format `AAAA-MM-JJ`) ne sert qu'en mode `normal` : il fixe le premier jour traité, par exemple pour rattraper des jours plus anciens. S'il est rempli au tout premier lancement en mode `normal`, il devient la date d'activation. Laissez-le vide sinon.
 
