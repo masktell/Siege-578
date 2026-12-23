@@ -42,15 +42,15 @@ Pas besoin de s'y connaître en politique : chaque texte est expliqué avec des 
 
 Personne n'écrit les fiches à la main. Voici le trajet d'un texte, depuis l'Assemblée nationale jusqu'à votre téléphone :
 
-<img src="docs/images/trajet.png" alt="1. Le robot récupère les votes et les débats publiés par l'Assemblée nationale. 2. Il envoie le débat à l'intelligence artificielle. 3. Elle lui renvoie une fiche facile à lire. 4. Le robot la vérifie et la range sur pCloud. 5. L'application vient la chercher." width="560">
+<img src="docs/images/trajet.png" alt="1. Le robot récupère les votes et les débats publiés par l'Assemblée nationale. 2. Il envoie le débat à l'intelligence artificielle. 3. Elle lui renvoie une fiche facile à lire. 4. Le robot la vérifie et la range sur pCloud. 5. L'application vient la chercher." width="640">
 
 **On peut comparer cela à un journal :**
 
 | Dans l'application | Dans un journal |
 |---|---|
 | 🏛️ L'Assemblée nationale | l'événement dont on parle |
-| ⚙️ Le robot | le reporter, qui rapporte les informations et relit l'article |
-| 🤖 L'intelligence artificielle | le rédacteur, qui écrit un article clair |
+| 🤖 Le robot | le reporter, qui rapporte les informations et relit l'article |
+| 🧠 L'intelligence artificielle | le rédacteur, qui écrit un article clair |
 | ☁️ pCloud | le kiosque, où l'on dépose le journal |
 | 📱 L'application | vous, qui allez le chercher et le lisez |
 
