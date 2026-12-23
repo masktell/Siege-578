@@ -181,7 +181,7 @@ class EcransTest {
     }
 
     @Test
-    fun `la liste cache les votes faits dans a voter, et les range aussi par categorie`() {
+    fun `la liste cache les votes faits dans a voter`() {
         val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Déjà voté"))
         val etat = EtatApp(
             charge = true,
@@ -192,9 +192,7 @@ class EcransTest {
         page.setContent { EcranListe(etat, aVoter, onOuvrir = {}) }
         compte("Titre simple VTANR5L17V10446", 1)
         compte("Déjà voté", 0)
-        page.onNodeWithText("Par catégorie").performClick()
         page.onNode(hasText("Non classé") and hasText("1 · 100\u00A0%")).assertExists()
-        page.onNodeWithText("Par date").performClick()
         aVoter = false
         compte("Titre simple VTANR5L17V10446", 0)
         compte("Déjà voté", 1)
@@ -211,7 +209,7 @@ class EcransTest {
     }
 
     @Test
-    fun `les votes faits se rangent par date ou par categorie, avec leur part`() {
+    fun `les votes se rangent par categorie, avec leur part, du plus recent au plus ancien`() {
         fun vote(uid: String, date: String, code: String?) =
             FORMAT.decodeFromString<Scrutin>(scrutinJson(uid, date, titreSimple = "Texte $uid")).copy(categorie = code)
         val lois = listOf(
@@ -221,9 +219,7 @@ class EcransTest {
         val votes = listOf("A", "B", "C", "D").associateWith { Choix.POUR }
         page.setContent { EcranListe(EtatApp(charge = true, lois = lois, votes = votes), aVoter = false, onOuvrir = {}) }
         fun ordre() = listOf("A", "B", "C", "D").sortedBy { page.onNodeWithText("Texte $it").fetchSemanticsNode().positionInRoot.y }
-        assertEquals(listOf("B", "C", "D", "A"), ordre())
-        compte("Santé", 0)
-        page.onNodeWithText("Par catégorie").performClick()
+        compte("Par date", 0)
         page.onNode(hasText("Santé") and hasText("2 · 50\u00A0%")).assertIsDisplayed()
         page.onNode(hasText("Non classé") and hasText("1 · 25\u00A0%")).assertExists()
         assertEquals(listOf("B", "C", "A", "D"), ordre())

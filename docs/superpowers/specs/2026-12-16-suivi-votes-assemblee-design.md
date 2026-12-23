@@ -15,7 +15,7 @@ L'application tourne sur un téléphone Android. Chacun vote pour soi, sur son p
 **Objectifs (v1)**
 - Chaque jour de séance, **choisir les votes** (scrutins publics) de l'Assemblée nationale (17e législature) qui changent quelque chose de concret dans la vie des gens, sans nombre fixe.
 - Pour chaque vote sélectionné : une fiche IA lisible en 1 à 2 minutes.
-- Afficher ces votes **par date ou par catégorie**.
+- Afficher ces votes **par catégorie**.
 - Permettre à l'utilisateur de voter Pour, Contre ou Abstention. Le vote est stocké **uniquement sur le téléphone**.
 - Après son vote, montrer le résultat et la position de chaque groupe politique.
 - Un tableau de bord qui donne le taux d'accord avec chaque groupe.
@@ -208,7 +208,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 └─────────────────────────────────────┘
 ```
 
-1. **Liste** : « À voter » (les textes sans réponse) et « Votés » (ceux où l'utilisateur a voté), chacun rangé par date ou par catégorie, toujours du plus récent au plus ancien. Par catégorie, un camembert donne la part de chacune.
+1. **Liste** : « À voter » (les textes sans réponse) et « Votés » (ceux où l'utilisateur a voté), chacun rangé par catégorie, du plus récent au plus ancien dans chacune. En haut, un camembert donne la part de chaque catégorie.
 2. **Vote** : la fiche, les trois boutons, puis, **seulement après le vote**, le résultat et la position de chaque groupe. L'utilisateur peut modifier son vote ensuite.
 3. **Tableau de bord** : le taux d'accord avec chaque groupe.
 
