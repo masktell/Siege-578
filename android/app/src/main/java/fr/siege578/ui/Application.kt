@@ -131,7 +131,7 @@ fun Application(modele: VotesViewModel) {
                     EcranDepute(page.removePrefix(DEPUTE), etat, { ouvrir(VOTE + it) }, retour)
                 else -> {
                     BarreAccueil(etat, { modele.chercher(); ouvrir(CALENDRIER) }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) }, { ouvrir(CREDITS) })
-                    Onglets(ONGLETS, onglet) { onglet = it }
+                    Onglets(ONGLETS, onglet, nombresDeVotes(etat)) { onglet = it }
                     when (onglet) {
                         2 -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
                         3 -> EcranRecherche(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })
@@ -143,22 +143,31 @@ fun Application(modele: VotesViewModel) {
     }
 }
 
-/** Onglets sur une seule ligne, plus larges quand leur nom est long. */
+/** Nombre de votes à faire, puis de tous les votes, pour les deux premiers onglets ; rien tant qu'il n'y en a aucun. */
+fun nombresDeVotes(etat: EtatApp): List<Int> =
+    if (etat.scrutins.isEmpty()) emptyList() else listOf(etat.scrutins.count { it.uid !in etat.votes }, etat.scrutins.size)
+
+/** Onglets sur une seule ligne, plus larges quand leur nom est long. `nombres` s'affichent après les premiers titres. */
 @Composable
-fun Onglets(titres: List<String>, actif: Int, onChoisir: (Int) -> Unit) = Row(
+fun Onglets(titres: List<String>, actif: Int, nombres: List<Int> = emptyList(), onChoisir: (Int) -> Unit) = Row(
     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).panneau().selectableGroup().padding(4.dp),
 ) {
     titres.forEachIndexed { i, titre ->
         val choisi = i == actif
-        Box(
-            Modifier.weight(4f + titre.length).heightIn(min = 40.dp).clip(FORME)
+        val nombre = nombres.getOrNull(i)?.toString()
+        Row(
+            Modifier.weight(4f + titre.length + (nombre?.let { it.length + 1 } ?: 0)).heightIn(min = 40.dp).clip(FORME)
                 .background(if (choisi) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                 .selectable(choisi, role = Role.Tab) { onChoisir(i) },
-            contentAlignment = Alignment.Center,
+            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 titre, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
                 color = if (choisi) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (nombre != null) Text(
+                nombre, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }

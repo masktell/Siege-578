@@ -120,6 +120,16 @@ class EcransTest {
     }
 
     @Test
+    fun `les onglets disent combien de votes restent et combien il y en a`() {
+        assertEquals(listOf(0, 1), nombresDeVotes(vote))
+        assertEquals(listOf(1, 1), nombresDeVotes(vote.copy(votes = emptyMap())))
+        assertEquals(emptyList<Int>(), nombresDeVotes(EtatApp(charge = true)))
+        page.setContent { Onglets(listOf("À voter", "Tous", "Recherche"), 0, listOf(12, 69)) {} }
+        page.onNode(hasText("À voter") and hasText("12")).assertIsSelected()
+        page.onNode(hasText("Tous") and hasText("69")).assertExists()
+    }
+
+    @Test
     fun `le calendrier n'importe que les jours coches`() {
         var importes: Set<String>? = null
         val attente = mapOf("2026-12-15" to 3, "2026-12-03" to 1, "2026-11-26" to 2)
