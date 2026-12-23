@@ -305,7 +305,7 @@ def test_reprise_d_un_lot_en_cours(monde):
     assert monde.etat.terminees == ["V1"]
 
 
-@pytest.mark.parametrize(("mode", "minutes"), [("test", 300), ("normal", 25)])
+@pytest.mark.parametrize(("mode", "minutes"), [("test", 300), ("normal", 300)])
 def test_attente_selon_le_mode_puis_reprise(monde, mode, minutes):
     monde.scrutin(1, "2026-12-01")
     monde.partir_de(date_activation="2026-12-01")
@@ -572,6 +572,20 @@ def test_lancements_normaux_suivants(monde):
     monde.lancer("--depuis", "2026-12-08", mode="normal")  # rattrapage à la demande
     assert sorted(monde.etat.periodes) == ["2026-12-08", "2026-12-09"]
     assert monde.etat.date_activation == "2026-12-09"
+
+
+def test_une_journee_attend_l_avant_veille_et_des_donnees_completes(monde, monkeypatch):
+    for numero, jour in ((1, "2026-12-15"), (2, "2026-12-16"), (3, "2026-12-17")):
+        monde.scrutin(numero, jour)
+    monde.partir_de(date_activation="2026-12-15")
+    monde.reponses("V1", "V2", "V3")
+    fabriquee = [date(2026, 12, 16)]
+    monkeypatch.setattr("siege578.cli.date_archive", lambda zip_: fabriquee[0])
+    monde.lancer(mode="normal")
+    assert sorted(monde.etat.periodes) == ["2026-12-15"]
+    fabriquee[0] = date(2026, 12, 19)
+    monde.lancer(mode="normal")
+    assert sorted(monde.etat.periodes) == ["2026-12-15", "2026-12-16"]  # le 17 est la veille
 
 
 def test_les_votes_assez_concrets_sont_gardes_sans_nombre_fixe(monde):

@@ -92,13 +92,13 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 ## 6. Le préparateur
 
 ### 6.1 Déclenchement et état
-- Exécution planifiée une fois par jour, vers 6 h (heure de Paris), après la régénération des archives. Un lancement manuel est possible (`workflow_dispatch`).
+- Exécution planifiée chaque jour à 3 h (heure de Paris), pour les votes de l'avant-veille : leurs données ont eu le temps d'être publiées. Un lancement manuel est possible (`workflow_dispatch`).
 - **État versionné** dans le dépôt :
   - les scrutins déjà sélectionnés et traités ;
   - les jours de séance déjà traités ;
   - le cumul des dépenses IA du mois.
 - Chaque exécution ne traite que les **nouveaux jours de séance**. Les archives source ne sont pas versionnées.
-- **Phase de test** : le mode `--mode test`, lancé à la main, traite le dernier mois à raison de 1 vote par semaine, 5 au maximum au total. L'exécution quotidienne planifiée reste désactivée pendant cette phase.
+- **Phase de test** : le mode `--mode test`, lancé à la main, traite le dernier mois à raison de 1 vote par semaine, 5 au maximum au total.
 - **Passage au rythme normal** : il commence à la date d'activation. Les votes de test sont conservés. Un paramètre `--depuis AAAA-MM-JJ` permet de rattraper des jours plus anciens, sur demande.
 
 ### 6.2 Sélection des votes

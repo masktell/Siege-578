@@ -68,7 +68,7 @@ Lancez toujours depuis `main` : l'état est propre à chaque branche, et le pré
 
 Le champ facultatif « depuis » (format `AAAA-MM-JJ`) ne sert qu'en mode `normal` : il fixe le premier jour traité, par exemple pour rattraper des jours plus anciens. S'il est rempli au tout premier lancement en mode `normal`, il devient la date d'activation. Laissez-le vide sinon.
 
-Claude répond en différé. Le mode `test` attend jusqu'à 5 heures. Le mode `normal` attend 25 minutes au plus, pour économiser les minutes GitHub : si Claude tarde, la fiche est publiée à l'exécution suivante, donc souvent le lendemain, sans être payée deux fois.
+Claude répond en différé. Le robot attend jusqu'à 5 heures. Si Claude tarde plus, la fiche est publiée à l'exécution suivante, sans être payée deux fois.
 
 Chaque exécution commence par lancer les tests. Si un test échoue, rien n'est dépensé.
 
@@ -76,13 +76,14 @@ Chaque exécution commence par lancer les tests. Si un test échoue, rien n'est 
 
 Ouvrez l'exécution dans l'onglet Actions, puis l'étape « Lancer le préparateur ». La dernière ligne, qui commence par « Bilan », donne le nombre de scrutins choisis, de fiches déposées, de fiches à vérifier, d'erreurs, le coût de l'exécution, le cumul du mois et le plafond. Le plafond est de 5,00 $ par mois : au-delà, le préparateur s'arrête proprement et reprend le mois suivant.
 
-## Passer au rythme normal
+## Le rythme quotidien
 
-1. Quand le mode `test` donne des fiches satisfaisantes, lancez une fois le mode `normal`. La date du jour, ou celle du champ « depuis » s'il est rempli, devient la date d'activation, enregistrée dans l'état.
-2. Pour une exécution automatique chaque jour, ouvrez `.github/workflows/preparateur.yml` et retirez les deux `#` devant les lignes `schedule:` et `- cron:`. Le lancement a lieu vers 6 h à Paris en hiver, 7 h en été. Une exécution planifiée se fait toujours en mode `normal`.
-3. Pour la couper, remettez les `#`.
+Le robot se lance seul chaque jour à 3 h, heure de Paris, à partir du 25 décembre 2026, en mode `normal`. GitHub peut avoir un peu de retard.
 
-Les fiches du mode `test` sont conservées.
+- Il traite les votes de l'avant-veille, et tout jour plus ancien encore en attente. L'Assemblée met souvent ses fichiers à jour vers 4 h : la veille ne serait pas encore complète.
+- Une journée attend que ses données soient complètes : l'archive des votes doit dater d'un jour suivant, et les comptes rendus être publiés (7 jours d'attente au plus).
+- La date d'activation, enregistrée dans l'état, est le premier jour traité.
+- Pour couper le lancement automatique : onglet Actions, « Préparateur », menu « ··· », « Disable workflow ». GitHub le coupe aussi de lui-même après 60 jours sans activité dans le dépôt ; « Enable workflow » le relance.
 
 ## En cas d'erreur
 

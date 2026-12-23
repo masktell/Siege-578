@@ -57,7 +57,7 @@ Personne n'écrit les fiches à la main. Voici le trajet d'un texte, depuis l'As
 | ☁️ pCloud | le kiosque, où l'on dépose le journal |
 | 📱 L'application | vous, qui allez le chercher et le lisez |
 
-Le robot ne traite pas tous les votes : il y en a des milliers par an. Il garde les votes sur une loi entière, et ceux qui changent quelque chose de concret dans la vie des gens. Certains jours il n'y en a aucun, d'autres jours plusieurs. Pour l'instant, le projet est en phase d'essai : le robot est lancé à la main et l'application contient quatre textes.
+Le robot ne traite pas tous les votes : il y en a des milliers par an. Il garde les votes sur une loi entière, et ceux qui changent quelque chose de concret dans la vie des gens. Certains jours il n'y en a aucun, d'autres jours plusieurs. Il travaille chaque nuit, tout seul, sur les votes de l'avant-veille : l'Assemblée a ainsi le temps de publier ses données.
 
 ## Et mes votes, qui les voit ?
 

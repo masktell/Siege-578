@@ -1,6 +1,6 @@
 name: Préparateur
 
-# Lancement manuel depuis l'onglet Actions. Aucun déclenchement sur push ni pull request.
+# Lancement chaque nuit, ou manuel depuis l'onglet Actions. Aucun déclenchement sur push ni pull request.
 on:
   workflow_dispatch:
     inputs:
@@ -18,10 +18,10 @@ on:
         type: string
         required: false
         default: ""
-  # Exécution quotidienne, désactivée pendant la phase de test. Pour l'activer, retirer les
-  # deux « # » ci-dessous (6 h à Paris en hiver, 7 h en été) ; le mode est alors « normal ».
-  # schedule:
-  #   - cron: "0 5 * * *"
+  # Chaque jour, en mode « normal » : les votes de l'avant-veille, et tout jour encore en attente.
+  schedule:
+    - cron: "0 3 * * *"
+      timezone: "Europe/Paris"
 
 # Une seule exécution à la fois, sans jamais en annuler une en cours.
 concurrency:
@@ -59,8 +59,18 @@ jobs:
           cache: pip
           cache-dependency-path: preparateur/pyproject.toml
 
+      - name: Vérifier la date du premier lancement automatique
+        id: calendrier
+        if: github.event_name == 'schedule'
+        run: |
+          if [[ "$(TZ=Europe/Paris date +%F)" < "2026-12-25" ]]; then
+            echo "Le lancement automatique commence le 25 décembre 2026."
+            echo "trop_tot=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Étape sans aucun secret.
       - name: Installer et lancer les tests
+        if: steps.calendrier.outputs.trop_tot != 'true'
         working-directory: preparateur
         run: |
           python -m pip install -e ".[dev]"
@@ -68,6 +78,7 @@ jobs:
 
       # Moins que la limite du job (350) : il reste toujours du temps pour enregistrer l'état.
       - name: Lancer le préparateur
+        if: steps.calendrier.outputs.trop_tot != 'true'
         timeout-minutes: 330
         working-directory: preparateur
         env:

@@ -138,6 +138,12 @@ def _scrutin(brut: dict) -> Scrutin:
     )
 
 
+def date_archive(zip_: Path) -> date:
+    """Jour où l'Assemblée a fabriqué l'archive, d'après ses fichiers."""
+    with zipfile.ZipFile(zip_) as z:
+        return date(*max(i.date_time for i in z.infolist())[:3])
+
+
 def lire_scrutins(zip_: Path) -> list[Scrutin]:
     scrutins = []
     with zipfile.ZipFile(zip_) as z:

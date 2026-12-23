@@ -43,13 +43,13 @@ from .publication import (
     horodatage,
 )
 from .selection import SelectionAleatoire, periodes_normales, periodes_test
-from .sources import ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
+from .sources import ARCHIVES, ErreurSource, date_archive, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
 
 PAR_SEMAINE_TEST = 1
 MAXIMUM_TEST = 5  # scrutins tirés en mode test, toutes exécutions confondues
 ATTENTE_COMPTE_RENDU = timedelta(days=7)
-# En mode normal, un lot trop long est repris le lendemain : les minutes d'un dépôt privé sont comptées.
-DELAIS = {"test": timedelta(hours=5), "normal": timedelta(minutes=25)}
+# Un lot plus long est repris à l'exécution suivante.
+DELAIS = {"test": timedelta(hours=5), "normal": timedelta(hours=5)}
 DEBUT_PASSAGE = 300  # caractères montrés par l'essai à blanc
 RACINE = Path(__file__).resolve().parents[2]
 
@@ -119,7 +119,9 @@ def executer(
         return
     acteurs = lire_acteurs(dossier / "amo.zip")
     aujourdhui = maintenant().date()
-    periodes = _tirer(options, etat, tous, aujourdhui)
+    # Jusqu'à l'avant-veille, et si l'archive est plus récente : les votes d'un soir seraient sinon oubliés.
+    complete = min(aujourdhui - timedelta(days=2), date_archive(dossier / "scrutins.zip") - timedelta(days=1))
+    periodes = _tirer(options, etat, tous, aujourdhui, complete)
     voulus = {s.uid: s for choisis in periodes.values() for s in choisis}
     if not options.a_blanc:
         voulus |= {s.uid: s for s in tous if s.uid in etat.en_cours}
@@ -184,7 +186,7 @@ def _essayer_pcloud(depot: Depot, instant: datetime) -> None:
 
 
 def _tirer(
-    options: argparse.Namespace, etat: Etat, tous: list[Scrutin], aujourdhui: date
+    options: argparse.Namespace, etat: Etat, tous: list[Scrutin], aujourdhui: date, complete: date
 ) -> dict[str, list[Scrutin]]:
     """Scrutins de chaque période jamais traitée : tirés au hasard en mode test, tous ceux du jour sinon."""
     deja = set(etat.periodes)
@@ -197,7 +199,7 @@ def _tirer(
         if etat.date_activation is None:
             etat.date_activation = (options.depuis or aujourdhui).isoformat()
         debut = options.depuis or date.fromisoformat(etat.date_activation)
-        periodes = periodes_normales(tous, debut, aujourdhui, deja)
+        periodes = periodes_normales(tous, debut, complete, deja)
         return {cle: sorted(periodes[cle], key=lambda s: s.uid) for cle in sorted(periodes)}  # le tri vient ensuite
     strategie = SelectionAleatoire()
     return {cle: strategie.choisir(cle, periodes[cle], PAR_SEMAINE_TEST) for cle in sorted(periodes)}
