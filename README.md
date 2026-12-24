@@ -25,7 +25,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 1. **Vous choisissez une loi** dans la liste. Le temps de lecture est indiqué, et un bouton par domaine (santé, logement…) aide à trouver ce qui vous intéresse.
 2. **Vous lisez** ce que fait la loi, ce qui changerait, les principaux changements demandés pendant les débats, et les arguments des deux camps, face à face. En haut, quatre boutons mènent à chaque partie de la page.
 3. **Vous votez** pour, contre ou abstention, avec les boutons toujours visibles en bas. Ensuite seulement, l'application montre ce qu'ont fait les députés.
-4. **Vous vous situez** : le bilan montre les partis avec lesquels vous êtes le plus souvent d'accord.
+4. **Vous vous situez** : le bilan montre les partis avec lesquels vous êtes le plus souvent d'accord. Seuls vos « pour » et vos « contre » comptent : s'abstenir, c'est ne pas prendre position.
 5. **Parti par parti**, ou député par député, vous voyez vos accords dans chaque domaine : santé, logement, école…
 6. **Domaine par domaine**, vous voyez la part de chacun dans vos votes, et les partis les plus proches de vous.
 
@@ -40,6 +40,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 📄 **Lire la vraie loi** : le texte complet, article par article, présenté comme un document imprimé.
 - 💬 **Lire tous les débats** : en commission puis dans l'hémicycle, avec la date, le nom de chaque personne et la couleur de son groupe.
 - 🎬 **Voir la vidéo** des débats dans l'hémicycle : elle s'ouvre au bon moment, et un repère à côté de chaque prise de parole y mène tout droit. L'Assemblée retire ses vidéos au bout d'un an environ.
+- 🔴 **Suivre le direct** : la page « Direct » montre ce que l'Assemblée filme en ce moment, dans l'hémicycle et en commission. Quand rien n'est filmé, elle annonce la prochaine séance.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher une loi, un parti ou un député.**
 - ❓ **Trouver une réponse** : la page « Aide » est dans le menu.

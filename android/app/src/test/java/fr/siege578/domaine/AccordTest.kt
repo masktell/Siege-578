@@ -15,7 +15,7 @@ class AccordTest {
             .copy(groupes = positions.map { (ref, p) -> PositionGroupe(ref, p, if (p == null) 1 else 0, if (p == null) 1 else 0, 0) })
 
     @Test
-    fun `accords comptes par groupe, abstention comprise, du plus proche au plus eloigne`() {
+    fun `accords comptes par groupe sur les seuls pour et contre, du plus proche au plus eloigne`() {
         val scrutins = listOf(
             scrutin("V1", "A" to "pour", "B" to "contre", "C" to null),
             scrutin("V2", "A" to "contre", "B" to "abstention", "C" to "abstention"),
@@ -23,7 +23,7 @@ class AccordTest {
             scrutin("V4", "A" to "pour", "D" to "pour"),
         )
         val votes = mapOf("V1" to Choix.POUR, "V2" to Choix.ABSTENTION, "V3" to Choix.POUR, "V9" to Choix.POUR)
-        assertEquals(listOf(Accord("A", 2, 3), Accord("B", 1, 3), Accord("C", 1, 3)), calculerAccords(votes, scrutins))
+        assertEquals(listOf(Accord("A", 2, 2), Accord("B", 0, 2), Accord("C", 0, 2)), calculerAccords(votes, scrutins))
         assertEquals(67, Accord("A", 2, 3).taux)
     }
 
@@ -73,9 +73,25 @@ class AccordTest {
             scrutin("V1").copy(groupes = absent), scrutin("V2").copy(groupes = absent),
             scrutin("V3").copy(groupes = absent, type = "motion de censure"),
         )
-        val votes = mapOf("V1" to Choix.ABSTENTION, "V2" to Choix.POUR, "V3" to Choix.ABSTENTION)
-        assertEquals(listOf(Accord("A", 2, 3)), calculerAccords(votes, scrutins))
+        val votes = mapOf("V1" to Choix.ABSTENTION, "V2" to Choix.POUR, "V3" to Choix.CONTRE)
+        assertEquals(listOf(Accord("A", 0, 2)), calculerAccords(votes, scrutins))
         assertEquals(3, votesAvec("A", votes, scrutins).nombre(Choix.ABSTENTION))
+    }
+
+    @Test
+    fun `les abstentions de l'utilisateur restent hors du calcul`() {
+        val scrutins = listOf(
+            scrutin("V1", "A" to "abstention").copy(categorie = "sante"), scrutin("V2", "A" to "pour").copy(categorie = "sante"),
+            scrutin("V3", "A" to "abstention").copy(categorie = "logement"),
+        )
+        val votes = mapOf("V1" to Choix.ABSTENTION, "V2" to Choix.POUR, "V3" to Choix.ABSTENTION)
+        val avec = votesAvec("A", votes, scrutins)
+        assertEquals(listOf("V1", "V3"), avec.abstentions.map { it.uid })
+        assertEquals(Accord("A", 1, 1), avec.accord("A"))
+        assertEquals(listOf(AccordCategorie(Categorie.SANTE, 1, 0)), avec.parCategorie())
+        assertEquals(listOf(AccordsCategorie(Categorie.SANTE, 1, listOf(Accord("A", 1, 1)))), accordsParCategorie(votes, scrutins))
+        assertEquals(emptyList<Accord>(), calculerAccords(votes - "V2", scrutins))
+        assertEquals(null, votesAvec("A", votes - "V2", scrutins).accord("A"))
     }
 
     @Test

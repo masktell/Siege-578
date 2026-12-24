@@ -1,13 +1,12 @@
 package fr.siege578.ui
 
-import fr.siege578.donnees.LIEN_APK
-import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -22,9 +21,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
@@ -33,14 +32,18 @@ import fr.siege578.domaine.annuaire
 import fr.siege578.domaine.statistiques
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.DEBAT_JSON
+import fr.siege578.donnees.Diffusion
+import fr.siege578.donnees.Direct
 import fr.siege578.donnees.FORMAT
 import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.HOTE_EUROPE
+import fr.siege578.donnees.LIEN_APK
 import fr.siege578.donnees.LIEN_LECTURE
-import fr.siege578.donnees.PositionGroupe
 import fr.siege578.donnees.Orateur
 import fr.siege578.donnees.Parole
+import fr.siege578.donnees.PositionGroupe
 import fr.siege578.donnees.Scrutin
+import fr.siege578.donnees.Seance
 import fr.siege578.donnees.TEXTE_JSON
 import fr.siege578.donnees.TexteLoi
 import fr.siege578.donnees.Transcription
@@ -48,6 +51,8 @@ import fr.siege578.donnees.VotesDeputes
 import fr.siege578.donnees.lireLien
 import fr.siege578.donnees.scrutinJson
 import fr.siege578.donnees.votesJson
+import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -164,11 +169,11 @@ class EcransTest {
     }
 
     @Test
-    fun `la barre du bas mene aux quatre pages et dit combien de lois restent`() {
+    fun `la barre du bas mene aux cinq pages et dit combien de lois restent`() {
         var actif by mutableStateOf(0)
         page.setContent { BarreOnglets(actif, 12) { actif = it } }
         page.onNode(hasText("À voter") and hasContentDescription("À voter, 12")).assertIsSelected()
-        for ((i, nom) in listOf("À voter", "Mes votes", "Bilan", "Rechercher").withIndex()) {
+        for ((i, nom) in listOf("À voter", "Mes votes", "Bilan", "Direct", "Rechercher").withIndex()) {
             bouton(nom).performClick()
             assertEquals(i, actif)
             bouton(nom).assertIsSelected()
@@ -442,11 +447,52 @@ class EcransTest {
     }
 
     @Test
+    fun `sans vote pour ou contre, le bilan dit pourquoi il est vide`() {
+        page.setContent { EcranTableau(EtatApp(charge = true, votes = mapOf("V1" to Choix.ABSTENTION), groupes = groupes), onGroupe = {}) }
+        compte("Vous vous êtes abstenu à chaque fois", 1)
+        compte("%", 0)
+    }
+
+    @Test
+    fun `la page Direct montre ce qui est filme, puis ce qui est annonce`() {
+        val hemicycle = Diffusion(36, "Séance dans l’hémicycle", 540, "Questions au Gouvernement", listOf("Un sujet"))
+        val soir = Diffusion(36, "Séance dans l’hémicycle", 1290, null, listOf("Un", "Deux", "Trois", "Quatre"))
+        var lecture: Lecture<Direct> by mutableStateOf(Lecture.Pret(Direct(listOf(hemicycle), listOf(soir))))
+        var regarde = 0
+        page.setContent { EcranDirect(lecture, { regarde = it }) {} }
+        compte("Questions au Gouvernement", 1)
+        compte("21 h 30", 1)
+        compte("Et 1 autre sujet.", 1)
+        page.onNodeWithText("▶ Regarder").performClick()
+        assertEquals(36, regarde)
+        lecture = Lecture.Pret(Direct(emptyList(), emptyList(), listOf(Seance(LocalDate.of(2027, 1, 5), LocalTime.of(15, 0), listOf("Un débat")))))
+        compte("Pas de direct en ce moment", 1)
+        compte("Mardi 05/01/27 à 15 h 00", 1)
+        compte("Regarder", 0)
+    }
+
+    @Test
+    fun `la video d'un direct reste ouverte quand il se termine`() {
+        val d = Diffusion(36, "Séance dans l’hémicycle", 540, null, listOf("Un sujet"))
+        var lecture: Lecture<Direct> by mutableStateOf(Lecture.Pret(Direct(emptyList(), emptyList())))
+        var video = ""
+        page.setContent { EcranDiffusion(36, lecture, {}, {}) { adresse, _, _, _ -> video = adresse } }
+        compte("Ce direct est terminé.", 1)
+        assertEquals("", video)
+        lecture = Lecture.Pret(Direct(listOf(d), emptyList()))
+        compte("Un sujet", 1)
+        assertEquals("https://videos.assemblee-nationale.fr/live/live36/playlist36.m3u8", video)
+        lecture = Lecture.Pret(Direct(emptyList(), emptyList()))
+        compte("Ce direct vient de se terminer.", 1)
+        compte("Un sujet", 1)
+    }
+
+    @Test
     fun `la page d'un groupe montre les votes communs puis les opposes`() {
         val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Vote opposé")).copy(categorie = "sante")
         val etat = EtatApp(
             charge = true, groupes = groupes, lois = listOf(LoiVotes("L1", "Le logement", listOf(autre, scrutin.copy(categorie = "sante")))),
-            votes = mapOf("VTANR5L17V10446" to Choix.POUR, "VTANR5L17V2" to Choix.ABSTENTION),
+            votes = mapOf("VTANR5L17V10446" to Choix.POUR, "VTANR5L17V2" to Choix.CONTRE),
         )
         var ouvert: String? = null
         page.setContent { EcranGroupe("PO1", etat, onOuvrir = { ouvert = it }, onRetour = {}) }

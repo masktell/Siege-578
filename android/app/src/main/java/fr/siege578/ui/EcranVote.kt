@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -109,12 +110,17 @@ fun EcranVote(
         BackHandler { relire = false }
         return Fiche(scrutin, loiTitre, true, lecture, onTexte, { relire = false }, Modifier.fillMaxSize())
     }
+    val titrePasse by rememberTitrePasse(resultat)
     Column(Modifier.fillMaxSize()) {
-        Retour(onRetour, scrutin.fiche.titreSimple)
+        Retour(onRetour, scrutin.fiche.titreSimple.takeIf { titrePasse })
         Column(
             Modifier.weight(1f).verticalScroll(resultat).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TitreLoi(scrutin.fiche.titreSimple)
+                Discret("Votée à l’Assemblée le ${dateCourte(scrutin.date)}")
+            }
             VotreVote(choix, onVoter, onAnnuler)
             Resultats(scrutin, groupes, deputes, onDepute, onDebat) {
                 portee.launch { lecture.scrollTo(0) }
@@ -125,6 +131,19 @@ fun EcranVote(
             Button(onSuivante, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (resteAVoter) "Loi suivante" else "Voir mon bilan") }
         }
     }
+}
+
+@Composable
+private fun TitreLoi(titre: String) = Text(
+    titre, Modifier.semantics { heading() },
+    style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 31.sp), fontWeight = FontWeight.Bold,
+)
+
+/** Vrai quand le grand titre a quitté l'écran : la barre du haut le rappelle alors en petit. */
+@Composable
+private fun rememberTitrePasse(defilement: ScrollState): State<Boolean> {
+    val hauteur = with(LocalDensity.current) { 80.dp.toPx() }
+    return remember(defilement) { derivedStateOf { defilement.value > hauteur } }
 }
 
 /** Barre toujours visible sous la page. */
@@ -158,7 +177,7 @@ private fun Fiche(
             else parties.lastOrNull { (places[it] ?: Int.MAX_VALUE) <= defilement.value + marge } ?: ESSENTIEL
         }
     }
-    val titrePasse by remember { derivedStateOf { defilement.value > marge } }
+    val titrePasse by rememberTitrePasse(defilement)
     Retour(onRetour, fiche.titreSimple.takeIf { titrePasse })
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
@@ -181,10 +200,7 @@ private fun Fiche(
     )
     Column(Modifier.weight(1f).verticalScroll(defilement).padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
         Partie(ESSENTIEL) {
-            Text(
-                fiche.titreSimple, Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 31.sp), fontWeight = FontWeight.Bold,
-            )
+            TitreLoi(fiche.titreSimple)
             Discret("${dateCourte(scrutin.date)} · ${minutesDeLecture(fiche)} min de lecture")
             TexteFiche(fiche.resume)
             Encadre("Si le pour gagne", fiche.siPour, VERT)

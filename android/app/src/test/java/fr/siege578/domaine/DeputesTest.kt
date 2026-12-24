@@ -30,6 +30,13 @@ class DeputesTest {
     }
 
     @Test
+    fun `une abstention de l'utilisateur ne se compare a aucun depute`() {
+        val avec = votesAvecDepute("PA1", votes + ("V3" to Choix.ABSTENTION), scrutins, details)
+        assertEquals(listOf("V3"), avec.abstentions.map { it.uid })
+        assertEquals(Accord("PA1", 1, 2), avec.accord("PA1"))
+    }
+
+    @Test
     fun `l'annuaire garde le groupe le plus recent, par ordre alphabetique du nom de famille`() {
         val noms = annuaire(scrutins, details)
         assertEquals(listOf("PA2" to "PO1", "PA1" to "PO1"), noms.map { it.id to it.groupe })

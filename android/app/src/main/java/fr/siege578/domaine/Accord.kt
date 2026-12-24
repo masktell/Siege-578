@@ -7,7 +7,7 @@ import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.VoteDepute
 import kotlin.math.roundToInt
 
-/** Proximité avec un groupe : `accords` votes identiques sur `communs` votes où les deux ont une position. */
+/** Proximité avec un groupe ou un député : `accords` votes identiques sur `communs` votes comparés. */
 data class Accord(val organeRef: String, val accords: Int, val communs: Int) {
     val taux: Int get() = (100.0 * accords / communs).roundToInt()
 }
@@ -20,6 +20,8 @@ data class VotesAvec(
     val opposes: List<Scrutin>,
     /** Rien à comparer : le député présidait et ne pouvait pas voter. */
     val sansPosition: List<Scrutin>,
+    /** L'utilisateur s'est abstenu : il n'a pas pris position, le vote n'entre pas dans le calcul. */
+    val abstentions: List<Scrutin>,
     /** L'utilisateur n'y a pas encore voté : le choix du groupe ou du député ne doit pas lui être montré. */
     val aVoter: List<Scrutin>,
     /** Choix du groupe ou du député pour chaque scrutin ci-dessus, nul s'il n'en a pas. */
@@ -48,23 +50,29 @@ fun votesAvec(organeRef: String, votes: Map<String, Choix>, scrutins: List<Scrut
 /** `choix` nul : pas de position, ou pas voté. */
 internal class Position(val choix: String?)
 
+/** Les votes où l'utilisateur a pris position. Ses abstentions n'entrent dans aucun taux d'accord. */
+fun votesTranches(votes: Map<String, Choix>): Map<String, Choix> = votes.filterValues { it != Choix.ABSTENTION }
+
 /** `position` rend nul quand le groupe ou le député n'est pas concerné par le scrutin. */
 internal fun comparer(votes: Map<String, Choix>, scrutins: List<Scrutin>, position: (Scrutin) -> Position?): VotesAvec {
     val concernes = scrutins.mapNotNull { s -> position(s)?.let { s to it.choix } }
     val (faits, aVoter) = concernes.partition { (s, _) -> s.uid in votes }
-    val (sans, avec) = faits.partition { (_, choix) -> choix == null }
+    val (abstentions, tranches) = faits.partition { (s, _) -> votes[s.uid] == Choix.ABSTENTION }
+    val (sans, avec) = tranches.partition { (_, choix) -> choix == null }
     val (communs, opposes) = avec.partition { (s, choix) -> choix == votes.getValue(s.uid).code }
     return VotesAvec(
-        communs.map { it.first }, opposes.map { it.first }, sans.map { it.first }, aVoter.map { it.first },
+        communs.map { it.first }, opposes.map { it.first }, sans.map { it.first },
+        abstentions.map { it.first }, aVoter.map { it.first },
         concernes.associate { (s, choix) -> s.uid to choix },
     )
 }
 
-/** Du groupe le plus proche au plus éloigné. Une abstention ou un non-vote des deux côtés est un accord. */
-fun calculerAccords(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<Accord> =
-    scrutins
+/** Du groupe le plus proche au plus éloigné, sur les seuls votes « pour » et « contre » de l'utilisateur. */
+fun calculerAccords(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<Accord> {
+    val tranches = votesTranches(votes)
+    return scrutins
         .flatMap { s ->
-            val choix = votes[s.uid] ?: return@flatMap emptyList()
+            val choix = tranches[s.uid] ?: return@flatMap emptyList()
             s.groupes.map { it.organeRef to (choixDuGroupe(it) == choix.code) }
         }
         .groupBy({ it.first }, { it.second })
@@ -74,11 +82,14 @@ fun calculerAccords(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<Ac
                 .thenByDescending { it.communs }
                 .thenBy { it.organeRef },
         )
+}
 
-/** Dans une catégorie : combien de fois l'utilisateur y a voté, et les groupes du plus proche au plus éloigné. */
+/** Dans une catégorie : combien de fois l'utilisateur y a voté pour ou contre, et les groupes du plus proche au plus éloigné. */
 data class AccordsCategorie(val categorie: Categorie, val votes: Int, val accords: List<Accord>)
 
-/** Seules les catégories où l'utilisateur a voté, dans leur ordre d'affichage. */
-fun accordsParCategorie(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<AccordsCategorie> =
-    scrutins.filter { it.uid in votes }.groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
-        .map { (categorie, faits) -> AccordsCategorie(categorie, faits.size, calculerAccords(votes, faits)) }
+/** Seules les catégories où l'utilisateur a voté pour ou contre, dans leur ordre d'affichage. */
+fun accordsParCategorie(votes: Map<String, Choix>, scrutins: List<Scrutin>): List<AccordsCategorie> {
+    val tranches = votesTranches(votes)
+    return scrutins.filter { it.uid in tranches }.groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
+        .map { (categorie, faits) -> AccordsCategorie(categorie, faits.size, calculerAccords(tranches, faits)) }
+}

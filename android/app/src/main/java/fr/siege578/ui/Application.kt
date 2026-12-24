@@ -1,6 +1,5 @@
 package fr.siege578.ui
 
-import androidx.compose.foundation.layout.offset
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -63,8 +64,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import fr.siege578.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Pages ouvertes, de la première à la dernière, séparées par « | » ; vide : l'accueil. */
 private const val ACCUEIL = ""
@@ -79,16 +86,22 @@ private const val GROUPE = "groupe:"
 private const val DEPUTE = "depute:"
 private const val DEBAT = "debat:"
 private const val TEXTE = "texte:"
+private const val DIFFUSION = "direct:"
 
 private class Onglet(val nom: String, @DrawableRes val icone: Int)
 
 private val ONGLETS = listOf(
     Onglet("À voter", R.drawable.icone_urne), Onglet("Mes votes", R.drawable.icone_coche),
-    Onglet("Bilan", R.drawable.icone_bilan), Onglet("Rechercher", R.drawable.icone_loupe),
+    Onglet("Bilan", R.drawable.icone_bilan), Onglet("Direct", R.drawable.icone_direct),
+    Onglet("Rechercher", R.drawable.icone_loupe),
 )
 private const val A_VOTER = 0
 private const val VOTES = 1
 private const val BILAN = 2
+private const val DIRECT = 3
+
+/** Le site met la liste des directs à jour toutes les minutes. */
+private const val UNE_MINUTE = 60_000L
 
 @Composable
 fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
@@ -98,6 +111,7 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
     val ouvrir = { suivante: String -> pile = if (pile == ACCUEIL) suivante else "$pile|$suivante" }
     var onglet by rememberSaveable { mutableIntStateOf(0) }
     val bandeau = remember { SnackbarHostState() }
+    val portee = rememberCoroutineScope()
     // Chaque page ouverte garde ses menus et sa position tant qu'on peut y revenir.
     val pages = rememberSaveableStateHolder()
     val retour = {
@@ -116,6 +130,10 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
         modele.effacerMessage()
         if (reponse == SnackbarResult.ActionPerformed) message.annuler?.invoke()
     }
+    val direct by modele.direct.collectAsStateWithLifecycle()
+    if (page.startsWith(DIFFUSION) || page == ACCUEIL && onglet == DIRECT) SuivreDirect(modele)
+    val chercherDirect: () -> Unit = { portee.launch { modele.lireDirect(depuisZero = true) } }
+
     BackHandler(enabled = page == ACCUEIL && onglet != A_VOTER) { onglet = A_VOTER }
     BackHandler(enabled = page != ACCUEIL, onBack = retour)
 
@@ -168,6 +186,7 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
                     val lecture by lireEnLigne(page, essai) { modele.texte(page.removePrefix(TEXTE)) }
                     EcranTexte(lecture, retour) { essai++ }
                 }
+                page.startsWith(DIFFUSION) -> EcranDiffusion(page.removePrefix(DIFFUSION).toInt(), direct, retour, chercherDirect)
                 page.startsWith(GROUPE) ->
                     EcranGroupe(page.removePrefix(GROUPE), etat, { ouvrir(VOTE + it) }, retour, { ouvrir(DEPUTE + it) })
                 page.startsWith(DEPUTE) ->
@@ -185,6 +204,7 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
                         A_VOTER -> EcranAVoter(etat, { ouvrir(VOTE + it) }, { modele.importerJours(etat.joursNouveaux) }, calendrier, modele::chercher) { onglet = BILAN }
                         VOTES -> EcranVotes(etat, { ouvrir(VOTE + it) }) { onglet = A_VOTER }
                         BILAN -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) }, { ouvrir(DOMAINES) }) { onglet = A_VOTER }
+                        DIRECT -> EcranDirect(direct, { ouvrir(DIFFUSION + it) }, chercherDirect)
                         else -> EcranRecherche(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) }) { ouvrir(VOTE + it) }
                     }
                 }
@@ -193,7 +213,7 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
     }
 }
 
-/** Les quatre pages principales, sous le pouce ; `reste` : lois à voter. */
+/** Les pages principales, sous le pouce ; `reste` : lois à voter. */
 @Composable
 fun BarreOnglets(actif: Int, reste: Int, onChoisir: (Int) -> Unit) = Column {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -212,7 +232,7 @@ fun BarreOnglets(actif: Int, reste: Int, onChoisir: (Int) -> Unit) = Column {
                 // L'icône et son nombre ne sont pas lus par les lecteurs d'écran : le nom le dit.
                 label = {
                     val dit = if (i == A_VOTER && reste > 0) "${onglet.nom}, $reste" else onglet.nom
-                    Text(onglet.nom, Modifier.semantics { contentDescription = dit }, maxLines = 1, softWrap = false)
+                    Text(onglet.nom, Modifier.semantics { contentDescription = dit }, maxLines = 1, softWrap = false, fontSize = 11.sp, letterSpacing = 0.sp)
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -289,6 +309,21 @@ private fun Enseigne(modifier: Modifier) = Row(
         Modifier.semantics { heading() }, maxLines = 1,
         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black,
     )
+}
+
+/** Tant que la page est à l'écran, la liste des directs est relue. */
+@Composable
+private fun SuivreDirect(modele: VotesViewModel) {
+    val cycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(cycle) {
+        cycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            modele.lireDirect(depuisZero = true)
+            while (true) {
+                delay(UNE_MINUTE)
+                modele.lireDirect(depuisZero = false)
+            }
+        }
+    }
 }
 
 /** Relit le document quand `essai` change. */

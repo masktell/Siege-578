@@ -46,6 +46,7 @@ import fr.siege578.domaine.Part
 import fr.siege578.domaine.Rang
 import fr.siege578.domaine.Statistiques
 import fr.siege578.domaine.accordsParCategorie
+import fr.siege578.domaine.votesTranches
 import fr.siege578.donnees.GroupeEntite
 
 /** Sous ce nombre de votes, un taux d'accord ne dit presque rien. */
@@ -181,6 +182,11 @@ private fun LigneRang(rang: Rang, groupe: GroupeEntite?, depute: Boolean, detail
 @Composable
 private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Unit, onVoter: () -> Unit) {
     if (etat.votes.isEmpty()) return Vide("Votez une première fois pour voir de quels partis vous êtes proche.", "Voir les lois à voter" to onVoter)
+    val votes = votesTranches(etat.votes).size
+    if (votes == 0) return Vide(
+        "Vous vous êtes abstenu à chaque fois. Votez pour ou contre une loi pour voir de quels partis vous êtes proche.",
+        "Voir les lois à voter" to onVoter,
+    )
     var tous by rememberSaveable { mutableStateOf(false) }
     // À égalité avec le dernier montré, un parti l'est aussi.
     val limite = etat.accords.getOrNull(PLUS_PROCHES - 1)?.taux ?: 0
@@ -193,8 +199,8 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "D’après " + (if (etat.votes.size > 1) "vos ${etat.votes.size} votes." else "votre seul vote.") +
-                        if (etat.votes.size < VOTES_FIABLES) " Il en faut une vingtaine pour un résultat fiable." else "",
+                    "D’après " + (if (votes > 1) "vos $votes votes pour ou contre." else "votre seul vote pour ou contre.") +
+                        if (votes < VOTES_FIABLES) " Il en faut une vingtaine pour un résultat fiable." else "",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -210,7 +216,7 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
                 EnteteLien("Domaine par domaine", onDomaines)
                 Volet("Comment c’est calculé ?") {
                     Text(
-                        "On compte les votes où votre choix est celui de la majorité du parti. S’abstenir et ne pas voter comptent pareil, comme une égalité entre pour et contre dans le parti. Touchez un parti pour voir le détail.",
+                        "Seuls vos votes pour et contre comptent : quand vous vous abstenez, vous ne prenez pas position. On regarde combien de fois la majorité du parti a fait le même choix que vous. Si le parti s’est abstenu, n’a pas voté, ou s’est partagé à égalité, c’est un choix différent. Touchez un parti pour voir le détail.",
                         Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -238,7 +244,8 @@ private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
         if (parts.isNotEmpty()) item { Camembert(parts, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) }
         item {
             Text(
-                "Les partis les plus proches de vous dans chaque domaine." +
+                if (categories.isEmpty()) "Aucun vote pour ou contre à comparer avec les partis pour l’instant."
+                else "Les partis les plus proches de vous dans chaque domaine." +
                     if (categories.any { it.votes < VOTES_FIABLES }) " Avec peu de votes, l’ordre change encore vite." else "",
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -254,7 +261,7 @@ private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Volet("Comment c’est calculé ?") {
                     Text(
-                        "À droite de chaque ligne : vos votes identiques à ceux du parti, sur les votes comparés. S’abstenir, ne pas voter, ou une égalité entre pour et contre dans un parti comptent pareil.",
+                        "Le graphique montre tous vos votes. Les partis, eux, sont comparés à vos seuls votes pour et contre : quand vous vous abstenez, vous ne prenez pas position. À droite de chaque ligne : les votes identiques, sur les votes comparés. Si le parti s’est abstenu, n’a pas voté, ou s’est partagé à égalité, c’est un choix différent.",
                         Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -274,7 +281,7 @@ private fun GraphiqueCategorie(
         MarqueCategorie(c.categorie)
         Text(c.categorie.libelle, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
         Text(
-            compte(c.votes, "vote", "votes"), style = MaterialTheme.typography.labelMedium,
+            compte(c.votes, "vote comparé", "votes comparés"), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

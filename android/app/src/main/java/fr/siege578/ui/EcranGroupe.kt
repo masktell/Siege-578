@@ -100,7 +100,7 @@ private fun PageBilan(
                                 fontFamily = CHIFFRES, color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                "d’accord avec vous, sur " + if (accord.communs > 1) "${accord.communs} votes" else "1 vote", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
+                                "d’accord avec vous, sur " + if (accord.communs > 1) "vos ${accord.communs} votes pour ou contre" else "votre seul vote pour ou contre", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -126,6 +126,7 @@ private fun PageBilan(
             votes("Même choix que vous", avec.communs)
             votes("Choix différent", avec.opposes)
             votes(NON_COMPTE, avec.sansPosition)
+            votes("Vous vous êtes abstenu (non compté)", avec.abstentions)
             // Sans la position : elle influencerait le vote de l'utilisateur.
             volet(A_VOTER, avec.aVoter, A_VOTER in ouverts, { basculer(A_VOTER) }, { "$A_VOTER-${it.uid}" }) { s ->
                 CarteVote(s.fiche.titreSimple, s.date, null, "À voter") { onOuvrir(s.uid) }

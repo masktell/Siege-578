@@ -69,6 +69,8 @@ private val AIDE = listOf(
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
     "Je me suis trompé de vote" to "Touchez «\u00A0Annuler\u00A0» juste après. Plus tard, ouvrez la loi dans «\u00A0Mes votes\u00A0», puis touchez «\u00A0Modifier\u00A0».",
+    "Comment sont calculés mes accords avec les partis\u00A0?" to "Avec vos votes pour et contre seulement. Quand vous vous abstenez, vous ne prenez pas position\u00A0: cette loi ne compte pas.",
+    "Que montre la page Direct\u00A0?" to "Ce que l’Assemblée filme en ce moment, dans l’hémicycle et en commission. Hors des séances, elle annonce la prochaine. Un direct a besoin d’une connexion\u00A0: comptez environ 340\u00A0Mo par heure.",
     "Qui écrit ces pages\u00A0?" to "Une intelligence artificielle, à partir des documents de l’Assemblée nationale. Une erreur reste possible\u00A0: le texte de loi est là pour vérifier, et tous les débats après votre vote.",
     "Qui voit mes votes\u00A0?" to "Personne\u00A0: ils restent sur ce téléphone. «\u00A0Sauvegarde\u00A0», dans le menu, en fait une copie.",
 )

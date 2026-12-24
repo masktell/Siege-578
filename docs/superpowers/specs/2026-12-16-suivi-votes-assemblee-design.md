@@ -169,16 +169,16 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 │   Titre de la loi                   │   │ Si le contre gagne …             │
 │   14/12/26 · 5 min de lecture       │   │──────────────────────────────────│
 │─────────────────────────────────────│   │ Et vous, que votez-vous ?        │
-│ À voter · Mes votes · Bilan · Rech. │   │ [ Pour ] [ Contre ] [Abstention] │
+│ À voter·Mes votes·Bilan·Direct·Rech.│   │ [ Pour ] [ Contre ] [Abstention] │
 └─────────────────────────────────────┘   └──────────────────────────────────┘
 ```
 
-Les quatre pages principales sont dans une barre en bas : « À voter », « Mes votes », « Bilan », « Rechercher ». Le menu contient « Ajouter des lois », « Sauvegarde », « Paramètres », « Aide » et « Crédits ». Retour, depuis une autre page principale, ramène à « À voter ».
+Les cinq pages principales sont dans une barre en bas : « À voter », « Mes votes », « Bilan », « Direct », « Rechercher ». Le menu contient « Ajouter des lois », « Sauvegarde », « Paramètres », « Aide » et « Crédits ». Retour, depuis une autre page principale, ramène à « À voter ».
 
 1. **Listes** : « À voter » (les lois sans réponse, avec leur temps de lecture) et « Mes votes » (celles où l'utilisateur a voté, avec son choix), chacune rangée par catégorie, de la plus récente à la plus ancienne. Une rangée de boutons ne montre qu'une catégorie. Une liste vide dit pourquoi et propose la suite.
 2. **Vote** : la page de la loi en quatre parties (« L'essentiel », « La loi », « Changements », « Arguments »), avec une rangée de boutons qui montre la partie lue et mène aux autres. Les trois boutons de vote restent en bas de l'écran.
    - Le vote affiche un message avec « Annuler », qui rend le choix d'avant et la page là où on la lisait.
-   - **Seulement après le vote** : le résultat et l'hémicycle, puis la position de chaque groupe, les débats, et la loi à relire avec les auteurs des changements et les groupes des arguments. « Modifier » change ou annule le vote. « Loi suivante » ouvre la prochaine loi à voter, dans l'ordre de la liste.
+   - **Seulement après le vote** : la page reprend le titre de la loi en grand et la date, puis montre le résultat et l'hémicycle, puis la position de chaque groupe, les débats, et la loi à relire avec les auteurs des changements et les groupes des arguments. « Modifier » change ou annule le vote. « Loi suivante » ouvre la prochaine loi à voter, dans l'ordre de la liste.
 3. **Bilan** : le taux d'accord avec chaque groupe.
 
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
@@ -223,7 +223,11 @@ Les quatre pages principales sont dans une barre en bas : « À voter », « Mes
    - Téléphone couché, ou avec le bouton du lecteur, la vidéo prend tout l'écran. Elle ne démarre jamais seule, et reste en qualité légère sur un réseau mobile.
    - La vidéo est lue sur le site de l'Assemblée. Retirée du site, elle laisse un message ; le débat écrit reste.
 17. **Aide** : une page de questions et réponses, dans le menu.
-18. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
+18. **Direct** : ce que l'Assemblée filme en ce moment, l'hémicycle d'abord, puis les commissions. « Regarder » ouvre la vidéo en haut de la page, avec le programme dessous ; le plein écran est celui des débats.
+   - Sans direct, la page le dit, puis annonce la suite de la journée ou la prochaine séance dans l'hémicycle.
+   - Sources, sur `videos.assemblee-nationale.fr` : `live/live.txt` (une ligne par caméra qui diffuse, `36` pour l'hémicycle ; vide sans direct), `php/getedito.php` (programme du jour en XML : heure, caméra, sujet), `live/liveNN/playlistNN.m3u8` (la vidéo). La vidéo d'une séance finie répond encore : seul `live.txt` dit si un direct est en cours. Prochaines séances : page `dyn/seance-publique` du site de l'Assemblée.
+   - La liste est relue toutes les minutes tant que la page est à l'écran. Rien n'est enregistré sur le téléphone.
+19. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.
 - L'APK contient le lien de lecture des fiches, mais ni lien de dépôt, ni clé, ni donnée personnelle.
@@ -232,11 +236,12 @@ Les quatre pages principales sont dans une barre en bas : « À voter », « Mes
 - L'APK partagé est une version « release » signée avec une clé conservée hors du dépôt, pour que les mises à jour s'installent sans perdre les votes.
 
 **Calcul du taux d'accord :**
-- Pour chaque groupe : le nombre de scrutins où le vote de l'utilisateur est égal au choix du groupe, divisé par le nombre de scrutins où l'utilisateur a voté.
-- Dans toutes les statistiques, s'abstenir et ne pas voter comptent pour la même chose : « Abstention / non-vote ». Un groupe dont aucun député n'a voté a donc cette position, et l'abstention de l'utilisateur lui correspond.
+- Seuls comptent les scrutins où l'utilisateur a voté pour ou contre. S'abstenir, pour lui, c'est ne pas prendre position : ses abstentions n'entrent dans aucun taux, ni par parti, ni par député, ni par domaine.
+- Pour chaque groupe : le nombre de ces scrutins où le vote de l'utilisateur est égal au choix du groupe, divisé par leur nombre. Même calcul pour un député.
+- Pour un groupe ou un député, s'abstenir et ne pas voter comptent pour la même chose : « Abstention / non-vote ». Un groupe dont aucun député n'a voté a donc cette position, toujours différente d'un pour ou d'un contre.
 - La majorité d'un groupe se calcule sur ses seuls votants : compter les absents la mettrait presque toujours en abstention.
 - Une motion de censure ne recense que les « pour » : ne pas la voter compte aussi comme « Abstention / non-vote ».
-- Une abstention qui rencontre une abstention compte comme un accord.
+- Les lois où l'utilisateur s'est abstenu restent visibles sur la page d'un parti ou d'un député, dans une liste à part.
 - À égalité avec l'abstention, le pour ou le contre l'emporte. Une égalité entre pour et contre rejoint le même ensemble, « Abstention / non-vote / égalité » : aucun scrutin n'est laissé de côté pour un groupe.
 - Tous les scrutins ont le même poids.
 - On affiche le nombre de votes communs.

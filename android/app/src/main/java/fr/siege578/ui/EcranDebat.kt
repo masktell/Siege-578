@@ -1,9 +1,5 @@
 package fr.siege578.ui
 
-import android.content.pm.ActivityInfo
-import android.content.res.Configuration
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +20,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -43,9 +37,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import fr.siege578.domaine.Bloc
 import fr.siege578.domaine.blocs
 import fr.siege578.domaine.duree
@@ -72,26 +63,9 @@ fun EcranDebat(
     val defilement = rememberLazyListState()
     var saut by remember(video) { mutableStateOf<Saut?>(null) }
 
-    val activite = LocalActivity.current
-    val couche = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val demande = saut
-    val pleinEcran = demande != null && couche
-    fun coucher(oui: Boolean) {
-        activite?.requestedOrientation =
-            if (oui) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-    }
-    DisposableEffect(activite) {
-        onDispose { activite?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
-    }
-    DisposableEffect(activite, pleinEcran) {
-        val barres = activite?.window?.let { WindowCompat.getInsetsController(it, it.decorView) }
-        if (pleinEcran) {
-            barres?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            barres?.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose { if (pleinEcran) barres?.show(WindowInsetsCompat.Type.systemBars()) }
-    }
-    BackHandler(pleinEcran) { coucher(false) }
+    val ecran = pleinEcran(demande != null)
+    val pleinEcran = ecran.actif
 
     Column(Modifier.fillMaxSize()) {
         if (!pleinEcran) {
@@ -109,7 +83,7 @@ fun EcranDebat(
             }
         }
         if (video != null && demande != null) {
-            lecteur(video, demande, pleinEcran, ::coucher, if (pleinEcran) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16 / 9f))
+            lecteur(video, demande, pleinEcran, ecran.coucher, if (pleinEcran) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16 / 9f))
         }
         if (pleinEcran) return@Column
         contenuLu(lecture, "Téléchargement des débats…", onReessayer) ?: return@Column

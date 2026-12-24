@@ -16,6 +16,8 @@ import fr.siege578.donnees.Actualisation
 import fr.siege578.donnees.Categorie
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.ClientPcloud
+import fr.siege578.donnees.Direct
+import fr.siege578.donnees.DirectAssemblee
 import fr.siege578.donnees.Dossier
 import fr.siege578.donnees.ErreurLien
 import fr.siege578.donnees.ErreurPcloud
@@ -29,6 +31,7 @@ import fr.siege578.donnees.VoteDepute
 import fr.siege578.donnees.VoteEntite
 import fr.siege578.donnees.VotesDao
 import fr.siege578.donnees.lireLien
+import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -116,6 +119,7 @@ class VotesViewModel(
     private val dao: VotesDao,
     private val actualisation: Actualisation,
     private val ouvrirDossier: (LienPcloud) -> Dossier = { ClientPcloud(it) },
+    private val assemblee: DirectAssemblee = DirectAssemblee(),
 ) : ViewModel() {
     private data class Activite(
         val enCours: Boolean = false, val message: Message? = null, val attente: Map<String, Int>? = null,
@@ -222,6 +226,19 @@ class VotesViewModel(
             })
         } catch (e: ErreurPcloud) {
             Lecture.Echec(e.message.orEmpty())
+        }
+    }
+
+    private val _direct = MutableStateFlow<Lecture<Direct>>(Lecture.EnCours)
+    val direct: StateFlow<Lecture<Direct>> = _direct
+
+    /** Relit ce que l'Assemblée filme. Une panne passagère laisse la dernière liste, sauf si `depuisZero`. */
+    suspend fun lireDirect(depuisZero: Boolean) {
+        if (_direct.value is Lecture.Echec) _direct.value = Lecture.EnCours
+        try {
+            _direct.value = Lecture.Pret(assemblee.lire())
+        } catch (_: IOException) {
+            if (depuisZero || _direct.value !is Lecture.Pret) _direct.value = Lecture.Echec("Le site de l’Assemblée ne répond pas. Vérifiez la connexion.")
         }
     }
 
