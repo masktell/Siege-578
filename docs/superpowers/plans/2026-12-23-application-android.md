@@ -111,13 +111,6 @@ Import : les votes du fichier remplacent ceux des mêmes scrutins, les autres re
 - [ ] **Step 3:** Paramètres : le lien de lecture, en lecture seule. Mes votes : export et import par le sélecteur de fichiers Android.
 - [ ] **Step 4:** Tests verts, puis essai sur l'émulateur avec captures. **Commit** `feat(android): écrans`.
 
-### Task 5 bis: Page « Définitions » (après les écrans principaux)
-
-Liste des mots : conception §7, point 6.
-
-- [ ] **Step 1: Test Compose** : la page s'ouvre depuis la liste et depuis une fiche, hors ligne ; « Amendement » et « Loi » y sont, par ordre alphabétique.
-- [ ] **Step 2:** Implémenter `EcranDefinitions` (textes dans `ui/Definitions.kt`), tests verts, textes relus. **Commit** `feat(android): page des définitions`.
-
 ### Task 6: APK signé et mode d'emploi
 
 - [ ] **Step 1:** Signature `release` lue dans `android/signature.properties`, ignoré par Git ; sans ce fichier, `assembleDebug` marche toujours.
