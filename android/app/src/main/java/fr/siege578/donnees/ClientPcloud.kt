@@ -47,9 +47,8 @@ object HttpReel : Http {
 
 val NOM_INDEX = Regex("""index-\d{8}T\d{6}Z\.json""")
 private val NOM_VALIDE = Regex(
-    // Les premières fiches, du 23 décembre 2026, n'ont ni date ni titre dans leur nom.
     """index-\d{8}T\d{6}Z\.json|groupes-[0-9a-f]{12}\.json|""" +
-        """(?:\d{4}-\d{2}-\d{2}_(?:[a-z0-9-]+_|votes-|seance-))?[A-Z0-9]+-[0-9a-f]{12}\.json""",
+        """\d{4}-\d{2}-\d{2}_(?:(?:[a-z0-9-]+_|texte-)[A-Z0-9]+|debat-[A-Z0-9]+-\d{2,})-[0-9a-f]{12}\.json""",
 )
 private val CODES_INCONNUS = setOf(7001, 2012)
 

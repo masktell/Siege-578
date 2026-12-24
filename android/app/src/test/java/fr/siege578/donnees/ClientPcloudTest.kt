@@ -39,8 +39,8 @@ class ClientPcloudTest {
             fichier("index-20261223T080000Z (2).json", 2),
             fichier("essai-20261223T080000Z.json", 3),
             fichier("groupes-3f2a9c1d7e40.json", 4),
-            fichier("2026-12-03_votes-VTANR5L17V10331-b14aee896f39.json", 10),
-            fichier("2026-12-03_seance-RUANR5L17S2027IDS31103-f7521a031fd7.json", 11),
+            fichier("2026-12-03_texte-VTANR5L17V10331-b14aee896f39.json", 10),
+            fichier("2026-12-03_debat-VTANR5L17V10331-02-f7521a031fd7.json", 11),
             fichier("VTANR5L17V10446-a1b2c3d4e5f6.json", 5),
             fichier("VTANR5L17V10446-a1b2c3d4e5f6.json.bak", 6),
             fichier("2026-12-15_interdire-de-deroger_VTANR5L17V10446-a1b2c3d4e5f6.json", 8),
@@ -49,9 +49,8 @@ class ClientPcloudTest {
         )))
         assertEquals(
             mapOf("index-20261223T080000Z.json" to 1L, "groupes-3f2a9c1d7e40.json" to 4L, "groupes-000000000000.json" to 7L,
-                "2026-12-03_votes-VTANR5L17V10331-b14aee896f39.json" to 10L,
-                "2026-12-03_seance-RUANR5L17S2027IDS31103-f7521a031fd7.json" to 11L,
-                "VTANR5L17V10446-a1b2c3d4e5f6.json" to 5L,
+                "2026-12-03_texte-VTANR5L17V10331-b14aee896f39.json" to 10L,
+                "2026-12-03_debat-VTANR5L17V10331-02-f7521a031fd7.json" to 11L,
                 "2026-12-15_interdire-de-deroger_VTANR5L17V10446-a1b2c3d4e5f6.json" to 8L),
             ClientPcloud(lien, http).lister(),
         )

@@ -23,14 +23,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -70,14 +76,26 @@ fun EcranVote(
     onDebat: (Int) -> Unit = {},
 ) {
     val vote = choix != null
+    val defilement = rememberScrollState()
+    var bulletin by remember { mutableIntStateOf(0) }
+    var montre by rememberSaveable { mutableStateOf(vote) }
+    // Le vote ajoute auteurs et groupes plus haut dans la page : sans cela, le bulletin et le résultat sortiraient de l'écran.
+    LaunchedEffect(vote) {
+        if (vote != montre) {
+            withFrameNanos {}
+            withFrameNanos {} // la page a pris sa nouvelle hauteur
+            defilement.scrollTo(bulletin)
+            montre = vote
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Retour(onRetour)
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 32.dp),
+            Modifier.fillMaxSize().verticalScroll(defilement).padding(horizontal = 14.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Fiche(scrutin, loiTitre, vote, onTexte)
-            Bulletin(choix, onVoter, onAnnuler)
+            Box(Modifier.onPlaced { bulletin = it.positionInParent().y.toInt() }) { Bulletin(choix, onVoter, onAnnuler) }
             if (vote) Resultats(scrutin, groupes, deputes, onDepute, onDebat)
         }
     }

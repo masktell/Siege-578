@@ -92,7 +92,7 @@ class EcransTest {
         bouton("Pour").performScrollTo().performClick()
         assertEquals(Choix.POUR, choisi)
         bouton("Pour").assertIsSelected()
-        page.onNodeWithText("Adopté", substring = true).assertExists()
+        page.onNodeWithText("Adopté", substring = true).assertIsDisplayed()
         page.onNodeWithText("Demandé par : Mme Demandeuse (ALPHA), Le Gouvernement").assertExists()
         page.onNodeWithText("Porté par : BETA").assertExists()
         page.onNode(hasContentDescription("Hémicycle", substring = true)).assertExists()
