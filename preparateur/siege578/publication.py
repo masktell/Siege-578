@@ -7,11 +7,13 @@ import re
 import unicodedata
 from datetime import date, datetime, timezone
 
-from .modeles import Acteurs, Depute, Groupe, Parole, PositionGroupe, Scrutin, VotesDeputes
+from .modeles import Acteurs, Depute, Groupe, PositionGroupe, Scrutin, VotesDeputes
+from .textes import Bloc
+from .transcriptions import Annuaire, Transcription
 
-VERSION = 2
+VERSION = 3
 LONGUEUR_TITRE = 60  # du titre dans le nom d'un fichier
-_PRESIDENCE = re.compile(r"(M\.|Mme) (le|la) président", re.IGNORECASE)
+_PRESIDENCE = re.compile(r"^(?:M\.|Mme) l[ea] président|, présidente?$", re.IGNORECASE)
 _GROUPE_DANS_LE_NOM = re.compile(r"\s*\([^)]*\)\s*$")
 GROUPE_INCONNU = {"nom": "Ancien groupe", "sigle": "?", "couleur": "#8D949A"}
 
@@ -56,12 +58,11 @@ def _position(g: PositionGroupe) -> str | None:
 
 
 def fichier_scrutin(
-    s: Scrutin, loi: tuple[str, str], fiche: dict, debat_trouve: bool, a_verifier: bool, raison: str = "",
-    deputes: list[dict] | None = None,
+    s: Scrutin, loi: tuple[str, str], fiche: dict, a_verifier: bool, texte: str, debats: list[dict], deputes: list[dict],
 ) -> tuple[str, bytes]:
-    """Tout ce qui concerne un scrutin. `deputes` : voir `lignes_votes` ; la clé manque si ces votes n'ont pas pu être lus."""
+    """Tout ce qui concerne un vote. `texte` et `debats` citent les fichiers à part ; `deputes` : voir `lignes_votes`."""
     return _nommer(
-        f"{s.date.isoformat()}_{_titre_court(fiche.get('titre_simple', ''))}_{s.uid}",
+        f"{s.date.isoformat()}_{_titre_court(fiche['titre_simple'])}_{s.uid}",
         {
             "uid": s.uid,
             "date": s.date.isoformat(),
@@ -69,9 +70,9 @@ def fichier_scrutin(
             "titre_officiel": s.titre,
             "loi": {"id": loi[0], "titre": loi[1]},
             "fiche": fiche,
-            "debat_trouve": debat_trouve,
             "a_verifier": a_verifier,
-            "raison": raison,
+            "texte": texte,
+            "debats": debats,
             "resultat": {
                 "sort": s.sort,
                 "votants": s.votants,
@@ -89,7 +90,8 @@ def fichier_scrutin(
                 }
                 for g in s.groupes
             ],
-        } | ({} if deputes is None else {"deputes": deputes}),
+            "deputes": deputes,
+        },
     )
 
 
@@ -116,20 +118,19 @@ def lignes_votes(jour: date, votes: VotesDeputes, deputes: dict[str, Depute]) ->
     return lignes
 
 
-def fichier_votes(uid: str, jour: date, votes: VotesDeputes, deputes: dict[str, Depute]) -> tuple[str, bytes]:
-    """Votes des députés à part, pour une fiche déposée sans eux."""
-    return _nommer(f"{jour.isoformat()}_votes-{uid}", {"uid": uid, "deputes": lignes_votes(jour, votes, deputes)})
+def fichier_texte(uid: str, jour: date, titre: str, blocs: list[Bloc]) -> tuple[str, bytes]:
+    """Texte complet de la loi : `t` donne le genre de chaque bloc (division, article, mention ou alinea)."""
+    return _nommer(f"{jour.isoformat()}_texte-{uid}", {"uid": uid, "titre": titre, "blocs": [{"t": g, "x": x} for g, x in blocs]})
 
 
-def fichier_seance(ref: str, jour: date, paroles: list[Parole], acteurs: Acteurs) -> tuple[str, bytes]:
-    """Compte rendu complet d'une séance : les orateurs une fois chacun, puis titres et paroles dans l'ordre.
+def fichier_debat(uid: str, rang: int, t: Transcription, acteurs: Acteurs, annuaire: Annuaire) -> tuple[str, bytes]:
+    """Débats d'une réunion ou d'une séance : les orateurs une fois chacun, puis titres et paroles dans l'ordre.
 
-    La place d'une parole dans la liste est celle du compte rendu lu : les bornes des débats s'y rapportent.
     Qui préside parle au nom de l'Assemblée : son groupe n'est pas donné.
     """
     orateurs: dict[tuple, int] = {}
     lignes = []
-    for p in paroles:
+    for p in t.paroles:
         ligne: dict = {"texte": p.texte}
         if p.titre:
             ligne["titre"] = p.niveau or 1
@@ -138,10 +139,13 @@ def fichier_seance(ref: str, jour: date, paroles: list[Parole], acteurs: Acteurs
         lignes.append(ligne)
     liste = []
     for nom, acteur in orateurs:
-        groupe = None if _PRESIDENCE.match(nom) else acteurs.groupe_par_acteur.get(acteur or "")
+        groupe = None if _PRESIDENCE.search(nom) else acteurs.groupe_par_acteur.get(acteur or "") or annuaire.groupe(nom)
         personne = {"nom": _GROUPE_DANS_LE_NOM.sub("", nom), "id": acteur, "groupe": groupe}
         liste.append({k: x for k, x in personne.items() if x})
-    return _nommer(f"{jour.isoformat()}_seance-{ref}", {"seance": ref, "orateurs": liste, "paroles": lignes})
+    return _nommer(
+        f"{t.jour.isoformat()}_debat-{uid}-{rang:02}",
+        {"uid": uid, "titre": t.titre, "date": t.jour.isoformat(), "orateurs": liste, "paroles": lignes},
+    )
 
 
 def fichier_groupes(groupes: list[Groupe], refs: set[str]) -> tuple[str, bytes]:
@@ -158,8 +162,7 @@ def fichier_index(publies: dict[str, dict], groupes: str, maintenant: datetime) 
             p["loi_id"],
             {"id": p["loi_id"], "titre": p["loi_titre"], "dernier_vote": p["date"], "scrutins": []},
         )
-        complements = {cle: p[cle] for cle in ("categorie", "votes", "seance", "debat") if cle in p}
-        loi["scrutins"].append({"uid": uid, "date": p["date"], "fichier": p["fichier"], **complements})
+        loi["scrutins"].append({"uid": uid, "date": p["date"], "fichier": p["fichier"], "categorie": p["categorie"]})
     contenu = {
         "version": VERSION,
         "genere_le": f"{maintenant.astimezone(timezone.utc):%Y-%m-%dT%H:%M:%SZ}",

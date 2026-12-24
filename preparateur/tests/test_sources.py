@@ -251,7 +251,7 @@ def test_un_transfert_qui_n_avance_plus_est_une_erreur(tmp_path, monkeypatch):
         telecharger(tmp_path, ["cr.zip"])
 
 
-def test_telechargement_ecrit_les_trois_archives(tmp_path, monkeypatch):
+def test_telechargement_ecrit_toutes_les_archives(tmp_path, monkeypatch):
     zip_valide = io.BytesIO()
     with zipfile.ZipFile(zip_valide, "w") as z:
         z.writestr("a.json", "{}")
@@ -266,6 +266,7 @@ def test_telechargement_ecrit_les_trois_archives(tmp_path, monkeypatch):
     assert sorted(p.name for p in (tmp_path / "archives").iterdir()) == [
         "amo.zip",
         "cr.zip",
+        "dossiers.zip",
         "scrutins.zip",
     ]
     assert all(u.startswith("https://data.assemblee-nationale.fr/static/openData/repository/17/") for u in urls)

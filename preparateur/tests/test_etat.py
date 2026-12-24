@@ -8,11 +8,9 @@ from siege578.etat import Etat, charger, enregistrer
 
 def _etat():
     return Etat(
-        periodes={"2026-12-07": ["V2", "V1"]},
-        en_cours={"V1": {"etape": "a_relire", "fiche": {"situation": "Été"}, "motifs": [], "echecs": 1}},
-        terminees=["V0"],
+        en_cours={"V1": {"etape": "a_corriger", "fiche": {"contexte": "Été"}, "motifs": [], "echecs": 1}},
         abandons={"V3": "refus"},
-        lot={"id": "msgbatch_1", "etapes": {"V1": "a_relire"}, "cout_max": 0.1 + 0.02},
+        lot={"id": "msgbatch_1", "etapes": {"V1": "a_corriger"}, "cout_max": 0.1 + 0.02},
         depenses={"2026-12": 0.1 + 0.2},
         date_activation="2026-12-18",
         publies={"V0": {"loi_id": "D1", "loi_titre": "L'eau", "date": "2026-12-01", "fichier": "V0-a.json"}},
@@ -25,7 +23,7 @@ def _etat():
 def test_etat_vide_si_le_fichier_manque(tmp_path):
     etat = charger(tmp_path / "etat.json")
     assert etat == Etat()
-    assert (etat.periodes, etat.en_cours, etat.terminees, etat.abandons) == ({}, {}, [], {})
+    assert (etat.en_cours, etat.abandons) == ({}, {})
     assert (etat.lot, etat.depenses, etat.date_activation) == (None, {}, None)
     assert (etat.publies, etat.groupes, etat.groupes_publies, etat.fichier_groupes) == ({}, {}, [], None)
 

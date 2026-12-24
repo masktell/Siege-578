@@ -18,6 +18,7 @@ from .modeles import Acteurs, Depute, Groupe, Parole, PositionGroupe, Scrutin, V
 URL_BASE = "https://data.assemblee-nationale.fr/static/openData/repository/17/"
 ARCHIVES = {
     "scrutins.zip": "loi/scrutins/Scrutins.json.zip",
+    "dossiers.zip": "loi/dossiers_legislatifs/Dossiers_Legislatifs.json.zip",
     "cr.zip": "vp/syceronbrut/syseron.xml.zip",
     "amo.zip": "amo/deputes_actifs_mandats_actifs_organes/"
     "AMO10_deputes_actifs_mandats_actifs_organes.json.zip",
@@ -136,12 +137,6 @@ def _scrutin(brut: dict) -> Scrutin:
         abstentions=_entier(decompte["abstentions"]),
         groupes=tuple(positions),
     )
-
-
-def date_archive(zip_: Path) -> date:
-    """Jour où l'Assemblée a fabriqué l'archive, d'après ses fichiers."""
-    with zipfile.ZipFile(zip_) as z:
-        return date(*max(i.date_time for i in z.infolist())[:3])
 
 
 def lire_scrutins(zip_: Path) -> list[Scrutin]:

@@ -5,20 +5,18 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "essai-pcloud : dépose un fichier d'essai, sans dépense. test : fiches de test. normal : rythme quotidien. details : ajoute le vote des députés et les comptes rendus aux fiches publiées, sans dépense."
+        description: "essai-pcloud : dépose un fichier d'essai, sans dépense. normal : prépare les lois dont le sort est définitif."
         type: choice
         options:
           - essai-pcloud
-          - test
           - normal
-          - details
         default: essai-pcloud
       depuis:
-        description: "Facultatif, mode normal seulement : premier jour traité (AAAA-MM-JJ)."
+        description: "Facultatif, mode normal seulement : premier jour de vote traité (AAAA-MM-JJ)."
         type: string
         required: false
         default: ""
-  # Chaque jour, en mode « normal » : les votes de l'avant-veille, et tout jour encore en attente.
+  # Chaque jour, en mode « normal » : toutes les lois dont le sort vient d'être connu.
   schedule:
     - cron: "0 3 * * *"
       timezone: "Europe/Paris"

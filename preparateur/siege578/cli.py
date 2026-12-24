@@ -1,4 +1,4 @@
-"""Enchaînement complet : tirage, débats, fiches de Claude, dépôt sur pCloud."""
+"""Enchaînement complet : choix des lois, historique, page écrite par Claude, dépôt sur pCloud."""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import os
 import sys
 import time
 import traceback
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -15,43 +15,23 @@ from pathlib import Path
 
 import anthropic
 
-from . import tri
+from .amendements import Amendement, lire_amendements
 from .budget import mois, plafond
-from .debats import Passage, bornes, extraire_passage
+from .dossiers import ATTENTE, DEFINITIF, DossierLegislatif, lire_dossiers, porte_sur_tout_le_texte, sort_du_texte
 from .etat import Etat, charger, enregistrer
-from .fiches import (
-    SCHEMA_FICHE,
-    SCHEMA_RELECTURE,
-    controler,
-    noms_cites,
-    noms_dans,
-    prompt_correction,
-    prompt_redaction,
-    prompt_relecture,
-)
-from .lois import rattacher
+from .fiches import controler, nettoyer, noms_cites, prompt_correction, prompt_redaction
+from .historique import Historique, Pages, assembler, seances
 from .lots import Requete, avancer, pretes
-from .modeles import Acteurs, Groupe, Parole, Scrutin
+from .modeles import Acteurs, Depute, Groupe, Scrutin
+from .noms import normaliser
 from .pcloud import Depot, DepotPcloud, ErreurDepot
 from .publication import (
-    en_json,
-    fichier_groupes,
-    fichier_index,
-    fichier_scrutin,
-    fichier_seance,
-    fichier_votes,
-    horodatage,
-    lignes_votes,
+    en_json, fichier_debat, fichier_groupes, fichier_index, fichier_scrutin, fichier_texte, horodatage, lignes_votes,
 )
-from .selection import SelectionAleatoire, periodes_normales, periodes_test
-from .sources import ARCHIVES, ErreurSource, date_archive, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
+from .sources import ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
+from .transcriptions import Annuaire
 
-PAR_SEMAINE_TEST = 1
-MAXIMUM_TEST = 5  # scrutins tirés en mode test, toutes exécutions confondues
-ATTENTE_COMPTE_RENDU = timedelta(days=7)
-# Un lot plus long est repris à l'exécution suivante.
-DELAIS = {"test": timedelta(hours=5), "normal": timedelta(hours=5)}
-DEBUT_PASSAGE = 300  # caractères montrés par l'essai à blanc
+DELAI = timedelta(hours=5)  # un lot plus long est repris à l'exécution suivante
 RACINE = Path(__file__).resolve().parents[2]
 
 journal = logging.getLogger(__name__)
@@ -62,24 +42,23 @@ class ErreurConfiguration(Exception):
 
 
 class ErreurPreparation(Exception):
-    """Au moins un scrutin n'a pas pu être préparé ; les autres ont été traités."""
+    """Au moins un vote n'a pas pu être préparé ; les autres ont été traités."""
 
 
 @dataclass(frozen=True)
 class Dossier:
-    """Tout ce qu'il faut pour rédiger puis publier la fiche d'un scrutin."""
+    """Tout ce qu'il faut pour écrire puis publier la page d'un vote."""
 
     scrutin: Scrutin
     loi: tuple[str, str]
-    passage: Passage
+    historique: Historique
 
 
 @dataclass
 class Preparation:
-    """Dossiers utilisables dans cette exécution, et fiches laissées de côté à leur étape."""
+    """Dossiers utilisables dans cette exécution, et votes laissés de côté à leur étape."""
 
     dossiers: dict[str, Dossier] = field(default_factory=dict)
-    absents: list[str] = field(default_factory=list)  # scrutins qui manquent dans les archives
     erreurs: list[str] = field(default_factory=list)
 
     def ecarter(self, uid: str, erreur: Exception) -> None:
@@ -89,6 +68,24 @@ class Preparation:
         )
         self.dossiers.pop(uid, None)
         self.erreurs.append(uid)
+
+
+@dataclass(frozen=True)
+class Personnes:
+    acteurs: Acteurs
+    deputes: dict[str, Depute]
+
+    @property
+    def groupes(self) -> list[Groupe]:
+        return sorted(self.acteurs.groupes.values(), key=lambda g: g.sigle)
+
+    @property
+    def noms(self) -> frozenset[str]:
+        return frozenset(normaliser(d.nom) for d in self.deputes.values())
+
+    @property
+    def annuaire(self) -> Annuaire:
+        return Annuaire(self.deputes, self.acteurs.groupes)
 
 
 # --- Enchaînement -----------------------------------------------------------
@@ -101,6 +98,8 @@ def executer(
     maintenant: Callable[[], datetime],
     attendre: Callable[[float], None],
     archives: Callable[[], Path],
+    pages: Pages,
+    amendements: Callable[[set[str], Acteurs], dict[str, list[Amendement]]] = lire_amendements,
 ) -> None:
     """Une exécution complète. `maintenant` donne l'heure en UTC."""
     if options.mode == "essai-pcloud":
@@ -114,62 +113,52 @@ def executer(
     tous = lire_scrutins(dossier / "scrutins.zip")
     if not tous:
         raise ErreurSource("L'archive des scrutins est vide.")
-    complements = partial(_complements, dossier, tous)
-    votes = partial(_votes_deputes, dossier)
-    if options.mode == "details":
-        _publier(etat, Preparation(), depot, maintenant, partial(enregistrer, etat, chemin), complements, votes)
-        return
-    acteurs = lire_acteurs(dossier / "amo.zip")
-    aujourdhui = maintenant().date()
-    # Jusqu'à l'avant-veille, et si l'archive est plus récente : les votes d'un soir seraient sinon oubliés.
-    complete = min(aujourdhui - timedelta(days=2), date_archive(dossier / "scrutins.zip") - timedelta(days=1))
-    periodes = _tirer(options, etat, tous, aujourdhui, complete)
-    voulus = {s.uid: s for choisis in periodes.values() for s in choisis}
-    if not options.a_blanc:
-        voulus |= {s.uid: s for s in tous if s.uid in etat.en_cours}
-    comptes_rendus = lire_comptes_rendus(dossier / "cr.zip", {s.seance_ref for s in voulus.values()})
-    periodes = _reporter(periodes, comptes_rendus, aujourdhui)
-    preparer_dossier = partial(_dossier, tous=tous, comptes_rendus=comptes_rendus, acteurs=acteurs)
+    if etat.date_activation is None:
+        etat.date_activation = (options.depuis or maintenant().date()).isoformat()
+    debut = options.depuis or date.fromisoformat(etat.date_activation)
+    connus = {*etat.en_cours, *etat.publies, *etat.abandons}
+    candidats = [s for s in tous if porte_sur_tout_le_texte(s) and s.date >= debut and s.uid not in connus and s.dossier_ref]
+    reprises = [s for s in tous if s.uid in etat.en_cours]
+    lois = lire_dossiers(dossier / "dossiers.zip", {s.dossier_ref for s in candidats + reprises if s.dossier_ref})
 
+    retenus = _choisir(candidats, lois, pages)
+    voulus = {s.uid: s for s in reprises + retenus}
+    comptes_rendus = lire_comptes_rendus(
+        dossier / "cr.zip", set().union(*(seances(s, lois[s.dossier_ref]) for s in voulus.values() if s.dossier_ref in lois))
+    )
+    for s in [s for s in retenus if not comptes_rendus.get(s.seance_ref)]:
+        journal.info("Scrutin %s reporté : compte rendu de la séance pas encore publié.", s.uid)
+        retenus.remove(s)
+        del voulus[s.uid]
+    personnes = Personnes(lire_acteurs(dossier / "amo.zip"), lire_deputes(dossier / "amo.zip"))
+    if not options.a_blanc:
+        for s in retenus:
+            etat.en_cours[s.uid] = {"etape": "a_rediger", "fiche": None, "motifs": [], "echecs": 0}
+        etat.groupes |= {g.organe_ref: {"nom": g.nom, "sigle": g.sigle, "couleur": g.couleur} for g in personnes.groupes}
+    a_preparer = [voulus[uid] for uid in (voulus if options.a_blanc else etat.en_cours) if uid in voulus]
+    preparation = _preparer(a_preparer, lois, comptes_rendus, personnes, pages, amendements)
     if options.a_blanc:
-        if options.mode == "normal":
-            periodes = _montrer_tri(periodes)
-        _montrer(periodes, preparer_dossier)
+        _montrer(preparation)
         return
 
     sauver = partial(enregistrer, etat, chemin)
     abandons, depense = len(etat.abandons), sum(etat.depenses.values())
-    erreur_tri = None
-    if options.mode == "normal":
-        connus = {*etat.en_cours, *etat.terminees, *etat.abandons}
-        periodes, erreur_tri = _trier(periodes, connus, etat, tous, preparer_dossier, acteurs, creer_client, sauver, maintenant)
-    nouveaux = _inscrire(periodes, etat)
-    etat.groupes |= {
-        g.organe_ref: {"nom": g.nom, "sigle": g.sigle, "couleur": g.couleur} for g in acteurs.groupes.values()
-    }
     sauver()
-    preparation = _preparer(etat, voulus, preparer_dossier)
-    trouves = sum(preparation.dossiers[uid].passage.trouve for uid in nouveaux if uid in preparation.dossiers)
     publiees: dict[str, dict] = {}
     try:
-        erreur = _rediger(etat, preparation, acteurs, creer_client, sauver, maintenant, attendre, DELAIS[options.mode])
-        publiees = _publier(etat, preparation, depot, maintenant, sauver, complements, votes)
+        erreur = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre)
+        publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver)
         if erreur is not None:
             raise erreur
-        if erreur_tri is not None:
-            raise erreur_tri
         if preparation.erreurs:
             raise ErreurPreparation(f"Scrutin(s) à examiner : {', '.join(preparation.erreurs)}.")
     finally:
         journal.info(
-            "Bilan : %d scrutin(s) choisi(s), %d débat(s) trouvé(s), %d fiche(s) déposée(s) dont %d à vérifier, "
-            "%d fiche(s) en attente d'un scrutin absent, %d erreur(s) de préparation, %d abandon(s), "
+            "Bilan : %d loi(s) retenue(s), %d page(s) déposée(s) dont %d à vérifier, %d erreur(s) de préparation, %d abandon(s), "
             "coût %.4f $, cumul du mois %.4f $ sur %.2f $.",
-            len(nouveaux),
-            trouves,
+            len(retenus),
             len(publiees),
             sum(f["a_verifier"] for f in publiees.values()),
-            len(preparation.absents),
             len(preparation.erreurs),
             len(etat.abandons) - abandons,
             sum(etat.depenses.values()) - depense,
@@ -184,336 +173,137 @@ def _essayer_pcloud(depot: Depot, instant: datetime) -> None:
     journal.info("Fichier %s déposé sur pCloud.", nom)
 
 
-# --- Tirage -----------------------------------------------------------------
+# --- Choix ------------------------------------------------------------------
 
 
-def _tirer(
-    options: argparse.Namespace, etat: Etat, tous: list[Scrutin], aujourdhui: date, complete: date
-) -> dict[str, list[Scrutin]]:
-    """Scrutins de chaque période jamais traitée : tirés au hasard en mode test, tous ceux du jour sinon."""
-    deja = set(etat.periodes)
-    if options.mode == "test":
-        periodes = periodes_test(tous, aujourdhui, deja)
-        # Seules les clés de semaine (« 2026-S51 ») viennent du mode test. Les semaines récentes passent d'abord.
-        reste = max(0, MAXIMUM_TEST - sum(len(uids) for cle, uids in etat.periodes.items() if "-S" in cle))
-        periodes = {cle: periodes[cle] for cle in sorted(periodes, reverse=True)[:reste]}
-    else:
-        if etat.date_activation is None:
-            etat.date_activation = (options.depuis or aujourdhui).isoformat()
-        debut = options.depuis or date.fromisoformat(etat.date_activation)
-        periodes = periodes_normales(tous, debut, complete, deja)
-        return {cle: sorted(periodes[cle], key=lambda s: s.uid) for cle in sorted(periodes)}  # le tri vient ensuite
-    strategie = SelectionAleatoire()
-    return {cle: strategie.choisir(cle, periodes[cle], PAR_SEMAINE_TEST) for cle in sorted(periodes)}
+def _choisir(candidats: list[Scrutin], lois: dict[str, DossierLegislatif], pages: Pages) -> list[Scrutin]:
+    """Votes qui ont fixé pour de bon le sort d'un texte, le dernier seulement pour chaque texte.
 
-
-def _reporter(
-    periodes: dict[str, list[Scrutin]], comptes_rendus: dict[str, list[Parole]], aujourdhui: date
-) -> dict[str, list[Scrutin]]:
-    """Retire les périodes dont un compte rendu récent manque : il peut encore être publié."""
-    gardees = {}
-    for cle, choisis in periodes.items():
-        attendus = [
-            s.uid
-            for s in choisis
-            if not comptes_rendus.get(s.seance_ref) and aujourdhui - s.date < ATTENTE_COMPTE_RENDU
-        ]
-        if attendus:
-            journal.info("Période %s reportée : compte rendu pas encore publié pour %s.", cle, ", ".join(attendus))
-        else:
-            gardees[cle] = choisis
-    return gardees
-
-
-def _montrer_tri(periodes: dict[str, list[Scrutin]]) -> dict[str, list[Scrutin]]:
-    """Essai à blanc : seuls les votes pris d'office sont connus sans interroger l'IA."""
-    gardees = {}
-    for cle, scrutins in periodes.items():
-        office = tri.d_office(scrutins)
-        gardees[cle] = [s for s in scrutins if s.uid in office]
-        journal.info("%s : %d vote(s) pris d'office, %d à noter.", cle, len(office), len(_a_noter(scrutins)))
-    return gardees
-
-
-def _a_noter(scrutins: list[Scrutin]) -> list[Scrutin]:
-    return [s for s in scrutins if tri.raison_d_office(s) is None]
-
-
-def _trier(
-    periodes: dict[str, list[Scrutin]], connus: set[str], etat: Etat, tous: list[Scrutin], preparer_dossier: Callable[[Scrutin], Dossier],
-    acteurs: Acteurs, creer_client, sauver, maintenant,
-) -> tuple[dict[str, list[Scrutin]], Exception | None]:
-    """Votes gardés de chaque journée. Une journée impossible à trier reste à faire, et l'erreur est renvoyée."""
-    groupes = list(acteurs.groupes.values())
-    gardees, erreur, client = {}, None, None
-    retenus = [s for s in tous if s.uid in etat.publies or s.uid in etat.en_cours]
-
-    def payer(montant: float) -> None:
-        cle = mois(maintenant())
-        etat.depenses[cle] = etat.depenses.get(cle, 0.0) + montant
-        sauver()
-
-    for cle, scrutins in periodes.items():
-        try:
-            prepares = {s.uid: preparer_dossier(s) for s in scrutins if s.uid not in connus}
-            muets = {uid for uid, d in prepares.items() if not tri.explique(d.passage.texte)}
-            if muets:
-                journal.info("%s : %d vote(s) sans débat qui les explique, écarté(s) : %s.", cle, len(muets), ", ".join(sorted(muets)))
-            expliques = [s for s in scrutins if s.uid not in muets]
-            raisons = tri.d_office(expliques, retenus)
-            a_noter = [s for s in _a_noter(expliques) if s.uid in prepares]
-            dossiers = {s.uid: prepares[s.uid] for s in a_noter}
-            if a_noter:
-                lois = {uid: d.loi[1] for uid, d in dossiers.items()}
-                debats = {uid: d.passage.texte for uid, d in dossiers.items()}
-                deja = _deja_expliques(etat, dossiers.values())
-                prevu = tri.cout_maximal(tri.message_tri(a_noter, lois, debats, deja))
-                if etat.depenses.get(mois(maintenant()), 0.0) + prevu > plafond(mois(maintenant())):
-                    journal.warning("Plafond de %.2f $ par mois : le tri du %s attendra.", plafond(mois(maintenant())), cle)
-                    continue
-                client = client or creer_client()
-                raisons |= tri.trier(
-                    client, a_noter, lois, debats, lambda texte: bool(noms_dans(texte, groupes)), payer, deja,
-                )
-        except Exception as e:
-            journal.error("Tri du %s impossible, à reprendre plus tard (%s : %s).", cle, type(e).__name__, e)
-            erreur = erreur or e
+    Les autres sont revus à chaque exécution : leur sort peut être connu plus tard.
+    """
+    retenus: dict[str, Scrutin] = {}
+    for s in sorted(candidats, key=lambda s: (s.date, s.numero)):
+        d = lois.get(s.dossier_ref)
+        if d is None:
+            journal.info("Scrutin %s en attente : son dossier n'est pas encore publié.", s.uid)
             continue
-        raisons = tri.limiter(raisons, {uid: prepares[uid].loi[0] if uid in prepares else uid for uid in raisons})
-        gardees[cle] = [s for s in scrutins if s.uid in raisons]
-        retenus += gardees[cle]
-        etat.raisons |= {uid: r for uid, r in raisons.items() if uid not in connus and r}
-        journal.info("%s : %d vote(s) gardé(s) sur %d.", cle, len(gardees[cle]), len(scrutins))
-    return gardees, erreur
-
-
-def _deja_expliques(etat: Etat, dossiers: Iterable[Dossier]) -> dict[str, list[str]]:
-    """Titres récents des mêmes lois, lus dans le nom de leurs fichiers, pour ne pas reposer la même question."""
-    resultat: dict[str, list[str]] = {}
-    for ref, titre, jour in sorted({(*d.loi, d.scrutin.date) for d in dossiers}):
-        for uid, p in sorted(etat.publies.items()):
-            nom = p["fichier"].split("_")
-            if p["loi_id"] == ref and len(nom) == 3 and abs(jour - date.fromisoformat(p["date"])) < tri.REDITE:
-                titres = resultat.setdefault(titre, [])
-                if (lisible := nom[1].replace("-", " ")) not in titres:
-                    titres.append(lisible)
-    return resultat
-
-
-def _inscrire(periodes: dict[str, list[Scrutin]], etat: Etat) -> list[str]:
-    """Ajoute à l'état les périodes et les fiches à faire ; renvoie les uid réellement nouveaux."""
-    connus = {*etat.en_cours, *etat.terminees, *etat.abandons}
-    nouveaux = []
-    for cle, choisis in periodes.items():
-        etat.periodes[cle] = [s.uid for s in choisis]
-        nouveaux += [s.uid for s in choisis if s.uid not in connus]
-    for uid in nouveaux:
-        etat.en_cours[uid] = {"etape": "a_rediger", "fiche": None, "motifs": [], "echecs": 0}
-    return nouveaux
+        try:
+            verdict = sort_du_texte(s, d, pages.senat_a_adopte)
+        except Exception as e:  # une page illisible aujourd'hui le sera peut-être demain
+            journal.warning("Scrutin %s : vérification impossible au Sénat (%s).", s.uid, type(e).__name__)
+            verdict = ATTENTE
+        if verdict == DEFINITIF:
+            retenus[s.dossier_ref] = s
+        elif verdict == ATTENTE:
+            journal.info("Scrutin %s en attente, sort du texte pas encore connu : %s", s.uid, s.titre)
+    return list(retenus.values())
 
 
 def _preparer(
-    etat: Etat, voulus: dict[str, Scrutin], preparer_dossier: Callable[[Scrutin], Dossier]
+    scrutins: list[Scrutin], lois: dict[str, DossierLegislatif], comptes_rendus, personnes: Personnes, pages: Pages, amendements,
 ) -> Preparation:
-    """Prépare chaque fiche en cours ; celle dont le scrutin manque attend son retour dans les archives."""
     preparation = Preparation()
-    for uid in etat.en_cours:
-        if uid not in voulus:
-            journal.warning("Scrutin %s absent des archives : sa fiche attend son retour.", uid)
-            preparation.absents.append(uid)
-            continue
+    if not scrutins:
+        return preparation
+    annuaire = personnes.annuaire
+    deposes = amendements({s.dossier_ref for s in scrutins}, personnes.acteurs)
+    for s in scrutins:
         try:
-            preparation.dossiers[uid] = preparer_dossier(voulus[uid])
+            d = lois[s.dossier_ref]
+            historique = assembler(s, d, comptes_rendus, deposes[s.dossier_ref], personnes.acteurs, annuaire, pages)
+            preparation.dossiers[s.uid] = Dossier(s, (d.ref, d.titre), historique)
+            journal.info("%s : %d caractères, %d débat(s). %s", s.uid, len(historique.source), len(historique.transcriptions), d.titre)
         except Exception as e:
-            preparation.ecarter(uid, e)
+            preparation.ecarter(s.uid, e)
     return preparation
 
 
-def _dossier(
-    s: Scrutin, tous: list[Scrutin], comptes_rendus: dict[str, list[Parole]], acteurs: Acteurs
-) -> Dossier:
-    paroles = comptes_rendus.get(s.seance_ref)
-    if paroles:
-        passage = extraire_passage(s, paroles, [t for t in tous if t.seance_ref == s.seance_ref], acteurs)
-    else:
-        journal.warning("Scrutin %s : compte rendu introuvable, fiche sans débat.", s.uid)
-        passage = Passage("", False)
-    return Dossier(s, rattacher(s, tous), passage)
-
-
-def _montrer(periodes: dict[str, list[Scrutin]], preparer_dossier: Callable[[Scrutin], Dossier]) -> None:
-    """Essai à blanc : affiche ce qui serait envoyé à Claude."""
-    dossiers = [(cle, preparer_dossier(s)) for cle, choisis in periodes.items() for s in choisis]
-    for cle, d in dossiers:
-        s = d.scrutin
-        journal.info("%s | %s | %s | %s", cle, s.uid, s.date.isoformat(), s.titre)
-        journal.info("    Loi : %s (%s)", d.loi[1], d.loi[0])
-        debut = " / ".join(d.passage.texte[:DEBUT_PASSAGE].splitlines())
-        journal.info("    Débat, %d caractères : %s", len(d.passage.texte), debut or "non trouvé")
+def _montrer(preparation: Preparation) -> None:
+    """Essai à blanc : les votes retenus, et ce que l'IA lirait."""
+    for d in preparation.dossiers.values():
+        journal.info("%s | %s | %s", d.scrutin.uid, d.scrutin.date.isoformat(), d.scrutin.titre)
+        for t in d.historique.transcriptions:
+            journal.info("    %s | %s | %d paroles", t.jour.isoformat(), t.titre, len(t.paroles))
     journal.info(
-        "Essai à blanc : %d scrutin(s) sur %d période(s), %d débat(s) trouvé(s). Rien n'est envoyé ni enregistré.",
-        len(dossiers), len(periodes), sum(d.passage.trouve for _, d in dossiers),
+        "Essai à blanc : %d loi(s), %d caractères à lire. Rien n'est envoyé ni enregistré.",
+        len(preparation.dossiers), sum(len(d.historique.source) for d in preparation.dossiers.values()),
     )
 
 
 # --- Rédaction et dépôt -----------------------------------------------------
 
 
-def _requete(d: Dossier, groupes: list[Groupe], entree: dict) -> Requete:
-    """Demande à envoyer à Claude pour l'étape en cours d'une fiche."""
-    etape = entree["etape"]
-    if etape.startswith("a_relire"):
-        return *prompt_relecture(d.scrutin, d.passage, entree["fiche"]), SCHEMA_RELECTURE
-    if etape == "a_rediger":
-        demande = prompt_redaction(d.scrutin, d.loi[1], d.passage, groupes)
-    else:
-        demande = prompt_correction(d.scrutin, d.loi[1], d.passage, groupes, entree["fiche"], entree["motifs"])
-    entree["debat_envoye"] = d.passage.trouve  # les archives peuvent changer avant la réponse ou le dépôt
-    return *demande, SCHEMA_FICHE
-
-
 def _rediger(
-    etat: Etat, preparation: Preparation, acteurs: Acteurs, creer_client, sauver, maintenant, attendre,
-    delai: timedelta,
+    etat: Etat, preparation: Preparation, personnes: Personnes, creer_client, sauver, maintenant, attendre,
 ) -> Exception | None:
-    """Fait avancer les fiches. Une erreur est renvoyée, pour déposer d'abord les fiches prêtes."""
+    """Fait avancer les pages. Une erreur est renvoyée, pour déposer d'abord les pages prêtes."""
     dossiers = preparation.dossiers
     if etat.lot is None and all(e["etape"] == "prete" or uid not in dossiers for uid, e in etat.en_cours.items()):
         return None  # rien à demander à Claude : la clé n'est pas exigée
-    groupes = sorted(acteurs.groupes.values(), key=lambda g: g.sigle)
+    groupes, noms = personnes.groupes, personnes.noms
 
     def preparer(uid: str, entree: dict) -> Requete | None:
-        if uid not in dossiers:
+        d = dossiers.get(uid)
+        if d is None:
             return None
-        try:
-            return _requete(dossiers[uid], groupes, entree)
-        except Exception as e:
-            preparation.ecarter(uid, e)
-            return None
+        if entree["etape"] == "a_rediger":
+            return prompt_redaction(d.scrutin, d.historique.source, groupes)
+        return prompt_correction(d.scrutin, entree["fiche"], entree["motifs"])
 
     try:
         avancer(
-            creer_client(), etat, preparer, partial(controler, groupes=groupes), partial(noms_cites, groupes=groupes),
-            sauver, maintenant, attendre, delai,
+            creer_client(), etat, preparer, partial(controler, groupes=groupes, deputes=noms),
+            partial(noms_cites, groupes=groupes, deputes=noms), sauver, maintenant, attendre, DELAI,
         )
     except Exception as e:
-        journal.error("Rédaction interrompue (%s : %s). Les fiches déjà prêtes sont déposées.", type(e).__name__, e)
+        journal.error("Rédaction interrompue (%s : %s). Les pages déjà prêtes sont déposées.", type(e).__name__, e)
         return e
     return None
 
 
-@dataclass
-class Complements:
-    """Fichiers à déposer en plus des fiches, et ce que l'index doit en dire pour chaque scrutin."""
-
-    fichiers: dict[str, bytes] = field(default_factory=dict)
-    ajouts: dict[str, dict] = field(default_factory=dict)
-
-
-def _complements(dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> Complements:
-    """Votes des députés et comptes rendus qui manquent aux scrutins publiés.
-
-    En cas d'échec, les fiches partent sans eux et l'exécution suivante réessaie.
-    """
-    resultat = Complements()
-    for nom, preparer in (("votes des députés", _ajouter_votes), ("comptes rendus des séances", _ajouter_seances)):
-        partiel = Complements()
-        try:
-            preparer(partiel, dossier, tous, publies)
-        except Exception as e:
-            journal.error("Ajout impossible, à reprendre plus tard : %s (%s : %s).", nom, type(e).__name__, e)
-            continue
-        resultat.fichiers |= partiel.fichiers
-        for uid, ajout in partiel.ajouts.items():
-            resultat.ajouts.setdefault(uid, {}).update(ajout)
-    return resultat
-
-
-def _votes_deputes(dossier: Path, scrutins: list[Scrutin]) -> dict[str, list[dict]]:
-    """Vote de chaque député, à joindre aux fiches. En cas d'échec, elles partent sans, et `_ajouter_votes` complète."""
-    if not scrutins:
-        return {}
-    try:
-        votes = lire_votes(dossier / "scrutins.zip", {s.uid for s in scrutins})
-        deputes = lire_deputes(dossier / "amo.zip")
-        return {s.uid: lignes_votes(s.date, votes[s.uid], deputes) for s in scrutins}
-    except Exception as e:
-        journal.error("Fiches déposées sans les votes des députés (%s : %s).", type(e).__name__, e)
-        return {}
-
-
-def _ajouter_votes(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:
-    scrutins = [s for s in tous if s.uid in publies and "votes" not in publies[s.uid]]
-    if not scrutins:
-        return
-    votes = lire_votes(dossier / "scrutins.zip", {s.uid for s in scrutins})
-    deputes = lire_deputes(dossier / "amo.zip")
-    for s in scrutins:
-        nom, contenu = fichier_votes(s.uid, s.date, votes[s.uid], deputes)
-        sortie.fichiers[nom] = contenu
-        sortie.ajouts[s.uid] = {"votes": nom}
-
-
-def _ajouter_seances(sortie: Complements, dossier: Path, tous: list[Scrutin], publies: dict[str, dict]) -> None:
-    """Un fichier par séance, partagé par ses scrutins, et la place du débat de chacun."""
-    scrutins = [s for s in tous if s.uid in publies and "seance" not in publies[s.uid]]
-    if not scrutins:
-        return
-    comptes_rendus = lire_comptes_rendus(dossier / "cr.zip", {s.seance_ref for s in scrutins})
-    acteurs = lire_acteurs(dossier / "amo.zip")
-    for s in scrutins:
-        paroles = comptes_rendus.get(s.seance_ref)
-        if not paroles:
-            continue  # pas encore publié
-        nom, contenu = fichier_seance(s.seance_ref, s.date, paroles, acteurs)
-        if nom not in {p.get("seance") for p in publies.values()}:
-            sortie.fichiers[nom] = contenu
-        debat = bornes(s, paroles, [t for t in tous if t.seance_ref == s.seance_ref])
-        sortie.ajouts[s.uid] = {"seance": nom} | ({"debat": list(debat)} if debat else {})
-
-
 def _publier(
-    etat: Etat, preparation: Preparation, depot: Depot, maintenant, sauver, complements: Callable[[dict], Complements],
-    votes: Callable[[list[Scrutin]], dict[str, list[dict]]],
+    etat: Etat, preparation: Preparation, personnes: Personnes, dossier: Path, depot: Depot, maintenant, sauver,
 ) -> dict[str, dict]:
-    """Dépose les fiches prêtes, les groupes s'ils ont changé, puis l'index ; renvoie les fiches déposées.
+    """Dépose les pages prêtes avec le texte et les débats, les groupes s'ils ont changé, puis l'index.
 
     L'état ne change qu'après le dépôt de l'index : en cas d'échec, tout repart à l'exécution suivante.
     """
+    a_deposer = {uid: f for uid, f in pretes(etat).items() if uid in preparation.dossiers}
+    if not a_deposer:
+        return {}
+    votes = lire_votes(dossier / "scrutins.zip", set(a_deposer))
+    annuaire = personnes.annuaire
     finies, fichiers = {}, []
     publies, refs = dict(etat.publies), set(etat.groupes_publies)
-    a_deposer = pretes(etat)
-    deputes = votes([preparation.dossiers[uid].scrutin for uid in a_deposer if uid in preparation.dossiers])
     for uid, f in a_deposer.items():
-        d = preparation.dossiers.get(uid)
-        if d is None:
-            continue
-        debat_trouve = etat.en_cours[uid].get("debat_trouve", d.passage.trouve)
+        d = preparation.dossiers[uid]
+        s, h = d.scrutin, d.historique
         try:
+            texte = fichier_texte(uid, s.date, d.loi[1], h.texte)
+            debats = [fichier_debat(uid, i, t, personnes.acteurs, annuaire) for i, t in enumerate(h.transcriptions, 1)]
+            liste = [
+                {"titre": t.titre, "date": t.jour.isoformat(), "fichier": nom} for t, (nom, _) in zip(h.transcriptions, debats)
+            ]
             nom, contenu = fichier_scrutin(
-                d.scrutin, d.loi, f["fiche"], debat_trouve, f["a_verifier"], etat.raisons.get(uid, ""), deputes.get(uid),
+                s, d.loi, nettoyer(f["fiche"], personnes.groupes), f["a_verifier"], texte[0], liste,
+                lignes_votes(s.date, votes[uid], personnes.deputes),
             )
         except Exception as e:
             preparation.ecarter(uid, e)
             continue
         finies[uid] = f
-        fichiers.append((nom, contenu))
-        refs |= {g.organe_ref for g in d.scrutin.groupes}
+        fichiers += [(nom, contenu), texte, *debats]
+        refs |= {g.organe_ref for g in s.groupes}
+        refs |= {ref for ref, g in personnes.acteurs.groupes.items() if g.sigle}
         publies[uid] = {
-            "loi_id": d.loi[0], "loi_titre": d.loi[1], "date": d.scrutin.date.isoformat(), "fichier": nom,
+            "loi_id": d.loi[0], "loi_titre": d.loi[1], "date": s.date.isoformat(), "fichier": nom,
             "categorie": f["fiche"]["categorie"],
-        } | ({"votes": nom} if uid in deputes else {})
-    ajoutes = complements(publies)
-    if not finies and not ajoutes.ajouts:
+        }
+    if not finies:
         return {}
-    fichiers += ajoutes.fichiers.items()
-    publies |= {uid: {**publies[uid], **ajout} for uid, ajout in ajoutes.ajouts.items()}
-    nom_groupes = etat.fichier_groupes
-    if finies or nom_groupes is None:
-        connus = [Groupe(organe_ref=ref, **g) for ref, g in etat.groupes.items()]
-        nom_groupes, contenu = fichier_groupes(connus, refs)
-        if nom_groupes != etat.fichier_groupes:
-            fichiers.append((nom_groupes, contenu))
+    nom_groupes, contenu = fichier_groupes([Groupe(organe_ref=ref, **g) for ref, g in etat.groupes.items()], refs)
+    if nom_groupes != etat.fichier_groupes:
+        fichiers.append((nom_groupes, contenu))
     depot.deposer_lot(fichiers)
     depot.deposer(*fichier_index(publies, nom_groupes, maintenant()))
 
@@ -523,8 +313,6 @@ def _publier(
             etat.remarques[uid] = etat.en_cours[uid]["motifs"]
             journal.info("%s à vérifier : %s", uid, " | ".join(etat.remarques[uid]))
         del etat.en_cours[uid]
-        etat.terminees.append(uid)
-        etat.raisons.pop(uid, None)
     sauver()
     return finies
 
@@ -538,13 +326,13 @@ def _date(texte: str) -> date | None:
 
 def lire_options(arguments: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="siege578.cli", description="Prépare les fiches de votes.")
-    parser.add_argument("--mode", required=True, choices=("test", "normal", "details", "essai-pcloud"))
+    parser.add_argument("--mode", required=True, choices=("normal", "essai-pcloud"))
     parser.add_argument("--depuis", type=_date, metavar="AAAA-MM-JJ", help="premier jour traité, en mode normal")
-    parser.add_argument("--a-blanc", action="store_true", help="montre le tirage, sans appel ni écriture d'état")
+    parser.add_argument("--a-blanc", action="store_true", help="montre les votes retenus, sans appel ni écriture d'état")
     parser.add_argument("--racine", type=Path, default=RACINE, help="dossier qui contient donnees/ et archives/")
     parser.add_argument("--archives", type=Path, help="archives déjà téléchargées, pour un essai local")
     options = parser.parse_args(arguments)
-    if options.a_blanc and options.mode in ("essai-pcloud", "details"):
+    if options.a_blanc and options.mode == "essai-pcloud":
         parser.error(f"--a-blanc ne dépose rien : il ne va pas avec le mode {options.mode}.")
     return options
 
@@ -589,6 +377,7 @@ def main(arguments: list[str] | None = None) -> int:
             maintenant=lambda: datetime.now(timezone.utc),
             attendre=time.sleep,
             archives=partial(_archives, options),
+            pages=Pages(),
         )
     except ErreurConfiguration as e:
         journal.error("%s", e)

@@ -9,21 +9,17 @@ from pathlib import Path
 
 @dataclass
 class Etat:
-    periodes: dict[str, list[str]] = field(default_factory=dict)  # clé de période -> uids tirés
-    # uid -> {etape, fiche, motifs, echecs}, plus a_verifier à l'étape `prete`,
-    # debat_envoye (débat joint à la dernière demande de rédaction) et debat_trouve (débat lu pour `fiche`)
+    # uid -> {etape, fiche, motifs, echecs}, plus a_verifier à l'étape `prete`
     en_cours: dict[str, dict] = field(default_factory=dict)
-    terminees: list[str] = field(default_factory=list)
     abandons: dict[str, str] = field(default_factory=dict)  # uid -> raison
     lot: dict | None = None  # {"id": ..., "etapes": {uid: etape}, "cout_max": dollars}
     depenses: dict[str, float] = field(default_factory=dict)  # "2026-12" -> dollars
-    date_activation: str | None = None
-    publies: dict[str, dict] = field(default_factory=dict)  # uid -> {loi_id, loi_titre, date, fichier, categorie, votes, seance, debat}
+    date_activation: str | None = None  # premier jour de vote traité
+    publies: dict[str, dict] = field(default_factory=dict)  # uid -> {loi_id, loi_titre, date, fichier, categorie}
     groupes: dict[str, dict] = field(default_factory=dict)  # ref -> {nom, sigle, couleur}, jamais effacés
     groupes_publies: list[str] = field(default_factory=list)  # refs citées par les fiches publiées
     fichier_groupes: str | None = None  # dernier fichier des groupes déposé
     remarques: dict[str, list[str]] = field(default_factory=dict)  # uid publié « à vérifier » -> défauts restants
-    raisons: dict[str, str] = field(default_factory=dict)  # uid en cours -> pourquoi ce vote a été choisi
 
 
 def charger(chemin: Path) -> Etat:

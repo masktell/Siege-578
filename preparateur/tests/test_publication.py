@@ -6,7 +6,9 @@ from datetime import date, datetime, timezone
 import pytest
 
 from siege578.modeles import Groupe, PositionGroupe, Scrutin
-from siege578.publication import fichier_groupes, fichier_index, fichier_scrutin
+from siege578.modeles import Acteurs, Depute, Parole, Voix, VotesDeputes
+from siege578.publication import fichier_debat, fichier_groupes, fichier_index, fichier_scrutin, fichier_texte, lignes_votes
+from siege578.transcriptions import Annuaire, Transcription
 
 RN = Groupe("PO845401", "Rassemblement National", "RN", "#313567")
 SCRUTIN = Scrutin(
@@ -27,19 +29,20 @@ def empreinte(contenu):
 
 def position(pour, contre, abstentions, annoncee="pour"):
     s = replace(SCRUTIN, groupes=(PositionGroupe("PO1", annoncee, pour, contre, abstentions),))
-    _, contenu = fichier_scrutin(s, LOI, FICHE, True, False)
+    _, contenu = fichier_scrutin(s, LOI, FICHE, False, "t.json", [], [])
     return json.loads(contenu)["groupes"][0]["position"]
 
 
 def test_fichier_d_un_scrutin():
     fiche = {**FICHE, "titre_simple": "Baisser l'impôt : cœur du débat"}
-    nom, contenu = fichier_scrutin(SCRUTIN, LOI, fiche, True, False)
+    nom, contenu = fichier_scrutin(SCRUTIN, LOI, fiche, False, "t.json", [{"titre": "Vote final", "date": "2026-11-30", "fichier": "d.json"}], [{"id": "PA1"}])
     assert nom == f"2026-11-30_baisser-l-impot-coeur-du-debat_VTANR5L17V10191-{empreinte(contenu)}.json"
     assert json.loads(contenu) == {
         "uid": "VTANR5L17V10191", "date": "2026-11-30", "type": "scrutin public ordinaire",
         "titre_officiel": "l'amendement n° 12 de M. X.",
         "loi": {"id": "DLR5L17N55071", "titre": "Le logement"},
-        "fiche": fiche, "debat_trouve": True, "a_verifier": False, "raison": "",
+        "fiche": fiche, "a_verifier": False, "texte": "t.json",
+        "debats": [{"titre": "Vote final", "date": "2026-11-30", "fichier": "d.json"}], "deputes": [{"id": "PA1"}],
         "resultat": {"sort": "rejeté", "votants": 56, "pour": 22, "contre": 30, "abstentions": 4},
         "groupes": [{"organe_ref": "PO845401", "position": "pour", "pour": 20, "contre": 0, "abstentions": 0}],
     }
@@ -55,22 +58,22 @@ def test_fichier_d_un_scrutin():
     ],
 )
 def test_le_titre_dans_le_nom_est_court_et_sans_accent(titre, attendu):
-    nom, _ = fichier_scrutin(SCRUTIN, LOI, {**FICHE, "titre_simple": titre}, True, False)
+    nom, _ = fichier_scrutin(SCRUTIN, LOI, {**FICHE, "titre_simple": titre}, False, "t.json", [], [])
     assert nom.split("_")[1] == attendu
 
 
 def test_json_en_utf8_et_cles_triees():
-    _, contenu = fichier_scrutin(SCRUTIN, LOI, FICHE, False, True)
+    _, contenu = fichier_scrutin(SCRUTIN, LOI, FICHE, True, "t.json", [], [])
     assert "à l'été" in contenu.decode("utf-8")
     donnees = json.loads(contenu)
     assert list(donnees) == sorted(donnees)
-    assert (donnees["debat_trouve"], donnees["a_verifier"]) == (False, True)
+    assert donnees["a_verifier"] is True
 
 
 def test_le_nom_ne_change_qu_avec_le_contenu():
-    nom = fichier_scrutin(SCRUTIN, LOI, {"a": 1, "b": 2}, True, False)[0]
-    assert fichier_scrutin(SCRUTIN, LOI, {"b": 2, "a": 1}, True, False)[0] == nom
-    assert fichier_scrutin(SCRUTIN, LOI, {"a": 1, "b": 3}, True, False)[0] != nom
+    nom = fichier_scrutin(SCRUTIN, LOI, {**FICHE, "a": 1, "b": 2}, False, "t.json", [], [])[0]
+    assert fichier_scrutin(SCRUTIN, LOI, {"b": 2, "a": 1, **FICHE}, False, "t.json", [], [])[0] == nom
+    assert fichier_scrutin(SCRUTIN, LOI, {**FICHE, "a": 1, "b": 3}, False, "t.json", [], [])[0] != nom
 
 
 @pytest.mark.parametrize("voix", [(3, 3, 0), (2, 2, 2), (0, 0, 0)])
@@ -103,7 +106,7 @@ def test_fichier_des_groupes():
 
 
 def publie(loi, titre, jour, fichier):
-    return {"loi_id": loi, "loi_titre": titre, "date": jour, "fichier": fichier}
+    return {"loi_id": loi, "loi_titre": titre, "date": jour, "fichier": fichier, "categorie": "logement"}
 
 
 def test_fichier_index():
@@ -115,12 +118,12 @@ def test_fichier_index():
     nom, contenu = fichier_index(publies, "groupes-0123456789ab.json", MAINTENANT)
     assert nom == "index-20261218T060000Z.json"
     assert json.loads(contenu) == {
-        "version": 2, "genere_le": "2026-12-18T06:00:00Z", "groupes": "groupes-0123456789ab.json",
+        "version": 3, "genere_le": "2026-12-18T06:00:00Z", "groupes": "groupes-0123456789ab.json",
         "lois": [
             {"id": "D1", "titre": "Le logement", "dernier_vote": "2026-11-30",
-             "scrutins": [{"uid": "V3", "date": "2026-11-30", "fichier": "V3-c.json"}, {"uid": "V1", "date": "2026-11-20", "fichier": "V1-a.json"}]},
+             "scrutins": [{"uid": "V3", "date": "2026-11-30", "fichier": "V3-c.json", "categorie": "logement"}, {"uid": "V1", "date": "2026-11-20", "fichier": "V1-a.json", "categorie": "logement"}]},
             {"id": "D2", "titre": "L'eau", "dernier_vote": "2026-11-25",
-             "scrutins": [{"uid": "V2", "date": "2026-11-25", "fichier": "V2-b.json"}]},
+             "scrutins": [{"uid": "V2", "date": "2026-11-25", "fichier": "V2-b.json", "categorie": "logement"}]},
         ],
     }
 
@@ -128,3 +131,45 @@ def test_fichier_index():
 def test_l_heure_de_l_index_est_en_utc():
     paris = datetime.fromisoformat("2026-12-18T07:00:00+01:00")
     assert fichier_index({}, "g.json", paris)[0] == "index-20261218T060000Z.json"
+
+
+def test_fichier_du_texte():
+    nom, contenu = fichier_texte("V1", date(2026, 12, 9), "L'eau", [("article", "Article 1er"), ("alinea", "Le prix est fixé.")])
+    assert nom == f"2026-12-09_texte-V1-{empreinte(contenu)}.json"
+    assert json.loads(contenu) == {
+        "uid": "V1", "titre": "L'eau", "blocs": [{"t": "article", "x": "Article 1er"}, {"t": "alinea", "x": "Le prix est fixé."}],
+    }
+
+
+def test_fichier_d_un_debat():
+    acteurs = Acteurs({RN.organe_ref: RN}, {"PA1": RN.organe_ref, "PA9": RN.organe_ref})
+    annuaire = Annuaire({"PA1": Depute("Jean Dupont", RN.organe_ref, 1, date(2024, 7, 1))}, acteurs.groupes)
+    paroles = (
+        Parole(None, "", "Article 1er", True, 2),
+        Parole("PA9", "Mme la présidente", "La parole est à M. Dupont.", False, None),
+        Parole("PA9", "Mme Anne Durand, présidente", "Merci.", False, None),
+        Parole("PA1", "M. Jean Dupont (RN)", "Je suis pour.", False, None),
+        Parole(None, "Mme Ancienne Élue (RN)", "Moi aussi.", False, None),
+        Parole(None, "", "La commission adopte l'article.", False, None),
+    )
+    nom, contenu = fichier_debat("V1", 2, Transcription("commission", "En commission", date(2026, 1, 21), "C1", paroles), acteurs, annuaire)
+    lu = json.loads(contenu)
+    assert nom.startswith("2026-01-21_debat-V1-02-") and (lu["titre"], lu["date"]) == ("En commission", "2026-01-21")
+    assert lu["orateurs"] == [
+        {"nom": "Mme la présidente", "id": "PA9"}, {"nom": "Mme Anne Durand, présidente", "id": "PA9"},
+        {"nom": "M. Jean Dupont", "id": "PA1", "groupe": RN.organe_ref}, {"nom": "Mme Ancienne Élue", "groupe": RN.organe_ref},
+    ]
+    assert lu["paroles"][0] == {"texte": "Article 1er", "titre": 2} and lu["paroles"][3] == {"texte": "Je suis pour.", "orateur": 2}
+    assert lu["paroles"][-1] == {"texte": "La commission adopte l'article."}
+
+
+def test_votes_des_deputes():
+    deputes = {
+        "PA1": Depute("Jean Dupont", "PO1", 12, date(2024, 7, 1)), "PA2": Depute("Anne Durand", "PO1", 13, date(2024, 7, 1)),
+        "PA3": Depute("Nouvel Élu", "PO1", 14, date(2027, 1, 1)),
+    }
+    votes = VotesDeputes({"PA1": Voix("PO1", "pour", True, 12)}, {"PA2": "PSE"})
+    assert lignes_votes(date(2026, 12, 9), votes, deputes) == [
+        {"id": "PA1", "nom": "Jean Dupont", "groupe": "PO1", "siege": 12, "vote": "pour", "delegation": True},
+        {"id": "PA2", "nom": "Anne Durand", "groupe": "PO1", "siege": 13, "cause": "PSE"},
+    ]

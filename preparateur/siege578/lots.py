@@ -18,24 +18,17 @@ import anthropic
 
 from .budget import cout, mois, plafond
 from .etat import Etat
-from .fiches import SCHEMA_FICHE, SCHEMA_RELECTURE
+from .fiches import SCHEMA_FICHE
 
 MODELE = "claude-sonnet-5-6"
-MAX_TOKENS = 8000
+MAX_TOKENS = 16_000
 EFFORT = "medium"
-EFFORT_RELECTURE = "low"  # suffit pour repérer les erreurs, pour un coût moindre
 PAUSE = 60  # secondes entre deux consultations d'un lot
 ESSAIS = 2  # par étape
 ABSENCES = 5  # consultations de suite en 404 avant de déclarer un lot perdu
 
-Requete = tuple[str, str, dict]  # (système, message, schéma)
+Requete = tuple[str, str]  # (système, message)
 
-_SCHEMAS = {
-    "a_rediger": SCHEMA_FICHE,
-    "a_relire": SCHEMA_RELECTURE,
-    "a_corriger": SCHEMA_FICHE,
-    "a_relire_2": SCHEMA_RELECTURE,
-}
 _TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "integer": int}
 
 journal = logging.getLogger(__name__)
@@ -117,8 +110,8 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime)
         comptees = {cle: valeur for cle, valeur in params.items() if cle != "max_tokens"}
         tokens = client.messages.count_tokens(**comptees).input_tokens
         cout_requete = cout(tokens, MAX_TOKENS)
-        if depense + cout_max + cout_requete > maximum:  # cette demande et les suivantes attendront
-            break
+        if depense + cout_max + cout_requete > maximum:  # attendra ; une demande plus courte peut encore passer
+            continue
         cout_max += cout_requete
         requetes.append({"custom_id": uid, "params": params})
     if len(requetes) < len(restantes):
@@ -141,13 +134,13 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime)
     return True
 
 
-def _params(systeme: str, message: str, schema: dict) -> dict:
+def _params(systeme: str, message: str) -> dict:
     return {
         "model": MODELE,
         "max_tokens": MAX_TOKENS,
         "system": systeme,
         "messages": [{"role": "user", "content": message}],
-        "output_config": {"effort": EFFORT_RELECTURE if schema is SCHEMA_RELECTURE else EFFORT, "format": {"type": "json_schema", "schema": schema}},
+        "output_config": {"effort": EFFORT, "format": {"type": "json_schema", "schema": SCHEMA_FICHE}},
     }
 
 
@@ -213,26 +206,21 @@ def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, moi
         if resultat is not None and resultat.type == "canceled":
             continue  # jamais traitée : ni coût, ni échec
         try:
-            reponse = _lire_reponse(resultat, _SCHEMAS[etape])
+            reponse = _lire_reponse(resultat, SCHEMA_FICHE)
         except _EchecTechnique as e:
             journal.warning("%s, étape %s : %s.", uid, etape, e)
-            suite, nouvelle_fiche = _apres_echec(entree), False
+            suite = _apres_echec(entree)
             if suite is None:
                 abandons[uid] = f"{etape} : {e}"
                 continue
         else:
-            nouvelle_fiche = etape in ("a_rediger", "a_corriger")
-            if nouvelle_fiche and not reponse.pop("explique"):
-                abandons[uid] = f"{etape} : le débat n'explique pas ce que ce vote changerait"
-                journal.info("%s écarté, %s.", uid, abandons[uid])
-                continue
             suite = _apres_reponse(entree, reponse, controler)
         # Seul passage vers « prete » : aucune fiche qui nomme un parti ou un élu ne peut être publiée.
         if suite["etape"] == "prete" and (noms := noms_cites(suite["fiche"])):
             abandons[uid] = f"{etape} : la fiche nomme encore un parti, un groupe ou une personne ({' ; '.join(noms)})"
             journal.warning("%s abandonné, %s.", uid, abandons[uid])
             continue
-        nouvelles[uid] = suite | _debat(entree, nouvelle_fiche=nouvelle_fiche)
+        nouvelles[uid] = suite
 
     etat.en_cours.update(nouvelles)
     for uid in abandons:
@@ -298,28 +286,12 @@ def _prete(fiche: dict, motifs: list[str] | None = None, *, a_verifier: bool) ->
     return {**_entree("prete", fiche, motifs), "a_verifier": a_verifier}
 
 
-def _debat(entree: dict, *, nouvelle_fiche: bool) -> dict:
-    """Retient si le débat a servi à écrire la fiche gardée ; rien si l'appelant ne l'a pas noté."""
-    cle = "debat_envoye" if nouvelle_fiche else "debat_trouve"
-    return {"debat_trouve": entree[cle]} if cle in entree else {}
-
-
-def _apres_reponse(entree: dict, reponse: dict, controler) -> dict:
-    """Entrée suivante d'une fiche après une réponse exploitable."""
-    etape = entree["etape"]
-    if etape in ("a_rediger", "a_corriger"):
-        fiche, motifs = reponse, controler(reponse)
-        suivante = "a_relire" if etape == "a_rediger" else "a_relire_2"
-        if not motifs:
-            return _entree(suivante, fiche)
-    else:
-        fiche, motifs = entree["fiche"], reponse["motifs"]
-        if reponse["conforme"] and not motifs:
-            return _prete(fiche, a_verifier=False)
-        motifs = motifs or ["La relecture a refusé la fiche sans donner de motif."]
-    if etape in ("a_rediger", "a_relire"):
+def _apres_reponse(entree: dict, fiche: dict, controler) -> dict:
+    """Une page sans défaut est prête ; sinon ses défauts sont corrigés, une seule fois."""
+    motifs = controler(fiche)
+    if motifs and entree["etape"] == "a_rediger":
         return _entree("a_corriger", fiche, motifs)
-    return _prete(fiche, motifs, a_verifier=True)
+    return _prete(fiche, motifs, a_verifier=bool(motifs))
 
 
 def _apres_echec(entree: dict) -> dict | None:
