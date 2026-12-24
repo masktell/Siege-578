@@ -1,5 +1,9 @@
 package fr.siege578.ui
 
+import fr.siege578.donnees.LIEN_APK
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -446,5 +450,15 @@ class EcransTest {
         val sieges = lireSieges(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         assertEquals(582, sieges.size)
         assertEquals(true, sieges.values.all { it.x in 0f..LARGEUR_PLAN && it.y in 0f..HAUTEUR_PLAN })
+    }
+
+    @Test
+    fun `le bandeau de nouvelle version ouvre le telechargement`() {
+        val ouverts = mutableListOf<String>()
+        val navigateur = object : UriHandler { override fun openUri(uri: String) { ouverts += uri } }
+        page.setContent { CompositionLocalProvider(LocalUriHandler provides navigateur) { BandeauVersion("3.1") } }
+        page.onNodeWithText("Nouvelle version 3.1 disponible").assertIsDisplayed()
+        page.onNodeWithText("Télécharger").performClick()
+        assertEquals(listOf(LIEN_APK), ouverts)
     }
 }

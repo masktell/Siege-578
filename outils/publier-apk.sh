@@ -16,7 +16,8 @@ if gh release view "$version" -R "$depot" >/dev/null 2>&1; then
   echo "$version est déjà publiée : augmentez versionCode et versionName." >&2; exit 1
 fi
 
-(cd android && ./gradlew testDebugUnitTest assembleRelease --console=plain -q)
+# Tout est recompilé : un reste d'une autre branche donnerait un APK qui plante.
+(cd android && ./gradlew clean testDebugUnitTest assembleRelease --no-build-cache --console=plain -q)
 
 travail=$(mktemp -d)
 trap 'rm -rf "$travail"' EXIT

@@ -74,7 +74,7 @@ private const val TEXTE = "texte:"
 private val ONGLETS = listOf("À voter", "Votés", "Tableau de bord", "Recherche")
 
 @Composable
-fun Application(modele: VotesViewModel) {
+fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     var pile by rememberSaveable { mutableStateOf(ACCUEIL) }
     val page = pile.substringAfterLast('|')
@@ -135,6 +135,7 @@ fun Application(modele: VotesViewModel) {
                     EcranDepute(page.removePrefix(DEPUTE), etat, { ouvrir(VOTE + it) }, retour)
                 else -> {
                     BarreAccueil(etat, { modele.chercher(); ouvrir(CALENDRIER) }, { ouvrir(PARAMETRES) }, { ouvrir(MES_VOTES) }, { ouvrir(CREDITS) })
+                    if (nouvelleVersion != null) BandeauVersion(nouvelleVersion)
                     Onglets(ONGLETS, onglet, nombresDeVotes(etat)) { onglet = it }
                     when (onglet) {
                         2 -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) })

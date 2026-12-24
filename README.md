@@ -78,7 +78,11 @@ Il faut un téléphone **Android**. L'application n'existe pas pour iPhone.
 
 Vous pouvez l'installer à tout moment, même longtemps après les premiers votes : le calendrier montre tout ce qui existe déjà, du mois le plus récent au plus ancien, et vous prenez seulement les jours qui vous intéressent. Les autres restent disponibles pour plus tard.
 
-Pour une mise à jour, refaites les étapes 1 et 2 : vos votes sont gardés.
+Quand une nouvelle version existe, un bandeau orange s'affiche en haut de l'accueil, jusqu'à ce que vous l'installiez :
+
+1. Touchez « Télécharger » dans le bandeau.
+2. Ouvrez le fichier téléchargé.
+3. Touchez « Mettre à jour ». Vos votes sont gardés.
 
 ## Bon à savoir
 

@@ -205,6 +205,8 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Code couleur à la place du texte : vert pour, rouge contre, gris abstention. Une description reste disponible pour les lecteurs d'écran. Avant le vote, les trois boutons gardent la même couleur, pour n'en favoriser aucun.
    - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).
 10. **Téléchargement** : le README donne un lien vers le dernier APK, publié dans les « Releases » du dépôt et mis à jour à chaque version.
+   - À chaque ouverture, l'application demande à GitHub le nom de la dernière version publiée. Si elle est plus récente, un bandeau orange la propose en haut de l'accueil ; « Télécharger » ouvre le lien de l'APK dans le navigateur.
+   - La version trouvée est retenue sur le téléphone : le bandeau reste, même sans réseau, jusqu'à l'installation.
 11. **Évolution des partis** (à venir) :
    - Un député peut changer de groupe : chaque vote garde le groupe du jour (déjà en place), sa page suit la personne.
    - Un groupe qui change seulement de nom reste le même : nouveau nom affiché, historique conservé (comme le FN devenu RN).
