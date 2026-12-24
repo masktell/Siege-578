@@ -97,7 +97,7 @@ class VotesViewModelTest {
         modele.importerJours(setOf("2026-12-03"))
         val premier = modele.attendre { it.lois.size == 1 && !it.enCours }
         assertEquals(mapOf("2026-12-15" to 1), premier.attente)
-        assertEquals("1 vote(s) importé(s).", premier.message!!.texte)
+        assertEquals("1 loi ajoutée.", premier.message!!.texte)
         modele.importerJours(jours)
         val etat = modele.attendre { it.lois.size == 2 && !it.enCours }
         assertEquals(listOf("Le logement", "Les forêts"), etat.lois.map { it.titre })
@@ -115,6 +115,24 @@ class VotesViewModelTest {
         modele.annulerVote("VTANR5L17V10446")
         val etat = modele.attendre { it.votes.isEmpty() && it.accords.isEmpty() }
         assertEquals(2, etat.scrutins.size)
+    }
+
+    @Test
+    fun `le message d'un vote permet de revenir au choix d'avant`() {
+        val modele = rempli()
+        val uid = "VTANR5L17V10446"
+        modele.voter(uid, Choix.POUR)
+        val premier = modele.attendre { it.votes[uid] == Choix.POUR && it.message?.annuler != null }.message!!
+        assertEquals("Vote enregistré.", premier.texte)
+        modele.effacerMessage()
+        modele.voter(uid, Choix.POUR) // le même choix ne dit rien
+        assertEquals(null, modele.etat.value.message)
+        modele.voter(uid, Choix.CONTRE)
+        val second = modele.attendre { it.votes[uid] == Choix.CONTRE && it.message?.annuler != null }.message!!
+        second.annuler!!()
+        modele.attendre { it.votes[uid] == Choix.POUR }
+        premier.annuler!!()
+        modele.attendre { it.votes.isEmpty() }
     }
 
     @Test
@@ -159,7 +177,7 @@ class VotesViewModelTest {
         modele.voter("VTANR5L17V10446", Choix.POUR)
         modele.attendre { it.votes.values.single() == Choix.POUR }
         modele.importerVotes("n'importe quoi")
-        assertTrue(modele.attendre { it.message != null }.message!!.erreur)
+        assertTrue(modele.attendre { it.message?.erreur == true }.message!!.erreur)
         assertEquals(Choix.POUR, modele.etat.value.votes.values.single())
         modele.importerVotes(export)
         modele.attendre { it.votes.values.single() == Choix.CONTRE }

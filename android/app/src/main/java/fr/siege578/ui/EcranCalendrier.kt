@@ -42,7 +42,7 @@ import java.util.Locale
 
 private val MOIS = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH)
 
-private fun nombreDeVotes(n: Int) = if (n > 1) "$n votes" else "$n vote"
+private fun nombreDeLois(n: Int) = if (n > 1) "$n lois" else "$n loi"
 
 /** Semaines du mois, du lundi au dimanche ; nul pour une case hors du mois. */
 fun semaines(mois: YearMonth): List<List<LocalDate?>> {
@@ -50,9 +50,9 @@ fun semaines(mois: YearMonth): List<List<LocalDate?>> {
     return (vides + (1..mois.lengthOfMonth()).map(mois::atDay)).chunked(7).map { it + List(7 - it.size) { null } }
 }
 
-/** Jours qui ont des votes pas encore importés : on en coche, puis on importe. */
+/** Jours qui ont des lois pas encore dans l’application : on en coche, puis on ajoute. */
 @Composable
-fun EcranCalendrier(etat: EtatApp, onRetour: () -> Unit, onImporter: (Set<String>) -> Unit) = Column(Modifier.fillMaxSize()) {
+fun EcranCalendrier(etat: EtatApp, onRetour: () -> Unit, onReessayer: () -> Unit = {}, onImporter: (Set<String>) -> Unit) = Column(Modifier.fillMaxSize()) {
     var choisis by rememberSaveable { mutableStateOf(emptyList<String>()) }
     Retour(onRetour)
     val jours = etat.attente.orEmpty().mapNotNull { (jour, n) ->
@@ -63,13 +63,11 @@ fun EcranCalendrier(etat: EtatApp, onRetour: () -> Unit, onImporter: (Set<String
         }
     }.toMap()
     if (jours.isEmpty()) {
-        Vide(
-            when {
-                etat.enCours -> "Recherche des nouveaux votes…"
-                etat.attente == null -> "Les nouveaux votes n’ont pas pu être cherchés. Revenez en arrière, puis touchez la flèche ronde, en haut."
-                else -> "Tout est à jour : aucun nouveau vote à importer."
-            },
-        )
+        when {
+            etat.enCours -> Vide("Recherche des lois…")
+            etat.attente == null -> Vide("Les lois n’ont pas pu être cherchées. Vérifiez la connexion.", "Réessayer" to onReessayer)
+            else -> Vide("Vous avez déjà toutes les lois.", "Retour" to onRetour)
+        }
         return@Column
     }
     val valides = choisis.filter { LocalDate.parse(it) in jours }
@@ -79,9 +77,9 @@ fun EcranCalendrier(etat: EtatApp, onRetour: () -> Unit, onImporter: (Set<String
     ) {
         item {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Nouveaux votes", style = MaterialTheme.typography.headlineSmall)
+                Text("Ajouter des lois", style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "Le chiffre donne le nombre de votes pas encore dans l’application. Touchez les jours à importer.",
+                    "Le chiffre donne le nombre de lois pas encore dans l’application. Touchez les jours à ajouter.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -102,7 +100,7 @@ fun EcranCalendrier(etat: EtatApp, onRetour: () -> Unit, onImporter: (Set<String
             Text(if (tout) "Tout enlever" else "Tout choisir")
         }
         Button({ onImporter(valides.toSet()) }, Modifier.weight(1f), enabled = total > 0 && !etat.enCours) {
-            Text(if (total > 0) "Importer ${nombreDeVotes(total)}" else "Importer")
+            Text(if (total > 0) "Ajouter ${nombreDeLois(total)}" else "Ajouter")
         }
     }
 }
@@ -145,7 +143,7 @@ private fun Jour(jour: LocalDate, nombre: Int, choisi: Boolean, onChoisir: () ->
                     .background(if (choisi) VERT else couleurs.primaryContainer)
                     .border(1.dp, if (choisi) VERT else couleurs.primary.copy(alpha = 0.6f), FORME)
                     .toggleable(choisi, role = Role.Checkbox) { onChoisir() }
-                    .semantics { contentDescription = "${dateCourte(jour.toString())} : ${nombreDeVotes(nombre)}" },
+                    .semantics { contentDescription = "${dateCourte(jour.toString())} : ${nombreDeLois(nombre)}" },
             ),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {

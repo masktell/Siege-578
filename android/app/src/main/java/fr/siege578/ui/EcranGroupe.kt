@@ -1,6 +1,7 @@
 package fr.siege578.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -151,7 +152,7 @@ private fun <T> LazyListScope.volet(
 
 @Composable
 fun LigneNom(nom: String, sigle: String?, groupe: GroupeEntite?, onClic: () -> Unit) = Row(
-    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().panneau().clickable(onClick = onClic)
+    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().panneau().heightIn(min = 48.dp).clickable(onClick = onClic)
         .padding(horizontal = 16.dp, vertical = 12.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
 ) {

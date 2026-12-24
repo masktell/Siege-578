@@ -1,11 +1,17 @@
 package fr.siege578.ui
 
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,25 +24,28 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,12 +63,16 @@ import fr.siege578.donnees.PositionGroupe
 import fr.siege578.donnees.Question
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.VoteDepute
+import kotlinx.coroutines.launch
 
 private val CADRE = RoundedCornerShape(16.dp)
 
+/** Place laissée à la barre de vote sous un message. */
+val HAUTEUR_BARRE_VOTE = 112.dp
+
 /**
- * La loi expliquée, puis le vote. Auteurs, groupes, titre officiel, résultat, positions et débats n'apparaissent
- * qu'une fois le choix fait : ils influenceraient le vote.
+ * Avant le vote, la loi expliquée. Auteurs, groupes, titre officiel, résultat, positions et débats n'apparaissent
+ * qu'une fois le choix fait : ils influenceraient le vote. Après, le résultat d'abord, et la loi reste à relire.
  */
 @Composable
 fun EcranVote(
@@ -74,67 +87,126 @@ fun EcranVote(
     onAnnuler: () -> Unit = {},
     onTexte: () -> Unit = {},
     onDebat: (Int) -> Unit = {},
+    resteAVoter: Boolean = false,
+    onSuivante: () -> Unit = {},
 ) {
-    val vote = choix != null
-    val defilement = rememberScrollState()
-    var bulletin by remember { mutableIntStateOf(0) }
-    var montre by rememberSaveable { mutableStateOf(vote) }
-    // Le vote ajoute auteurs et groupes plus haut dans la page : sans cela, le bulletin et le résultat sortiraient de l'écran.
-    LaunchedEffect(vote) {
-        if (vote != montre) {
-            withFrameNanos {}
-            withFrameNanos {} // la page a pris sa nouvelle hauteur
-            defilement.scrollTo(bulletin)
-            montre = vote
+    // Hors des deux vues : annuler le vote ramène là où on lisait.
+    val lecture = rememberScrollState()
+    val resultat = rememberScrollState()
+    var relire by rememberSaveable { mutableStateOf(false) }
+    val portee = rememberCoroutineScope()
+    if (choix == null) {
+        LaunchedEffect(Unit) {
+            relire = false
+            resultat.scrollTo(0)
+        }
+        return Column(Modifier.fillMaxSize()) {
+            Fiche(scrutin, loiTitre, false, lecture, onTexte, onRetour, Modifier.weight(1f))
+            BarreBas { Bulletin("Et vous, que votez-vous ?", null, onVoter) }
         }
     }
+    if (relire) {
+        BackHandler { relire = false }
+        return Fiche(scrutin, loiTitre, true, lecture, onTexte, { relire = false }, Modifier.fillMaxSize())
+    }
     Column(Modifier.fillMaxSize()) {
-        Retour(onRetour)
+        Retour(onRetour, scrutin.fiche.titreSimple)
         Column(
-            Modifier.fillMaxSize().verticalScroll(defilement).padding(horizontal = 14.dp).padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            Modifier.weight(1f).verticalScroll(resultat).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Fiche(scrutin, loiTitre, vote, onTexte)
-            Box(Modifier.onPlaced { bulletin = it.positionInParent().y.toInt() }) { Bulletin(choix, onVoter, onAnnuler) }
-            if (vote) Resultats(scrutin, groupes, deputes, onDepute, onDebat)
+            VotreVote(choix, onVoter, onAnnuler)
+            Resultats(scrutin, groupes, deputes, onDepute, onDebat) {
+                portee.launch { lecture.scrollTo(0) }
+                relire = true
+            }
+        }
+        BarreBas {
+            Button(onSuivante, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (resteAVoter) "Loi suivante" else "Voir mon bilan") }
         }
     }
 }
 
-/** La page dans un seul cadre : le résumé, les encadrés, les articles, les modifications, puis les arguments face à face. */
+/** Barre toujours visible sous la page. */
 @Composable
-private fun Fiche(scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean, onTexte: () -> Unit) {
+private fun BarreBas(contenu: @Composable ColumnScope.() -> Unit) = Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp), content = contenu)
+}
+
+private const val ESSENTIEL = "L’essentiel"
+private const val LOI = "La loi"
+private const val CHANGEMENTS = "Changements"
+private const val ARGUMENTS = "Arguments"
+
+/** La loi en quatre parties ; la rangée du haut montre celle qu'on lit et mène aux autres. */
+@Composable
+private fun Fiche(
+    scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean, defilement: ScrollState, onTexte: () -> Unit, onRetour: () -> Unit,
+    modifier: Modifier,
+) = Column(modifier) {
     val fiche = scrutin.fiche
-    Column(
-        Modifier.fillMaxWidth().clip(CADRE).background(MaterialTheme.colorScheme.surfaceContainer)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CADRE).padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+    val parties = listOfNotNull(
+        ESSENTIEL, LOI, CHANGEMENTS.takeIf { fiche.modifications.isNotEmpty() }, ARGUMENTS.takeIf { fiche.questions.isNotEmpty() },
+    )
+    val places = remember { mutableStateMapOf<String, Int>() }
+    val portee = rememberCoroutineScope()
+    val marge = with(LocalDensity.current) { 80.dp.toPx() }
+    val lue by remember(parties) {
+        derivedStateOf {
+            if (defilement.value > 0 && defilement.value == defilement.maxValue) parties.last()
+            else parties.lastOrNull { (places[it] ?: Int.MAX_VALUE) <= defilement.value + marge } ?: ESSENTIEL
+        }
+    }
+    val titrePasse by remember { derivedStateOf { defilement.value > marge } }
+    Retour(onRetour, fiche.titreSimple.takeIf { titrePasse })
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup().padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (partie in parties) {
+            val vue = remember { BringIntoViewRequester() }
+            // Sur un petit écran, la rangée défile pour montrer la partie lue.
+            LaunchedEffect(partie == lue) { if (partie == lue) vue.bringIntoView() }
+            Puce(partie, partie == lue, Modifier.bringIntoViewRequester(vue), serre = true) {
+                portee.launch { defilement.animateScrollTo(places[partie] ?: 0) }
+            }
+        }
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    @Composable
+    fun Partie(nom: String, contenu: @Composable ColumnScope.() -> Unit) = Column(
+        Modifier.fillMaxWidth().onPlaced { places[nom] = it.positionInParent().y.toInt() }.padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = contenu,
+    )
+    Column(Modifier.weight(1f).verticalScroll(defilement).padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
+        Partie(ESSENTIEL) {
             Text(
                 fiche.titreSimple, Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 31.sp), fontWeight = FontWeight.Bold,
             )
-            Text(
-                "${dateCourte(scrutin.date)} · $loiTitre", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TexteFiche(fiche.resume)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Encadre("D’où vient cette loi", fiche.contexte)
-            Encadre("Aujourd’hui", fiche.aujourdhui)
+            Discret("${dateCourte(scrutin.date)} · ${minutesDeLecture(fiche)} min de lecture")
+            TexteFiche(fiche.resume)
             Encadre("Si le pour gagne", fiche.siPour, VERT)
             Encadre("Si le contre gagne", fiche.siContre, ROUGE)
+            Encadre("Aujourd’hui", fiche.aujourdhui)
+            Encadre("D’où vient cette loi", fiche.contexte)
             Encadre("En chiffres", fiche.enChiffres)
         }
-        Liste("Ce que dit la loi", fiche.articles) { article ->
-            Accroche(article.accroche)
-            TexteFiche(article.texte)
+        Partie(LOI) {
+            Liste("Ce que dit la loi", fiche.articles) { article ->
+                Accroche(article.accroche)
+                TexteFiche(article.texte)
+            }
+            EnteteLien("Lire le texte de loi en entier", onTexte)
+            Discret("Dossier : $loiTitre")
         }
-        EnteteLien("Lire le texte de loi en entier", onTexte)
-        Liste("Les changements demandés", fiche.modifications) { Changement(it, avecGroupes) }
-        Liste("Les arguments, face à face", fiche.questions) { FaceAFace(it, avecGroupes) }
+        if (CHANGEMENTS in parties) Partie(CHANGEMENTS) {
+            Liste("Les changements demandés", fiche.modifications) { Changement(it, avecGroupes) }
+        }
+        if (ARGUMENTS in parties) Partie(ARGUMENTS) {
+            Liste("Les arguments, face à face", fiche.questions) { FaceAFace(it, avecGroupes) }
+        }
     }
 }
 
@@ -142,7 +214,7 @@ private fun Fiche(scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean, onTe
 @Composable
 private fun <T> Liste(titre: String, elements: List<T>, contenu: @Composable (T) -> Unit) {
     if (elements.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Intertitre(titre, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
         elements.forEachIndexed { rang, element ->
             if (rang > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -167,7 +239,18 @@ private fun Changement(m: Modification, avecAuteurs: Boolean) {
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     Text(m.sort.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, color = teinte, fontWeight = FontWeight.Bold)
-    if (m.raison.isNotBlank()) TexteFiche(m.raison)
+    if (m.raison.isNotBlank()) {
+        var ouvert by rememberSaveable(m.accroche) { mutableStateOf(false) }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { ouvert = !ouvert }
+                .semantics { stateDescription = if (ouvert) "Ouvert" else "Fermé" },
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Pourquoi ?", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Chevron(ouvert)
+        }
+        if (ouvert) TexteFiche(m.raison)
+    }
     if (avecAuteurs && m.auteurs.isNotEmpty()) Discret(
         "Demandé par : " + m.auteurs.joinToString { if (it.groupe.isBlank()) it.nom else "${it.nom} (${it.groupe})" },
     )
@@ -210,13 +293,32 @@ private fun Encadre(titre: String, texte: String, teinte: Color = MaterialTheme.
     }
 }
 
+/** Le choix fait ; « Modifier » rouvre le bulletin. */
+@Composable
+private fun VotreVote(choix: Choix, onVoter: (Choix) -> Unit, onAnnuler: () -> Unit) {
+    var modifie by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().panneau(couleurChoix(choix)).padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Votre vote : ${choix.libelle.lowercase()}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            TextButton({ modifie = !modifie }, Modifier.heightIn(min = 48.dp)) { Text(if (modifie) "Fermer" else "Modifier") }
+        }
+        if (modifie) {
+            Bulletin(null, choix) {
+                modifie = false
+                onVoter(it)
+            }
+            TextButton(onAnnuler, Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp)) { Text("Annuler mon vote") }
+        }
+    }
+}
+
 /** Trois choix de même taille et de même couleur, pour n'en favoriser aucun ; le choix fait prend la sienne. */
 @Composable
-private fun Bulletin(choix: Choix?, onVoter: (Choix) -> Unit, onAnnuler: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-    Text(
-        if (choix == null) "Et vous, que votez-vous ?" else "Votre vote (vous pouvez le changer)",
-        Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
-    )
+private fun Bulletin(question: String?, choix: Choix?, onVoter: (Choix) -> Unit) {
+    if (question != null) Text(question, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (option in Choix.entries) {
             val choisi = option == choix
@@ -236,14 +338,13 @@ private fun Bulletin(choix: Choix?, onVoter: (Choix) -> Unit, onAnnuler: () -> U
             }
         }
     }
-    if (choix != null) TextButton(onClick = onAnnuler, Modifier.align(Alignment.CenterHorizontally)) { Text("Annuler mon vote") }
 }
 
 /** Le résultat et l'hémicycle, puis le détail en menus déroulants fermés. */
 @Composable
 private fun Resultats(
     scrutin: Scrutin, groupes: Map<String, GroupeEntite>, deputes: List<VoteDepute>, onDepute: (String) -> Unit,
-    onDebat: (Int) -> Unit,
+    onDebat: (Int) -> Unit, onRelire: () -> Unit,
 ) {
     val r = scrutin.resultat
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -256,16 +357,17 @@ private fun Resultats(
             Hemicycle(deputes, groupes, onDepute)
         }
     }
-    Volet("Position des groupes") {
+    Volet("Qui a voté quoi ?") {
         // Les plus nombreux à voter d'abord ; ceux dont personne n'a voté à la fin.
         for (g in scrutin.groupes.sortedByDescending { it.pour + it.contre + it.abstentions }) {
             LigneGroupe(g, groupes[g.organeRef], deputes.filter { it.groupe == g.organeRef }, onDepute)
         }
     }
     // Les comptes rendus nomment élus et groupes, et donnent les résultats : seulement après le vote.
-    if (scrutin.debats.isNotEmpty()) Volet("Tous les débats") {
+    if (scrutin.debats.isNotEmpty()) Volet("Les débats et les vidéos") {
         scrutin.debats.forEachIndexed { rang, d -> EnteteLien("${dateCourte(d.date)} · ${d.titre}") { onDebat(rang) } }
     }
+    EnteteLien("Relire la loi, avec les partis", onRelire)
     Volet("Titre officiel") {
         Text(
             scrutin.titreOfficiel.replaceFirstChar { it.uppercase() }, Modifier.padding(horizontal = 4.dp),
@@ -293,7 +395,7 @@ private fun LigneGroupe(position: PositionGroupe, groupe: GroupeEntite?, membres
     val choix = Choix.deCode(position.choix)
     val votants = position.pour + position.contre + position.abstentions
     Row(
-        Modifier.fillMaxWidth().panneau(couleurChoix(choix)).clickable(enabled = membres.isNotEmpty()) { ouvert = !ouvert }
+        Modifier.fillMaxWidth().panneau(couleurChoix(choix)).heightIn(min = 48.dp).clickable(enabled = membres.isNotEmpty()) { ouvert = !ouvert }
             .semantics(mergeDescendants = true) { stateDescription = choix?.libelle ?: "Sans position" }
             .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,

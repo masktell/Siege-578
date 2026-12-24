@@ -1,5 +1,6 @@
 package fr.siege578.ui
 
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,8 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.siege578.donnees.Choix
@@ -56,10 +60,11 @@ fun Modifier.panneau(teinte: Color? = null): Modifier {
         .drawBehind { if (teinte != null) drawRect(teinte, size = Size(4.dp.toPx(), size.height)) }
 }
 
-/** Intitulé et date ; la couleur dit le vote, la description le dit aux lecteurs d'écran. */
+/** Intitulé et date, à droite, ou dessous avec une précision ; la couleur dit le vote, la description le dit aux lecteurs d'écran. */
 @Composable
 fun CarteVote(
-    titre: String, date: String, choix: Choix?, sansChoix: String, libelleAbstention: String = Choix.ABSTENTION.libelle, onClic: () -> Unit,
+    titre: String, date: String, choix: Choix?, sansChoix: String, libelleAbstention: String = Choix.ABSTENTION.libelle,
+    precision: String? = null, onClic: () -> Unit,
 ) = Row(
     Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth()
         .panneau(choix?.let(::couleurChoix)).clickable(onClick = onClic)
@@ -67,8 +72,13 @@ fun CarteVote(
         .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Text(titre, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-    Text(
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(titre, style = MaterialTheme.typography.bodyLarge)
+        if (precision != null) Text(
+            "${dateCourte(date)} · $precision", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (precision == null) Text(
         dateCourte(date), Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelMedium,
         fontFamily = CHIFFRES, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -77,7 +87,7 @@ fun CarteVote(
 /** Ligne qui ouvre ou ferme un menu déroulant. */
 @Composable
 fun EnteteVolet(titre: String, nombre: Int?, ouvert: Boolean, modifier: Modifier = Modifier, onClic: () -> Unit) = Row(
-    modifier.fillMaxWidth().panneau().clickable(role = Role.Button, onClick = onClic)
+    modifier.fillMaxWidth().panneau().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClic)
         .semantics(mergeDescendants = true) { stateDescription = if (ouvert) "Ouvert" else "Fermé" }
         .padding(horizontal = 16.dp, vertical = 14.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
@@ -90,7 +100,7 @@ fun EnteteVolet(titre: String, nombre: Int?, ouvert: Boolean, modifier: Modifier
 /** Ligne qui ouvre une autre page. */
 @Composable
 fun EnteteLien(titre: String, onClic: () -> Unit) = Row(
-    Modifier.fillMaxWidth().panneau().clickable(role = Role.Button, onClick = onClic).padding(horizontal = 16.dp, vertical = 14.dp),
+    Modifier.fillMaxWidth().panneau().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClic).padding(horizontal = 16.dp, vertical = 14.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Text(titre, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
@@ -110,6 +120,21 @@ fun Volet(titre: String, contenu: @Composable ColumnScope.() -> Unit) {
         EnteteVolet(titre, null, ouvert) { ouvert = !ouvert }
         if (ouvert) contenu()
     }
+}
+
+/** Bouton d'une rangée où un seul est choisi. Serré, il laisse la place à quatre boutons sur la largeur. */
+@Composable
+fun Puce(nom: String, choisie: Boolean, modifier: Modifier = Modifier, serre: Boolean = false, onClic: () -> Unit) = Box(
+    modifier.heightIn(min = 48.dp).clip(CircleShape)
+        .background(if (choisie) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+        .border(1.dp, if (choisie) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+        .selectable(choisie, role = Role.Tab, onClick = onClic).padding(horizontal = if (serre) 9.dp else 14.dp),
+    contentAlignment = Alignment.Center,
+) {
+    Text(
+        nom, style = MaterialTheme.typography.labelLarge, fontSize = if (serre) 13.sp else TextUnit.Unspecified, maxLines = 1,
+        color = if (choisie) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -158,5 +183,12 @@ fun Pastille(groupe: GroupeEntite?) = Box(
         .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
 )
 
+/** Retour à la page d'avant, puis le titre de celle-ci. */
 @Composable
-fun Retour(onRetour: () -> Unit) = TextButton(onClick = onRetour, Modifier.padding(start = 4.dp)) { Text("‹ Retour") }
+fun Retour(onRetour: () -> Unit, titre: String? = null) = Row(verticalAlignment = Alignment.CenterVertically) {
+    TextButton(onClick = onRetour, Modifier.padding(start = 4.dp).heightIn(min = 48.dp)) { Text("‹ Retour") }
+    if (titre != null) Text(
+        titre, Modifier.weight(1f).padding(start = 4.dp, end = 16.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.titleSmall,
+    )
+}

@@ -95,27 +95,31 @@ class EcransTest {
         for (secret in secrets + listOf("Élan", "Martin")) compte(secret, 0)
         page.onNode(hasContentDescription("Hémicycle", substring = true)).assertDoesNotExist()
 
-        bouton("Pour").performScrollTo().performClick()
+        bouton("Pour").assertIsDisplayed().performClick() // sans avoir à descendre
         assertEquals(Choix.POUR, choisi)
-        bouton("Pour").assertIsSelected()
+        page.onNodeWithText("Votre vote : pour").assertIsDisplayed()
         page.onNodeWithText("Adopté", substring = true).assertIsDisplayed()
+        page.onNodeWithText("Relire la loi, avec les partis").performScrollTo().performClick()
         page.onNodeWithText("Demandé par : Mme Demandeuse (ALPHA), Le Gouvernement").assertExists()
         page.onNodeWithText("Porté par : BETA").assertExists()
+        page.onNodeWithText("‹ Retour").performClick()
         page.onNode(hasContentDescription("Hémicycle", substring = true)).assertExists()
         // Tout le détail est replié au départ.
         for (replie in listOf("Mme Officielle", "Groupe Alpha", "Élan")) compte(replie, 0)
         page.onNodeWithText("Titre officiel").performScrollTo().performClick()
         page.onNodeWithText("Mme Officielle", substring = true).assertExists()
-        page.onNodeWithText("Position des groupes").performScrollTo().performClick()
+        page.onNodeWithText("Qui a voté quoi ?").performScrollTo().performClick()
         page.onNodeWithText("Groupe Alpha", substring = true).assertExists()
         compte("Élan", 0)
         page.onNodeWithText("Groupe Alpha", substring = true).performScrollTo().performClick()
         compte("Ana Élan", 1)
         page.onNodeWithText("Groupe inconnu", substring = true).assertExists() // PO3 n'est pas dans la base
 
-        bouton("Abstention").performScrollTo().performClick()
+        page.onNodeWithText("Modifier").performScrollTo().performClick()
+        bouton("Pour").assertIsSelected()
+        bouton("Abstention").performClick()
         assertEquals(Choix.ABSTENTION, choisi)
-        bouton("Abstention").assertIsSelected()
+        page.onNodeWithText("Votre vote : abstention").assertExists()
     }
 
     @Test
@@ -124,21 +128,51 @@ class EcransTest {
         page.setContent { EcranVote(scrutin.copy(aVerifier = true), "Le logement", groupes, null, {}, {}, onTexte = { texte = true }) }
         for (attendu in listOf(
             "La loi aide un village isolé.", "D’où vient cette loi", "Rien avant \u202F12\u00A0mois\u202F.", "Si le pour gagne", "Ce que dit la loi",
-            "Un délai plus long", "Les changements demandés", "Refusée", "Trop long.", "Est-ce utile ?", "Un argument pour.", "Un argument contre.",
+            "Un délai plus long", "Les changements demandés", "Refusée", "Est-ce utile ?", "Un argument pour.", "Un argument contre.",
         )) page.onNodeWithText(attendu).assertExists()
         for (absent in listOf("**", "==", "En chiffres", "vérifier")) compte(absent, 0)
+        compte("Trop long.", 0)
+        page.onNodeWithText("Pourquoi ?").performScrollTo().performClick()
+        compte("Trop long.", 1)
         page.onNodeWithText("Lire le texte de loi en entier").performScrollTo().performClick()
         assertEquals(true, texte)
     }
 
     @Test
-    fun `les onglets disent combien de votes restent et combien sont faits`() {
-        assertEquals(listOf(0, 1), nombresDeVotes(vote))
-        assertEquals(listOf(1, 0), nombresDeVotes(vote.copy(votes = emptyMap())))
-        assertEquals(emptyList<Int>(), nombresDeVotes(EtatApp(charge = true)))
-        page.setContent { Onglets(listOf("À voter", "Votés", "Recherche"), 0, listOf(12, 69)) {} }
-        page.onNode(hasText("À voter") and hasText("12")).assertIsSelected()
-        page.onNode(hasText("Votés") and hasText("69")).assertExists()
+    fun `la rangee du haut mene a chaque partie de la loi`() {
+        page.setContent { EcranVote(scrutin, "Le logement", groupes, null, {}, {}) }
+        bouton("L’essentiel").assertIsSelected()
+        bouton("Arguments").performClick()
+        page.waitForIdle()
+        bouton("Arguments").assertIsSelected()
+        page.onNodeWithText("Les arguments, face à face").assertIsDisplayed()
+        bouton("L’essentiel").performClick()
+        page.waitForIdle()
+        bouton("L’essentiel").assertIsSelected()
+    }
+
+    @Test
+    fun `la loi suivante suit l'ordre de la liste, puis reprend au debut`() {
+        fun loi(uid: String, date: String, code: String) = FORMAT.decodeFromString<Scrutin>(scrutinJson(uid, date)).copy(categorie = code)
+        val lois = listOf(loi("A", "2026-12-01", "etat"), loi("B", "2026-12-09", "sante"), loi("C", "2026-12-05", "sante"))
+        val etat = EtatApp(charge = true, lois = listOf(LoiVotes("L1", "Loi", lois)))
+        assertEquals("C", etat.suivante("B"))
+        assertEquals("A", etat.suivante("C"))
+        assertEquals("B", etat.suivante("A"))
+        assertEquals("A", etat.copy(votes = mapOf("C" to Choix.POUR)).suivante("B"))
+        assertEquals(null, etat.copy(votes = mapOf("A" to Choix.POUR, "C" to Choix.POUR)).suivante("B"))
+    }
+
+    @Test
+    fun `la barre du bas mene aux quatre pages et dit combien de lois restent`() {
+        var actif by mutableStateOf(0)
+        page.setContent { BarreOnglets(actif, 12) { actif = it } }
+        page.onNode(hasText("À voter") and hasContentDescription("À voter, 12")).assertIsSelected()
+        for ((i, nom) in listOf("À voter", "Mes votes", "Bilan", "Rechercher").withIndex()) {
+            bouton(nom).performClick()
+            assertEquals(i, actif)
+            bouton(nom).assertIsSelected()
+        }
     }
 
     @Test
@@ -148,6 +182,7 @@ class EcransTest {
         assertEquals(5, vote.copy(attente = attente).nouveaux)
         assertEquals(45, EtatApp(charge = true, attente = attente).nouveaux) // première installation
         assertEquals(0, vote.nouveaux)
+        assertEquals(setOf(jour, "2099-01-01"), vote.copy(attente = attente).joursNouveaux)
     }
 
     @Test
@@ -155,16 +190,16 @@ class EcransTest {
         var importes: Set<String>? = null
         val attente = mapOf("2026-12-15" to 3, "2026-12-03" to 1, "2026-11-26" to 2)
         page.setContent { EcranCalendrier(EtatApp(charge = true, attente = attente), {}) { importes = it } }
-        page.onNodeWithText("Importer").assertIsNotEnabled()
+        page.onNodeWithText("Ajouter").assertIsNotEnabled()
         page.onNodeWithText("Décembre 2026").assertExists()
-        page.onNodeWithContentDescription("15/12/26 : 3 votes").performClick()
-        page.onNodeWithContentDescription("03/12/26 : 1 vote").performClick()
-        page.onNodeWithText("Importer 4 votes").assertExists()
-        page.onNodeWithContentDescription("15/12/26 : 3 votes").performClick()
-        page.onNodeWithText("Importer 1 vote").performClick()
+        page.onNodeWithContentDescription("15/12/26 : 3 lois").performClick()
+        page.onNodeWithContentDescription("03/12/26 : 1 loi").performClick()
+        page.onNodeWithText("Ajouter 4 lois").assertExists()
+        page.onNodeWithContentDescription("15/12/26 : 3 lois").performClick()
+        page.onNodeWithText("Ajouter 1 loi").performClick()
         assertEquals(setOf("2026-12-03"), importes)
         page.onNodeWithText("Tout choisir").performClick()
-        page.onNodeWithText("Importer 6 votes").performClick()
+        page.onNodeWithText("Ajouter 6 lois").performClick()
         assertEquals(attente.keys, importes)
     }
 
@@ -191,27 +226,53 @@ class EcransTest {
             votes = mapOf("VTANR5L17V2" to Choix.CONTRE),
         )
         var aVoter by mutableStateOf(true)
-        page.setContent { EcranListe(etat, aVoter, onOuvrir = {}) }
+        page.setContent { if (aVoter) EcranAVoter(etat, {}) else EcranVotes(etat, {}) }
         compte("Titre simple VTANR5L17V10446", 1)
         compte("Déjà voté", 0)
-        page.onNode(hasText("Non classé") and hasText("1 · 100\u00A0%")).assertExists()
+        compte("1 loi vous attend", 1)
+        compte("min de lecture", 1)
         aVoter = false
         compte("Titre simple VTANR5L17V10446", 0)
         compte("Déjà voté", 1)
-        compte("Votre vote", 0) // la couleur le dit, et la description pour les lecteurs d'écran
+        compte("Votre vote : contre", 1)
         page.onNode(hasText("Déjà voté") and hasStateDescription("Contre")).assertExists()
         compte("15/12/26", 1)
         for (secret in secrets) compte(secret, 0)
     }
 
     @Test
-    fun `sans aucun vote fait, la liste des votes faits renvoie vers a voter`() {
-        page.setContent { EcranListe(vote.copy(votes = emptyMap()), aVoter = false, onOuvrir = {}) }
-        page.onNodeWithText("« À voter »", substring = true).assertIsDisplayed()
+    fun `une liste vide propose la suite`() {
+        val touches = mutableListOf<String>()
+        val vide = EtatApp(charge = true)
+        var etat by mutableStateOf(vide)
+        page.setContent {
+            EcranAVoter(etat, {}, { touches += "ajouter" }, { touches += "jours" }, { touches += "réessayer" }) { touches += "bilan" }
+        }
+        page.onNodeWithText("Réessayer").performClick()
+        etat = vide.copy(attente = mapOf("2026-12-15" to 3))
+        page.onNodeWithText("Tout ajouter").performClick()
+        page.onNodeWithText("Choisir par date").performClick()
+        etat = vote
+        page.onNodeWithText("Voir mon bilan").performClick()
+        etat = vote.copy(attente = mapOf("2099-01-01" to 1))
+        compte("1 nouvelle loi", 1)
+        page.onNodeWithText("Ajouter").performClick()
+        etat = vote.copy(votes = emptyMap(), attente = mapOf("2099-01-01" to 2))
+        compte("2 nouvelles lois", 1)
+        page.onNodeWithText("Ajouter").performClick()
+        assertEquals(listOf("réessayer", "ajouter", "jours", "bilan", "ajouter", "ajouter"), touches)
     }
 
     @Test
-    fun `les votes se rangent par categorie, avec leur part, du plus recent au plus ancien`() {
+    fun `sans aucun vote fait, mes votes renvoie vers les lois a voter`() {
+        var clic = false
+        page.setContent { EcranVotes(vote.copy(votes = emptyMap()), {}) { clic = true } }
+        page.onNodeWithText("Voir les lois à voter").performClick()
+        assertEquals(true, clic)
+    }
+
+    @Test
+    fun `les lois se rangent par categorie, de la plus recente a la plus ancienne, et se filtrent`() {
         fun vote(uid: String, date: String, code: String?) =
             FORMAT.decodeFromString<Scrutin>(scrutinJson(uid, date, titreSimple = "Texte $uid")).copy(categorie = code)
         val lois = listOf(
@@ -219,12 +280,16 @@ class EcransTest {
             LoiVotes("L2", "Loi deux", listOf(vote("C", "2026-12-05", "sante"), vote("D", "2026-12-04", null))),
         )
         val votes = listOf("A", "B", "C", "D").associateWith { Choix.POUR }
-        page.setContent { EcranListe(EtatApp(charge = true, lois = lois, votes = votes), aVoter = false, onOuvrir = {}) }
+        page.setContent { EcranVotes(EtatApp(charge = true, lois = lois, votes = votes), {}) }
         fun ordre() = listOf("A", "B", "C", "D").sortedBy { page.onNodeWithText("Texte $it").fetchSemanticsNode().positionInRoot.y }
         compte("Par date", 0)
-        page.onNode(hasText("Santé") and hasText("2 · 50\u00A0%")).assertIsDisplayed()
-        page.onNode(hasText("Non classé") and hasText("1 · 25\u00A0%")).assertExists()
         assertEquals(listOf("B", "C", "A", "D"), ordre())
+        bouton("Santé 2").performClick()
+        bouton("Santé 2").assertIsSelected()
+        compte("Texte", 2)
+        compte("Texte A", 0)
+        bouton("Toutes 4").performScrollTo().performClick()
+        compte("Texte", 4)
     }
 
     @Test
@@ -233,7 +298,7 @@ class EcransTest {
         page.setContent {
             EcranTableau(EtatApp(charge = true, votes = mapOf("V1" to Choix.POUR), groupes = groupes, accords = listOf(Accord("PO1", 2, 3))), onGroupe = { touche = it })
         }
-        compte("Vous avez voté 1 fois", 1)
+        compte("D’après votre seul vote", 1)
         compte("67 %", 1)
         compte("Groupe Alpha", 1)
         compte("2 votes identiques sur 3", 1)
@@ -247,19 +312,38 @@ class EcransTest {
         val vote = scrutin.copy(categorie = "sante", groupes = partis.keys.map { PositionGroupe(it, if (it == "Delta") "contre" else "pour", 1, 0, 0) })
         var touche: String? = null
         page.setContent {
-            EcranTableau(
+            EcranDomaines(
                 EtatApp(charge = true, lois = listOf(LoiVotes("L1", "Loi", listOf(vote))), votes = mapOf(vote.uid to Choix.POUR), groupes = partis),
-                onGroupe = { touche = it },
+                onGroupe = { touche = it }, onRetour = {},
             )
         }
-        page.onNodeWithText("Par catégorie").performClick()
-        compte("Santé", 1)
+        page.onNode(hasText("Santé") and hasText("1 · 100\u00A0%")).assertIsDisplayed()
+        compte("Santé", 2)
         compte("Logement et transports", 0)
         page.onNodeWithContentDescription("Alpha : 100 %, 1 vote identique sur 1").assertExists()
         page.onNodeWithContentDescription("Delta : 0 %, 0 vote identique sur 1").assertDoesNotExist()
         page.onNodeWithText("Voir les 4 partis").performClick()
         page.onNodeWithContentDescription("Delta : 0 %, 0 vote identique sur 1").performClick()
         assertEquals("Delta", touche)
+    }
+
+    @Test
+    fun `le bilan montre les trois partis les plus proches, les ex aequo, puis tous`() {
+        val partis = (1..5).associate { "P$it" to GroupeEntite("P$it", "Parti $it", "P$it", "#00AAFF") }
+        fun etat(vararg taux: Int) = EtatApp(
+            charge = true, votes = mapOf("V1" to Choix.POUR), groupes = partis, accords = taux.mapIndexed { i, t -> Accord("P${i + 1}", t, 10) },
+        )
+        var montre by mutableStateOf(etat(9, 8, 7, 7, 2))
+        var domaines = false
+        page.setContent { EcranTableau(montre, {}, onDomaines = { domaines = true }) }
+        compte("Parti ", 4)
+        page.onNodeWithText("Voir les 5 partis").performClick()
+        compte("Parti ", 5)
+        page.onNodeWithText("Voir moins").performScrollTo().performClick()
+        montre = etat(9, 8, 7, 6, 2)
+        compte("Parti ", 3)
+        page.onNodeWithText("Domaine par domaine").performClick()
+        assertEquals(true, domaines)
     }
 
     @Test
@@ -273,7 +357,7 @@ class EcransTest {
         compte("Votez une première fois", 1)
         page.onNodeWithText("Partis").performClick()
         compte("Groupe Alpha", 0)
-        page.onNodeWithText("Cohésion").performClick()
+        page.onNodeWithText("Votent-ils tous pareil ?").performClick()
         compte("Groupe Alpha", 1)
         compte("98 %", 1)
         compte("la majorité du parti, sur", 3)
@@ -292,31 +376,26 @@ class EcransTest {
             EcranVote(scrutin, "Le logement", groupes, choix, { choix = it }, {}, deputes, onAnnuler = { choix = null }, onDebat = { ouvert = it })
         }
         compte("Annuler mon vote", 0)
-        bouton("Contre").performScrollTo().performClick()
-        page.onNodeWithText("Tous les débats").performScrollTo().performClick()
+        bouton("Contre").performClick()
+        page.onNodeWithText("Les débats et les vidéos").performScrollTo().performClick()
         page.onNodeWithText("01/12/26 · En commission, première lecture").assertExists()
         page.onNodeWithText("15/12/26 · Vote final").performScrollTo().performClick()
         assertEquals(1, ouvert)
+        page.onNodeWithText("Modifier").performScrollTo().performClick()
         page.onNodeWithText("Annuler mon vote").performScrollTo().performClick()
         assertEquals(null, choix)
         for (secret in secrets) compte(secret, 0)
     }
 
     @Test
-    fun `un debat introuvable se redemande, et la barre montre le nombre de nouveaux votes`() {
+    fun `un debat introuvable se redemande`() {
         var essais = 0
         page.setContent {
-            androidx.compose.foundation.layout.Column {
-                BarreAccueil(EtatApp(attente = mapOf("2026-12-15" to 3)), {}, {}, {})
-                EcranDebat(Lecture.Echec("Pas de connexion."), "Titre", groupes, {}) { essais++ }
-            }
+            EcranDebat(Lecture.Echec("Pas de connexion."), "Titre", groupes, {}) { essais++ }
         }
         page.onNodeWithText("Pas de connexion.").assertExists()
         page.onNodeWithText("Réessayer").performClick()
         assertEquals(1, essais)
-        page.onNodeWithContentDescription("Actualiser, 3 nouveaux votes").assertExists()
-        page.onNodeWithContentDescription("Menu").performClick()
-        page.onNodeWithText("Paramètres").assertExists()
     }
 
     @Test
@@ -328,7 +407,7 @@ class EcransTest {
         page.setContent {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides navigateur) {
                 androidx.compose.foundation.layout.Column {
-                    BarreAccueil(EtatApp(), {}, {}, {}, { ouverts += "crédits" })
+                    BarreAccueil("Bilan", listOf("Sauvegarde" to {}, "Crédits" to { ouverts += "crédits" }))
                     EcranCredits {}
                 }
             }
@@ -418,9 +497,9 @@ class EcransTest {
     }
 
     @Test
-    fun `la recherche trouve partis et deputes`() {
+    fun `la recherche trouve lois, partis et deputes`() {
         val touches = mutableListOf<String>()
-        page.setContent { EcranRecherche(vote, onGroupe = { touches += it }, onDepute = { touches += it }) }
+        page.setContent { EcranRecherche(vote, onGroupe = { touches += it }, onDepute = { touches += it }) { touches += it } }
         compte("Groupe Alpha", 1)
         compte("Ana Élan", 0)
         page.onNode(hasSetTextAction()).performTextInput("elan")
@@ -428,7 +507,18 @@ class EcransTest {
         page.onNodeWithText("Ana Élan").performClick()
         page.onNode(hasSetTextAction()).performTextInput(" zzz")
         compte("Aucun résultat", 1)
-        assertEquals(listOf("PA1"), touches)
+        page.onNodeWithText("Effacer").performClick()
+        page.onNode(hasSetTextAction()).performTextInput("vtanr5")
+        page.onNodeWithText("Titre simple VTANR5L17V10446").performClick()
+        assertEquals(listOf("PA1", "VTANR5L17V10446"), touches)
+    }
+
+    @Test
+    fun `l'aide ouvre ses reponses`() {
+        page.setContent { EcranAide {} }
+        compte("restent sur ce téléphone", 0)
+        page.onNodeWithText("Qui voit mes votes\u00A0?").performScrollTo().performClick()
+        compte("restent sur ce téléphone", 1)
     }
 
     @Test

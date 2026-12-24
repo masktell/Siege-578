@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,7 +34,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -53,13 +57,15 @@ private const val PREMIERS = 20
 private val VUES = listOf("Moi", "Partis", "Députés")
 
 @Composable
-fun EcranTableau(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String) -> Unit = {}) {
+fun EcranTableau(
+    etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String) -> Unit = {}, onDomaines: () -> Unit = {}, onVoter: () -> Unit = {},
+) {
     if (!etat.charge) return
     var vue by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         Onglets(VUES, vue) { vue = it }
         when (vue) {
-            0 -> Moi(etat, onGroupe)
+            0 -> Moi(etat, onGroupe, onDomaines, onVoter)
             1 -> Classements(etat, CLASSEMENTS_PARTIS, onGroupe)
             else -> Classements(etat, CLASSEMENTS_DEPUTES, onDepute)
         }
@@ -80,7 +86,7 @@ private val CLASSEMENTS_PARTIS = listOf(
         false, { "${compte(it.nombre, "abstention ou non-vote", "abstentions et non-votes")} sur ${compte(it.total, "vote possible", "votes possibles")}" },
     ) { it.abstentionsGroupes },
     Classement(
-        "Cohésion", "Les députés du parti votent-ils tous pareil ? 100 % : ceux qui votent font toujours le même choix.",
+        "Votent-ils tous pareil ?", "La part des votes qui suivent la majorité du parti. 100 % : ceux qui votent font toujours le même choix.",
         false, { "${compte(it.nombre, "vote suit", "votes suivent")} la majorité du parti, sur ${it.total}" },
     ) { it.cohesionGroupes },
 )
@@ -103,17 +109,14 @@ private fun compte(nombre: Int, un: String, plusieurs: String) = "$nombre ${if (
 @Composable
 private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: (String) -> Unit) {
     val s = etat.statistiques
-    if (s.scrutins == 0) return Vide("Le vote des députés n’est pas encore téléchargé : touchez la flèche ronde, en haut.")
+    if (s.scrutins == 0) return Vide("Le vote des députés n’est pas encore téléchargé. Rouvrez l’application avec une connexion.")
     var ouverts by rememberSaveable(classements.first().deputes) { mutableStateOf(listOf<String>()) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
         item {
             Text(
-                (if (s.scrutins > 1) "Sur les ${s.scrutins} votes de l’application, même ceux où vous n’avez pas voté."
-                else "Sur le seul vote de l’application.") +
-                    (if (s.scrutins < VOTES_FIABLES) " Avec si peu de votes, ces classements varient encore beaucoup." else "") +
-                    // Présidence de séance, ou mandat commencé ou fini entre deux votes.
-                    if (classements.first().deputes && s.abstentionsDeputes.any { it.part.total < s.scrutins })
-                        " Quand un total est plus petit, le député présidait la séance ou n’était pas en fonction ce jour-là." else "",
+                (if (s.scrutins > 1) "Sur les ${s.scrutins} lois de l’application, même celles où vous n’avez pas voté."
+                else "Sur la seule loi de l’application.") +
+                    if (s.scrutins < VOTES_FIABLES) " Avec si peu de lois, ces classements varient encore beaucoup." else "",
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -141,6 +144,14 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
             items(if (c.deputes) rangs.take(PREMIERS) else rangs, key = { "${c.titre}-${it.id}" }) { rang ->
                 LigneRang(rang, etat.groupes[rang.groupe], c.deputes, c.detail(rang.part)) { onOuvrir(rang.id) }
             }
+            // Présidence de séance, ou mandat commencé ou fini entre deux votes.
+            if (c.deputes && rangs.take(PREMIERS).any { it.part.total < s.scrutins }) item(key = "${c.titre}-total") {
+                Text(
+                    "Quand un total est plus petit, le député présidait la séance ou n’était pas en fonction ce jour-là.",
+                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -166,14 +177,53 @@ private fun LigneRang(rang: Rang, groupe: GroupeEntite?, depute: Boolean, detail
     Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** Les partis les plus proches d'abord ; les autres, le calcul et les domaines à la demande. */
 @Composable
-private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit) {
-    if (etat.votes.isEmpty()) return Vide("Votez une première fois pour voir de quels groupes vos choix sont proches.")
-    var parCategorie by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize()) {
-        Onglets(listOf("Au total", "Par catégorie"), if (parCategorie) 1 else 0) { parCategorie = it == 1 }
-        if (parCategorie) MoiParCategorie(etat, onGroupe) else MoiAuTotal(etat, onGroupe)
+private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Unit, onVoter: () -> Unit) {
+    if (etat.votes.isEmpty()) return Vide("Votez une première fois pour voir de quels partis vous êtes proche.", "Voir les lois à voter" to onVoter)
+    var tous by rememberSaveable { mutableStateOf(false) }
+    // À égalité avec le dernier montré, un parti l'est aussi.
+    val limite = etat.accords.getOrNull(PLUS_PROCHES - 1)?.taux ?: 0
+    val proches = etat.accords.takeWhile { it.taux >= limite }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
+        item(key = "titre") {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Les partis les plus proches de vous", Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "D’après " + (if (etat.votes.size > 1) "vos ${etat.votes.size} votes." else "votre seul vote.") +
+                        if (etat.votes.size < VOTES_FIABLES) " Il en faut une vingtaine pour un résultat fiable." else "",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(if (tous) etat.accords else proches, key = { it.organeRef }) { LigneAccord(it, etat.groupes[it.organeRef]) { onGroupe(it.organeRef) } }
+        if (proches.size < etat.accords.size) item(key = "tous") {
+            TextButton({ tous = !tous }, Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp)) {
+                Text(if (tous) "Voir moins" else "Voir les ${etat.accords.size} partis")
+            }
+        }
+        item(key = "suite") {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                EnteteLien("Domaine par domaine", onDomaines)
+                Volet("Comment c’est calculé ?") {
+                    Text(
+                        "On compte les votes où votre choix est celui de la majorité du parti. S’abstenir et ne pas voter comptent pareil, comme une égalité entre pour et contre dans le parti. Touchez un parti pour voir le détail.",
+                        Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
     }
+}
+
+/** La part de chaque domaine dans les votes de l'utilisateur, puis les partis les plus proches dans chacun. */
+@Composable
+fun EcranDomaines(etat: EtatApp, onGroupe: (String) -> Unit, onRetour: () -> Unit) = Column(Modifier.fillMaxSize()) {
+    Retour(onRetour, "Domaine par domaine")
+    MoiParCategorie(etat, onGroupe)
 }
 
 /** Partis montrés dans une catégorie avant de la déplier. */
@@ -183,10 +233,12 @@ private const val PLUS_PROCHES = 3
 private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
     val categories = remember(etat.votes, etat.scrutins) { accordsParCategorie(etat.votes, etat.scrutins) }
     var ouvertes by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val parts = remember(etat.votes, etat.scrutins) { parCategorie(etat.scrutins.filter { it.uid in etat.votes }).mapValues { it.value.size } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
+        if (parts.isNotEmpty()) item { Camembert(parts, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) }
         item {
             Text(
-                "Dans chaque catégorie, les partis du plus proche au plus éloigné de vos choix. À droite : votes identiques sur votes comparés. S’abstenir, ne pas voter, ou une égalité entre pour et contre dans un parti comptent pareil." +
+                "Les partis les plus proches de vous dans chaque domaine." +
                     if (categories.any { it.votes < VOTES_FIABLES }) " Avec peu de votes, l’ordre change encore vite." else "",
                 Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -196,6 +248,16 @@ private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
             val nom = c.categorie.name
             GraphiqueCategorie(c, etat.groupes, nom in ouvertes, onGroupe) {
                 ouvertes = if (nom in ouvertes) ouvertes - nom else ouvertes + nom
+            }
+        }
+        item {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Volet("Comment c’est calculé ?") {
+                    Text(
+                        "À droite de chaque ligne : vos votes identiques à ceux du parti, sur les votes comparés. S’abstenir, ne pas voter, ou une égalité entre pour et contre dans un parti comptent pareil.",
+                        Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
     }
@@ -225,14 +287,14 @@ private fun GraphiqueCategorie(
     }
     if (c.accords.size > PLUS_PROCHES) Text(
         if (ouverte) "Voir moins" else "Voir les ${c.accords.size} partis",
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onBasculer).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onBasculer).padding(horizontal = 16.dp, vertical = 12.dp),
         style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
     )
 }
 
 @Composable
 private fun LigneGraphique(accord: Accord, groupe: GroupeEntite?, onClic: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clickable(onClick = onClic).clearAndSetSemantics {
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClic).clearAndSetSemantics {
         contentDescription = "${groupe?.nom ?: "Groupe inconnu"} : ${accord.taux} %, " +
             compte(accord.accords, "vote identique", "votes identiques") + " sur ${accord.communs}"
         onClick { onClic(); true }
@@ -249,27 +311,6 @@ private fun LigneGraphique(accord: Accord, groupe: GroupeEntite?, onClic: () -> 
         "${accord.accords}/${accord.communs}", Modifier.width(44.dp), textAlign = TextAlign.End, maxLines = 1,
         style = MaterialTheme.typography.labelMedium, fontFamily = CHIFFRES, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-@Composable
-private fun MoiAuTotal(etat: EtatApp, onGroupe: (String) -> Unit) {
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 12.dp),
-    ) {
-        item {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Vous avez voté ${etat.votes.size} fois", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Part des votes où votre choix est celui de la majorité du groupe. S’abstenir et ne pas voter comptent pareil, comme une égalité entre pour et contre dans le groupe." +
-                        (if (etat.votes.size < VOTES_FIABLES) " Avec si peu de votes, ces chiffres varient encore beaucoup." else "") +
-                        " Touchez un groupe pour voir le détail.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        items(etat.accords, key = { it.organeRef }) { LigneAccord(it, etat.groupes[it.organeRef]) { onGroupe(it.organeRef) } }
-    }
 }
 
 @Composable

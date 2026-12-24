@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -144,7 +145,7 @@ private val SAUVEGARDE_VUE = listSaver<Vue, Float>({ listOf(it.lacet, it.inclina
 fun LigneDepute(depute: VoteDepute, sigle: String?, onClic: () -> Unit) {
     val choix = Choix.deCode(depute.vote)
     Row(
-        Modifier.fillMaxWidth().panneau(couleurChoix(choix)).clickable(enabled = depute.nom != null, onClick = onClic)
+        Modifier.fillMaxWidth().panneau(couleurChoix(choix)).heightIn(min = 48.dp).clickable(enabled = depute.nom != null, onClick = onClic)
             .semantics(mergeDescendants = true) { stateDescription = choix?.libelle ?: "Non-votant" }
             .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

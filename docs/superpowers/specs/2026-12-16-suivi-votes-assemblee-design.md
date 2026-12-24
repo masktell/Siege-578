@@ -156,31 +156,30 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 
 **Technique :** Kotlin, Jetpack Compose, Room pour le stockage local et un client HTTP simple. On vise Android 8 ou plus (API 26). L’application s’installe à partir d’un APK signé (voir « Partage de l’APK »), sans passer par le Play Store. L’APK de debug ne sert qu’au développement.
 
-**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux. Le bouton « Actualiser », une flèche ronde, ouvre un calendrier : chaque jour porte le nombre de votes absents de l'application, on touche les jours voulus (ils passent au vert), puis « Importer ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données. Le nombre affiché sur la flèche ne compte que les votes manquants à partir du jour le plus récent déjà importé ; les plus anciens restent dans le calendrier.
+**Actualisation :** à l'ouverture, l'application tient à jour les votes déjà importés et compte les nouveaux ; elle recommence au retour au premier plan, une fois par heure au plus. Une carte « 2 nouvelles lois », en haut de « À voter », les ajoute d'un geste. « Ajouter des lois », dans le menu, ouvre un calendrier : chaque jour porte le nombre de lois absentes de l'application, on touche les jours voulus (ils passent au vert), puis « Ajouter ». Si elle échoue, l'application reste utilisable hors ligne avec les dernières données. La carte ne compte que les votes manquants à partir du jour le plus récent déjà importé ; les plus anciens restent dans le calendrier.
 
 **Écrans :**
 
 ```
-┌ À voter ──────────────────────── ⟳ ┐   ┌ Vote ────────────────────────────┐
-│ Relance du logement                 │   │ Supprimer l'exonération …        │
-│   • Amendement – article 4  ● à voter│  │ Loi : relance du logement        │
-│ Budget 2027                         │   │ Ce qu'on vote · Pourquoi         │
-│   • Vote final            ✔ Contre  │   │ Pour · Contre (fond)             │
-│─────────────────────────────────────│   │ Contre (insuffisant)             │
-│ [À voter] [Votés] [Tableau de bord] │   │ [ Pour ] [ Contre ] [ Abstention ]│
-└─────────────────────────────────────┘   │ — après votre vote —             │
-                                          │ Adopté 76–60 · positions groupes │
-┌ Tableau de bord ────────────────────┐   └──────────────────────────────────┘
-│ Vous avez voté 37 fois              │
-│ Groupe A   ███████████░  81 % (37)  │
-│ Groupe B   ███████░░░░░  58 % (37)  │
-│ Groupe C   ███░░░░░░░░░  24 % (35)  │
-└─────────────────────────────────────┘
+┌ Siège 578 ─────────────────────── ☰ ┐   ┌ ‹ Retour ────────────────────────┐
+│ 2 nouvelles lois          [Ajouter] │   │ [L’essentiel][La loi][Chang.][…] │
+│ 10 lois vous attendent              │   │ Mariage : aucune obligation …    │
+│ [Toutes 10] [Santé 2] [Justice 3]   │   │ 09/12/26 · 4 min de lecture      │
+│ ■ Santé                             │   │ Si le pour gagne …               │
+│   Titre de la loi                   │   │ Si le contre gagne …             │
+│   14/12/26 · 5 min de lecture       │   │──────────────────────────────────│
+│─────────────────────────────────────│   │ Et vous, que votez-vous ?        │
+│ À voter · Mes votes · Bilan · Rech. │   │ [ Pour ] [ Contre ] [Abstention] │
+└─────────────────────────────────────┘   └──────────────────────────────────┘
 ```
 
-1. **Liste** : « À voter » (les textes sans réponse) et « Votés » (ceux où l'utilisateur a voté), chacun rangé par catégorie, du plus récent au plus ancien dans chacune. En haut, un camembert donne la part de chaque catégorie.
-2. **Vote** : la page de la loi, un bouton vers le texte complet, les trois boutons, puis, **seulement après le vote**, les auteurs des changements, les groupes des arguments, le résultat, la position de chaque groupe et les débats. L'utilisateur peut modifier son vote ensuite.
-3. **Tableau de bord** : le taux d'accord avec chaque groupe.
+Les quatre pages principales sont dans une barre en bas : « À voter », « Mes votes », « Bilan », « Rechercher ». Le menu contient « Ajouter des lois », « Sauvegarde », « Paramètres », « Aide » et « Crédits ». Retour, depuis une autre page principale, ramène à « À voter ».
+
+1. **Listes** : « À voter » (les lois sans réponse, avec leur temps de lecture) et « Mes votes » (celles où l'utilisateur a voté, avec son choix), chacune rangée par catégorie, de la plus récente à la plus ancienne. Une rangée de boutons ne montre qu'une catégorie. Une liste vide dit pourquoi et propose la suite.
+2. **Vote** : la page de la loi en quatre parties (« L'essentiel », « La loi », « Changements », « Arguments »), avec une rangée de boutons qui montre la partie lue et mène aux autres. Les trois boutons de vote restent en bas de l'écran.
+   - Le vote affiche un message avec « Annuler », qui rend le choix d'avant et la page là où on la lisait.
+   - **Seulement après le vote** : le résultat et l'hémicycle, puis la position de chaque groupe, les débats, et la loi à relire avec les auteurs des changements et les groupes des arguments. « Modifier » change ou annule le vote. « Loi suivante » ouvre la prochaine loi à voter, dans l'ordre de la liste.
+3. **Bilan** : le taux d'accord avec chaque groupe.
 
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
    - Un message clair s'affiche en cas de problème : lien supprimé ou expiré (installer la dernière version), dossier sans fiches, pas de connexion.
@@ -193,7 +192,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 8. **Détail des votes**. Visible seulement après son propre vote.
    - **Hémicycle** : le dessin des sièges, comme sur le site de l'Assemblée, chaque siège coloré selon le vote.
    - **Liste nominative** : le vote de chaque député (pour, contre, abstention, n'a pas voté).
-   - **Recherche** par groupe ou par député : tous ses votes, parmi tous les scrutins de l'application.
+   - **Recherche** par loi, par groupe ou par député : tous ses votes, parmi tous les scrutins de l'application.
    - Données vérifiées le 2026-12-23 : chaque scrutin donne, par groupe, les votants (`acteurRef`, `numPlace`, `parDelegation`) pour, contre, en abstention et `nonVotants` (cause `PAN` : préside l'Assemblée, `PSE` : préside la séance). Les 574 députés de l'archive AMO ont un `placeHemicycle`.
    - Abstention et absence sont différentes. Les absents ne sont pas listés : ils se déduisent des députés en fonction à la date du vote, et la source ne dit pas s'ils étaient absents ou présents sans voter. Libellé : « Non-votant ».
    - `miseAuPoint` : corrections déclarées après coup, sans effet sur le résultat. À signaler à part.
@@ -203,7 +202,8 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Une page par député et par groupe : taux d'accord, votes identiques et différents par catégorie, nombre de pour, de contre et d'abstentions ou non-votes, puis les listes de votes.
 9. **Charte graphique** : thème sombre « cyber supervision », sérieux mais pas neutre.
    - Code couleur à la place du texte : vert pour, rouge contre, gris abstention. Une description reste disponible pour les lecteurs d'écran. Avant le vote, les trois boutons gardent la même couleur, pour n'en favoriser aucun.
-   - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).
+   - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Sur la page d'un parti ou d'un député, une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).
+   - Tout ce qui se touche fait au moins 48 dp de haut. Le nom accompagne toujours l'icône d'une page.
 10. **Téléchargement** : le README donne un lien vers le dernier APK, publié dans les « Releases » du dépôt et mis à jour à chaque version.
    - À chaque ouverture, l'application demande à GitHub le nom de la dernière version publiée. Si elle est plus récente, un bandeau orange la propose en haut de l'accueil ; « Télécharger » ouvre le lien de l'APK dans le navigateur.
    - La version trouvée est retenue sur le téléphone : le bandeau reste, même sans réseau, jusqu'à l'installation.
@@ -214,7 +214,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Constat : l'Assemblée donne un nouvel identifiant à un groupe renommé ou recréé, et le champ `organePrecedentRef` est vide. Exemple : `PO847173` (jusqu'au 2025-07-10) puis `PO872880` (UDR, depuis le 2025-09-08), 15 députés communs sur 16.
 12. **Images** : la photo officielle sur la page d'un député, prise à la volée sur le site de l'Assemblée (`/dyn/static/tribun/17/photos/carre/NUMERO.jpg`) et jamais enregistrée. Aucun logo de groupe n'y est publié : la page d'un parti montre seulement son nom.
 13. **Hémicycle en 3D** : les vraies places, vues de trois quarts à l'ouverture, sièges colorés selon le vote. Un doigt fait tourner la salle, deux doigts l'agrandissent. C'est la salle réelle (colonnes, balcon, galeries, tapisserie, tribune) d’après de vraies photos libres ; les murs disparaissent vus de dessus ou de dos ; les non-votants gardent le velours rouge sombre.
-14. **Statistiques** : des sous-onglets dans le tableau de bord. « Moi » reprend l'accord avec les partis, au total ou par catégorie (un graphique chacune, du parti le plus proche au plus éloigné) ; d'autres classent partis et députés : le plus d'abstentions et de non-votes, les votes contre leur propre groupe, la cohésion des groupes. Les pages d’un parti et d’un député et la recherche portent elles aussi sur tous les votes de l’application ; un texte pas encore voté y figure sans le choix du parti ou du député, et chaque ligne de classement écrit son calcul en toutes lettres.
+14. **Statistiques** : trois vues dans le bilan. « Moi » montre les trois partis les plus proches et ceux à égalité, puis tous à la demande ; le calcul est expliqué dans un menu déroulant. « Domaine par domaine » donne la part de chaque catégorie dans les votes (un camembert) et, pour chacune, les partis du plus proche au plus éloigné ; « Partis » et « Députés » les classent : le plus d'abstentions et de non-votes, les votes contre leur propre groupe, la cohésion des groupes. Les pages d’un parti et d’un député et la recherche portent elles aussi sur tous les votes de l’application ; un texte pas encore voté y figure sans le choix du parti ou du député, et chaque ligne de classement écrit son calcul en toutes lettres.
    - Les classements portent sur tous les scrutins présents dans l'application, que l'utilisateur y ait voté ou non. Le calcul se fait sur le téléphone.
    - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un non-vote.
 15. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
@@ -222,7 +222,8 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Une séance filmée a un bouton « Voir la vidéo de ce débat » : la vidéo s'ouvre en haut, là où la loi commence à être débattue. Un repère de temps à côté des prises de parole y mène.
    - Téléphone couché, ou avec le bouton du lecteur, la vidéo prend tout l'écran. Elle ne démarre jamais seule, et reste en qualité légère sur un réseau mobile.
    - La vidéo est lue sur le site de l'Assemblée. Retirée du site, elle laisse un message ; le débat écrit reste.
-17. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
+17. **Aide** : une page de questions et réponses, dans le menu.
+18. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.
 - L'APK contient le lien de lecture des fiches, mais ni lien de dépôt, ni clé, ni donnée personnelle.

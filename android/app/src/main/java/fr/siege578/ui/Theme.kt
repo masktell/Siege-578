@@ -27,7 +27,7 @@ private val COULEURS = darkColorScheme(
     surface = Color(0xFF070C16), onSurface = Color(0xFFDCE8F7),
     surfaceContainer = Color(0xFF0E1728), surfaceContainerHigh = Color(0xFF14203A), surfaceContainerHighest = Color(0xFF1A2945),
     surfaceVariant = Color(0xFF1A2945), onSurfaceVariant = Color(0xFF93A7C2),
-    inverseSurface = Color(0xFF1A2945), inverseOnSurface = Color(0xFFDCE8F7),
+    inversePrimary = Color(0xFF43D9E8), inverseSurface = Color(0xFF1A2945), inverseOnSurface = Color(0xFFDCE8F7),
     outline = Color(0xFF50678A), outlineVariant = Color(0xFF20314F),
 )
 

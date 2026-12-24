@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -190,7 +191,7 @@ private fun LigneIntervention(bloc: Bloc.Intervention, groupe: GroupeEntite?, in
         if (instant != null) Text(
             "▶ ${duree(instant)}",
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Voir la vidéo à cet instant") { onVideo(instant) }
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 14.dp),
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
         )
     }

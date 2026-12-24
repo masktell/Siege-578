@@ -52,6 +52,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onRestart() {
+        super.onRestart()
+        modele.rafraichir()
+    }
+
     override fun onStart() {
         super.onStart()
         lifecycleScope.launch { nouvelleVersion.chercher() }

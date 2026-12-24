@@ -63,6 +63,23 @@ fun EcranParametres(onRetour: () -> Unit) =
         )
     }
 
+private val AIDE = listOf(
+    "Comment ça marche\u00A0?" to "Choisissez une loi, lisez-la, puis votez pour, contre ou abstention. Ensuite seulement, l’application montre ce que les députés ont voté.",
+    "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
+    "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
+    "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
+    "Je me suis trompé de vote" to "Touchez «\u00A0Annuler\u00A0» juste après. Plus tard, ouvrez la loi dans «\u00A0Mes votes\u00A0», puis touchez «\u00A0Modifier\u00A0».",
+    "Qui écrit ces pages\u00A0?" to "Une intelligence artificielle, à partir des documents de l’Assemblée nationale. Une erreur reste possible\u00A0: le texte de loi est là pour vérifier, et tous les débats après votre vote.",
+    "Qui voit mes votes\u00A0?" to "Personne\u00A0: ils restent sur ce téléphone. «\u00A0Sauvegarde\u00A0», dans le menu, en fait une copie.",
+)
+
+@Composable
+fun EcranAide(onRetour: () -> Unit) = Page("Aide", onRetour) {
+    for ((question, reponse) in AIDE) Volet(question) {
+        Text(reponse, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
 private const val LIEN_GITHUB = "https://github.com/masktell"
 private val SOUTIEN = listOf(
     "Siège 578 est gratuit et sans publicité. Mais il faut bien l’avouer : les députés votent beaucoup, parlent encore plus, et il leur arrive de parler longtemps pour ne pas dire grand-chose. Il faut bien que quelqu’un lise tout ça et fasse le tri !",

@@ -20,14 +20,14 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 
 ## Comment on s'en sert ?
 
-<img src="docs/images/captures.png" alt="Six écrans : le calendrier des nouveaux votes, la fiche d'un texte, le résultat dans l'hémicycle, les partis les plus proches de vos votes, vos accords avec un parti par domaine, et la part de chaque domaine" width="100%">
+<img src="docs/images/captures.png" alt="Six écrans : la liste des lois à voter, la page d'une loi, le résultat dans l'hémicycle, les partis les plus proches de vos votes, vos accords avec un parti par domaine, et la part de chaque domaine" width="100%">
 
-1. **Vous choisissez les jours** dont vous voulez les votes, sur un calendrier.
-2. **Vous lisez** ce que fait la loi, ce qui changerait, les principaux changements demandés pendant les débats, et les arguments des deux camps, face à face.
-3. **Vous votez** pour, contre ou abstention. Ensuite seulement, l'application montre ce qu'ont fait les députés.
-4. **Vous vous situez** : le tableau de bord dit avec quels partis vous êtes le plus souvent d'accord, au total et dans chaque catégorie (santé, logement…).
+1. **Vous choisissez une loi** dans la liste. Le temps de lecture est indiqué, et un bouton par domaine (santé, logement…) aide à trouver ce qui vous intéresse.
+2. **Vous lisez** ce que fait la loi, ce qui changerait, les principaux changements demandés pendant les débats, et les arguments des deux camps, face à face. En haut, quatre boutons mènent à chaque partie de la page.
+3. **Vous votez** pour, contre ou abstention, avec les boutons toujours visibles en bas. Ensuite seulement, l'application montre ce qu'ont fait les députés.
+4. **Vous vous situez** : le bilan montre les partis avec lesquels vous êtes le plus souvent d'accord.
 5. **Parti par parti**, ou député par député, vous voyez vos accords dans chaque domaine : santé, logement, école…
-6. **Par grand domaine**, vous retrouvez vos votes et la part de chacun.
+6. **Domaine par domaine**, vous voyez la part de chacun dans vos votes, et les partis les plus proches de vous.
 
 *Les votes personnels montrés sur cette image sont inventés, pour l'exemple.*
 
@@ -41,7 +41,8 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 💬 **Lire tous les débats** : en commission puis dans l'hémicycle, avec la date, le nom de chaque personne et la couleur de son groupe.
 - 🎬 **Voir la vidéo** des débats dans l'hémicycle : elle s'ouvre au bon moment, et un repère à côté de chaque prise de parole y mène tout droit. L'Assemblée retire ses vidéos au bout d'un an environ.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
-- 🔎 **Chercher un parti ou un député** pour voir ses votes.
+- 🔎 **Chercher une loi, un parti ou un député.**
+- ❓ **Trouver une réponse** : la page « Aide » est dans le menu.
 
 ## Comment ça marche ?
 
@@ -75,9 +76,9 @@ Il faut un téléphone **Android**. L'application n'existe pas pour iPhone.
 
 1. Depuis votre téléphone, touchez **[ce lien de téléchargement](https://github.com/masktell/Siege-578/releases/latest/download/siege-578.apk)**.
 2. Ouvrez le fichier téléchargé. Le téléphone demande l'autorisation d'installer une application qui ne vient pas du Play Store : acceptez.
-3. Ouvrez **Siège 578** et touchez la flèche ronde, en haut : un calendrier montre les jours où il y a de nouveaux votes. Choisissez vos jours, puis touchez « Importer ».
+3. Ouvrez **Siège 578** et touchez « Tout ajouter ». Pour ne prendre que certaines lois, touchez « Choisir par date » : un calendrier montre celles qui existent.
 
-Vous pouvez l'installer à tout moment, même longtemps après les premiers votes : le calendrier montre tout ce qui existe déjà, du mois le plus récent au plus ancien, et vous prenez seulement les jours qui vous intéressent. Les autres restent disponibles pour plus tard.
+Ensuite, les nouvelles lois s'annoncent toutes seules en haut de la liste : touchez « Ajouter ». Les plus anciennes restent disponibles dans le menu, avec « Ajouter des lois ».
 
 Quand une nouvelle version existe, un bandeau orange s'affiche en haut de l'accueil, jusqu'à ce que vous l'installiez :
 

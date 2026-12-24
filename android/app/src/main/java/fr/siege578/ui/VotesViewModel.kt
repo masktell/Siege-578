@@ -13,6 +13,7 @@ import fr.siege578.domaine.exporter
 import fr.siege578.domaine.importer
 import fr.siege578.domaine.statistiques
 import fr.siege578.donnees.Actualisation
+import fr.siege578.donnees.Categorie
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.ClientPcloud
 import fr.siege578.donnees.Dossier
@@ -45,7 +46,11 @@ import kotlinx.coroutines.withContext
 
 data class LoiVotes(val id: String, val titre: String, val scrutins: List<Scrutin>)
 
-data class Message(val texte: String, val erreur: Boolean)
+/** `annuler` : ce que fait le bouton « Annuler » du message ; nul, il n'y en a pas. */
+data class Message(val texte: String, val erreur: Boolean, val annuler: (() -> Unit)? = null)
+
+/** Rangées comme à l'écran : par catégorie, de la plus récente à la plus ancienne dans chacune. */
+fun parCategorie(scrutins: List<Scrutin>): Map<Categorie, List<Scrutin>> = scrutins.groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
 
 data class EtatApp(
     /** Faux tant que la base n'a pas été lue une première fois. */
@@ -72,9 +77,20 @@ data class EtatApp(
      * Votes à signaler : ceux qui manquent depuis le jour le plus récent déjà importé. Les plus anciens restent
      * dans le calendrier, sans être comptés. Tant que rien n'est importé, tous comptent.
      */
-    val nouveaux: Int by lazy {
+    val nouveaux: Int by lazy { attente.orEmpty().filterKeys { it in joursNouveaux }.values.sum() }
+
+    val joursNouveaux: Set<String> by lazy {
         val dernier = scrutins.firstOrNull()?.date.orEmpty() // les dates AAAA-MM-JJ se comparent comme du texte
-        attente.orEmpty().filterKeys { it >= dernier }.values.sum()
+        attente.orEmpty().keys.filter { it >= dernier }.toSet()
+    }
+
+    val aVoter: List<Scrutin> by lazy { scrutins.filter { it.uid !in votes } }
+
+    /** La loi à voter qui suit celle-ci dans la liste, puis en reprenant du début ; nul s'il n'en reste aucune autre. */
+    fun suivante(uid: String): String? {
+        val ordre = parCategorie(scrutins).values.flatten().map { it.uid }
+        val place = ordre.indexOf(uid)
+        return (ordre.drop(place + 1) + ordre.take(place.coerceAtLeast(0))).firstOrNull { it !in votes }
     }
 
     /** Groupes présents dans au moins un scrutin. */
@@ -94,6 +110,7 @@ sealed interface Lecture<out T> {
 }
 
 private const val DOCUMENTS_GARDES = 6
+private const val UNE_HEURE = 3_600_000L
 
 class VotesViewModel(
     private val dao: VotesDao,
@@ -105,6 +122,9 @@ class VotesViewModel(
     )
 
     private val activite = MutableStateFlow(Activite())
+
+    /** Heure de la dernière recherche. */
+    private var cherche = 0L
 
     /** Fichiers déjà lus : chaque vote de l'utilisateur ferait sinon tout relire. */
     private val lus = ConcurrentHashMap<String, List<VoteDepute>>()
@@ -141,7 +161,15 @@ class VotesViewModel(
     }
 
     /** Compte les votes à importer et met à jour ceux qui sont déjà là. Rien d'autre n'entre dans l'application. */
-    fun chercher() = occuper { consulter(emptySet()) }
+    fun chercher() = occuper {
+        cherche = System.currentTimeMillis()
+        consulter(emptySet())
+    }
+
+    /** Au retour dans l'application : une recherche vieille d'une heure est refaite. */
+    fun rafraichir() {
+        if (System.currentTimeMillis() - cherche > UNE_HEURE) chercher()
+    }
 
     /** Importe les votes de ces jours (AAAA-MM-JJ). */
     fun importerJours(jours: Set<String>) = occuper { consulter(jours) }
@@ -152,19 +180,26 @@ class VotesViewModel(
         return when {
             bilan.manquants > 0 -> Message("${bilan.manquants} loi(s) n’ont pas pu être lues. Réessayez plus tard.", true)
             jours.isEmpty() -> null
-            else -> Message("${bilan.nouveaux} vote(s) importé(s).", false)
+            else -> Message(if (bilan.nouveaux > 1) "${bilan.nouveaux} lois ajoutées." else "${bilan.nouveaux} loi ajoutée.", false)
         }
     }
 
     fun voter(uid: String, choix: Choix) {
-        viewModelScope.launch { dao.voter(VoteEntite(uid, choix.code, LocalDate.now().toString())) }
+        val avant = etat.value.votes[uid]
+        if (choix == avant) return
+        viewModelScope.launch {
+            noter(uid, choix)
+            annoncer(Message("Vote enregistré.", false) { viewModelScope.launch { if (avant == null) dao.annulerVote(uid) else noter(uid, avant) } })
+        }
     }
+
+    private suspend fun noter(uid: String, choix: Choix) = dao.voter(VoteEntite(uid, choix.code, LocalDate.now().toString()))
 
     /** Le scrutin redevient « à voter ». */
     fun annulerVote(uid: String) {
         viewModelScope.launch {
             dao.annulerVote(uid)
-            annoncer("Vote annulé : ce texte est de nouveau à voter.", false)
+            annoncer("Vote annulé : cette loi est de nouveau à voter.", false)
         }
     }
 
@@ -198,7 +233,9 @@ class VotesViewModel(
         Message("${votes.size} vote(s) importé(s).", false)
     }
 
-    fun annoncer(texte: String, erreur: Boolean) = activite.update { it.copy(message = Message(texte, erreur)) }
+    fun annoncer(texte: String, erreur: Boolean) = annoncer(Message(texte, erreur))
+
+    private fun annoncer(message: Message) = activite.update { it.copy(message = message) }
 
     fun effacerMessage() = activite.update { it.copy(message = null) }
 
