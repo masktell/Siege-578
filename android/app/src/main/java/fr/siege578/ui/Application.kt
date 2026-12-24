@@ -32,10 +32,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,12 +121,8 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
 
     LaunchedEffect(etat.message) {
         val message = etat.message ?: return@LaunchedEffect
-        val reponse = bandeau.showSnackbar(
-            message.texte, actionLabel = message.annuler?.let { "Annuler" }, withDismissAction = message.erreur,
-            duration = if (message.annuler != null) SnackbarDuration.Long else SnackbarDuration.Short,
-        )
+        bandeau.showSnackbar(message.texte, withDismissAction = message.erreur)
         modele.effacerMessage()
-        if (reponse == SnackbarResult.ActionPerformed) message.annuler?.invoke()
     }
     val direct by modele.direct.collectAsStateWithLifecycle()
     if (page.startsWith(DIFFUSION) || page == ACCUEIL && onglet == DIRECT) SuivreDirect(modele)
@@ -162,15 +156,17 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
                     if (trouve != null) {
                         val (loi, scrutin) = trouve
                         val suivante = etat.suivante(uid)
-                        EcranVote(scrutin, loi.titre, etat.groupes, etat.votes[uid], { modele.voter(uid, it) }, retour,
-                            etat.deputes[uid].orEmpty(), { ouvrir(DEPUTE + it) }, { modele.annulerVote(uid) },
-                            { ouvrir(TEXTE + uid) }, { rang -> ouvrir("$DEBAT$uid:$rang") }, resteAVoter = suivante != null) {
+                        // Seules les lois ouvertes depuis « À voter » s'enchaînent.
+                        val enchainer = {
                             pages.removeState(pile)
                             if (suivante == null) {
                                 pile = ACCUEIL
                                 onglet = BILAN
-                            } else pile = (if ('|' in pile) pile.substringBeforeLast('|') + "|" else "") + VOTE + suivante
-                        }
+                            } else pile = VOTE + suivante
+                        }.takeIf { onglet == A_VOTER && pile == page }
+                        EcranVote(scrutin, loi.titre, etat.groupes, etat.votes[uid], { modele.voter(uid, it) }, retour,
+                            etat.deputes[uid].orEmpty(), { ouvrir(DEPUTE + it) }, { modele.annulerVote(uid) },
+                            { ouvrir(TEXTE + uid) }, { rang -> ouvrir("$DEBAT$uid:$rang") }, resteAVoter = suivante != null, onSuivante = enchainer)
                     } else if (etat.charge) {
                         LaunchedEffect(Unit) { retour() }
                     }

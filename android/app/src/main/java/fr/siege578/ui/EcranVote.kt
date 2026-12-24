@@ -74,6 +74,7 @@ val HAUTEUR_BARRE_VOTE = 112.dp
 /**
  * Avant le vote, la loi expliquée. Auteurs, groupes, titre officiel, résultat, positions et débats n'apparaissent
  * qu'une fois le choix fait : ils influenceraient le vote. Après, le résultat d'abord, et la loi reste à relire.
+ * `onSuivante` : ce que fait le bouton du bas après le vote ; nul, il n'y en a pas.
  */
 @Composable
 fun EcranVote(
@@ -89,7 +90,7 @@ fun EcranVote(
     onTexte: () -> Unit = {},
     onDebat: (Int) -> Unit = {},
     resteAVoter: Boolean = false,
-    onSuivante: () -> Unit = {},
+    onSuivante: (() -> Unit)? = null,
 ) {
     // Hors des deux vues : annuler le vote ramène là où on lisait.
     val lecture = rememberScrollState()
@@ -127,7 +128,7 @@ fun EcranVote(
                 relire = true
             }
         }
-        BarreBas {
+        if (onSuivante != null) BarreBas {
             Button(onSuivante, Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (resteAVoter) "Loi suivante" else "Voir mon bilan") }
         }
     }

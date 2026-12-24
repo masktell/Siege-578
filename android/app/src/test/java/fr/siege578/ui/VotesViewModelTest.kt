@@ -1,5 +1,10 @@
 package fr.siege578.ui
 
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import fr.siege578.donnees.Actualisation
@@ -28,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -35,8 +41,11 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], qualifiers = "w411dp-h914dp")
 class VotesViewModelTest {
+    @get:Rule
+    val page = createComposeRule()
+
     private lateinit var base: Base
     private var panne = false
     private val fichiers = listOf(
@@ -118,21 +127,42 @@ class VotesViewModelTest {
     }
 
     @Test
-    fun `le message d'un vote permet de revenir au choix d'avant`() {
+    fun `voter, changer d'avis et annuler n'affichent aucun message`() {
         val modele = rempli()
         val uid = "VTANR5L17V10446"
+        modele.effacerMessage() // celui de l'importation
         modele.voter(uid, Choix.POUR)
-        val premier = modele.attendre { it.votes[uid] == Choix.POUR && it.message?.annuler != null }.message!!
-        assertEquals("Vote enregistré.", premier.texte)
-        modele.effacerMessage()
-        modele.voter(uid, Choix.POUR) // le même choix ne dit rien
-        assertEquals(null, modele.etat.value.message)
+        assertNull(modele.attendre { it.votes[uid] == Choix.POUR }.message)
         modele.voter(uid, Choix.CONTRE)
-        val second = modele.attendre { it.votes[uid] == Choix.CONTRE && it.message?.annuler != null }.message!!
-        second.annuler!!()
-        modele.attendre { it.votes[uid] == Choix.POUR }
-        premier.annuler!!()
-        modele.attendre { it.votes.isEmpty() }
+        assertNull(modele.attendre { it.votes[uid] == Choix.CONTRE }.message)
+        modele.annulerVote(uid)
+        assertNull(modele.attendre { it.votes.isEmpty() }.message)
+    }
+
+    @Test
+    fun `la loi suivante n'est proposee que depuis a voter`() {
+        val modele = rempli()
+        page.setContent { Application(modele) }
+        fun toucher(texte: String) {
+            page.waitUntil(10_000) { page.onAllNodesWithText(texte).fetchSemanticsNodes().isNotEmpty() }
+            page.onAllNodesWithText(texte).onFirst().performClick()
+            page.waitForIdle()
+        }
+        toucher("Titre simple VTANR5L17V10446")
+        toucher("Pour")
+        page.waitUntil(10_000) { page.onAllNodesWithText("Votre vote : pour").fetchSemanticsNodes().isNotEmpty() }
+        page.onNodeWithText("Loi suivante").assertExists()
+        toucher("‹ Retour")
+        toucher("Mes votes")
+        toucher("Titre simple VTANR5L17V10446")
+        page.onNodeWithText("Votre vote : pour").assertExists()
+        page.onNodeWithText("Loi suivante").assertDoesNotExist()
+        toucher("‹ Retour")
+        toucher("À voter")
+        toucher("Titre simple VTANR5L17V10331")
+        toucher("Contre")
+        toucher("Voir mon bilan") // plus aucune loi à voter
+        page.onNodeWithText("‹ Retour").assertDoesNotExist()
     }
 
     @Test

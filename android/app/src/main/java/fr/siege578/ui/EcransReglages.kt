@@ -82,7 +82,7 @@ private val AIDE = listOf(
     "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
-    "Je me suis trompé de vote" to "Touchez «\u00A0Annuler\u00A0» juste après. Plus tard, ouvrez la loi dans «\u00A0Mes votes\u00A0», puis touchez «\u00A0Modifier\u00A0».",
+    "Je me suis trompé de vote" to "Touchez «\u00A0Modifier\u00A0» sur la page de la loi, pour changer votre vote ou l’annuler. Plus tard, vous la retrouvez dans «\u00A0Mes votes\u00A0».",
     "Comment sont calculés mes accords avec les partis\u00A0?" to "Avec vos votes pour et contre seulement. Quand vous vous abstenez, vous ne prenez pas position\u00A0: cette loi ne compte pas.",
     "Et si un parti change de nom\u00A0?" to "Ses votes d’avant et d’après sont réunis sous son nom actuel. Un parti qui n’existe plus sort du bilan et de la recherche\u00A0; une case pour le revoir apparaît alors dans les paramètres.",
     "Que montre la page Direct\u00A0?" to "Ce que l’Assemblée filme en ce moment, dans l’hémicycle et en commission. Hors des séances, elle annonce la prochaine. Un direct a besoin d’une connexion\u00A0: comptez environ 340\u00A0Mo par heure.",

@@ -50,8 +50,7 @@ import kotlinx.coroutines.withContext
 
 data class LoiVotes(val id: String, val titre: String, val scrutins: List<Scrutin>)
 
-/** `annuler` : ce que fait le bouton « Annuler » du message ; nul, il n'y en a pas. */
-data class Message(val texte: String, val erreur: Boolean, val annuler: (() -> Unit)? = null)
+data class Message(val texte: String, val erreur: Boolean)
 
 /** Rangées comme à l'écran : par catégorie, de la plus récente à la plus ancienne dans chacune. */
 fun parCategorie(scrutins: List<Scrutin>): Map<Categorie, List<Scrutin>> = scrutins.groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
@@ -205,22 +204,13 @@ class VotesViewModel(
     }
 
     fun voter(uid: String, choix: Choix) {
-        val avant = etat.value.votes[uid]
-        if (choix == avant) return
-        viewModelScope.launch {
-            noter(uid, choix)
-            annoncer(Message("Vote enregistré.", false) { viewModelScope.launch { if (avant == null) dao.annulerVote(uid) else noter(uid, avant) } })
-        }
+        if (choix == etat.value.votes[uid]) return
+        viewModelScope.launch { dao.voter(VoteEntite(uid, choix.code, LocalDate.now().toString())) }
     }
-
-    private suspend fun noter(uid: String, choix: Choix) = dao.voter(VoteEntite(uid, choix.code, LocalDate.now().toString()))
 
     /** Le scrutin redevient « à voter ». */
     fun annulerVote(uid: String) {
-        viewModelScope.launch {
-            dao.annulerVote(uid)
-            annoncer("Vote annulé : cette loi est de nouveau à voter.", false)
-        }
+        viewModelScope.launch { dao.annulerVote(uid) }
     }
 
     /** Le texte complet de la loi, téléchargé à la demande. */
@@ -271,9 +261,7 @@ class VotesViewModel(
         Message("${votes.size} vote(s) importé(s).", false)
     }
 
-    fun annoncer(texte: String, erreur: Boolean) = annoncer(Message(texte, erreur))
-
-    private fun annoncer(message: Message) = activite.update { it.copy(message = message) }
+    fun annoncer(texte: String, erreur: Boolean) = activite.update { it.copy(message = Message(texte, erreur)) }
 
     fun effacerMessage() = activite.update { it.copy(message = null) }
 

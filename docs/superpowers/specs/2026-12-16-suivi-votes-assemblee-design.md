@@ -177,8 +177,8 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
 
 1. **Listes** : « À voter » (les lois sans réponse, avec leur temps de lecture) et « Mes votes » (celles où l'utilisateur a voté, avec son choix), chacune rangée par catégorie, de la plus récente à la plus ancienne. Une rangée de boutons ne montre qu'une catégorie. Une liste vide dit pourquoi et propose la suite.
 2. **Vote** : la page de la loi en quatre parties (« L'essentiel », « La loi », « Changements », « Arguments »), avec une rangée de boutons qui montre la partie lue et mène aux autres. Les trois boutons de vote restent en bas de l'écran.
-   - Le vote affiche un message avec « Annuler », qui rend le choix d'avant et la page là où on la lisait.
-   - **Seulement après le vote** : la page reprend le titre de la loi en grand et la date, puis montre le résultat et l'hémicycle, puis la position de chaque groupe, les débats, et la loi à relire avec les auteurs des changements et les groupes des arguments. « Modifier » change ou annule le vote. « Loi suivante » ouvre la prochaine loi à voter, dans l'ordre de la liste.
+   - Voter ou annuler son vote n'affiche aucun message : la page change aussitôt. Un vote annulé rend la page là où on la lisait.
+   - **Seulement après le vote** : la page reprend le titre de la loi en grand et la date, puis montre le résultat et l'hémicycle, puis la position de chaque groupe, les débats, et la loi à relire avec les auteurs des changements et les groupes des arguments. « Modifier » change ou annule le vote. « Loi suivante » ouvre la prochaine loi à voter, dans l'ordre de la liste ; ce bouton n'apparaît que si la loi a été ouverte depuis « À voter ».
 3. **Bilan** : le taux d'accord avec chaque groupe.
 
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
