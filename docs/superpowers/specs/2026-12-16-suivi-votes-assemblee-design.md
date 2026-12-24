@@ -219,6 +219,9 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un non-vote.
 15. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
 16. **Débats** : la liste datée des réunions de commission et des séances consacrées à la loi. Chacune s'ouvre en entier, mise en forme : orateurs à la couleur de leur groupe, amendements adoptés en vert, rejetés en rouge. Visible seulement après le vote. Lue en ligne.
+   - Une séance filmée a un bouton « Voir la vidéo de ce débat » : la vidéo s'ouvre en haut, là où la loi commence à être débattue. Un repère de temps à côté des prises de parole y mène.
+   - Téléphone couché, ou avec le bouton du lecteur, la vidéo prend tout l'écran. Elle ne démarre jamais seule, et reste en qualité légère sur un réseau mobile.
+   - La vidéo est lue sur le site de l'Assemblée. Retirée du site, elle laisse un message ; le débat écrit reste.
 17. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.

@@ -1,23 +1,38 @@
 package fr.siege578.ui
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -29,27 +44,66 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.siege578.domaine.Bloc
 import fr.siege578.domaine.blocs
+import fr.siege578.domaine.duree
 import fr.siege578.domaine.reactions
 import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.Transcription
 
-/** Un compte rendu officiel : les passages qui parlent de cette loi, dans une réunion ou une séance. */
+private typealias Lecteur = @Composable (String, Saut, Boolean, (Boolean) -> Unit, Modifier) -> Unit
+
+/**
+ * Un compte rendu officiel : les passages qui parlent de cette loi, dans une réunion ou une séance.
+ * Une séance filmée a sa vidéo en haut ; téléphone couché, la vidéo prend tout l'écran.
+ */
 @Composable
-fun EcranDebat(lecture: Lecture<Transcription>, titre: String, groupes: Map<String, GroupeEntite>, onRetour: () -> Unit, onReessayer: () -> Unit = {}) =
+fun EcranDebat(
+    lecture: Lecture<Transcription>, titre: String, groupes: Map<String, GroupeEntite>, onRetour: () -> Unit,
+    lecteur: Lecteur = { adresse, saut, plein, onPlein, modifier -> LecteurVideo(adresse, saut, plein, onPlein, modifier) },
+    onReessayer: () -> Unit = {},
+) {
+    val debat = (lecture as? Lecture.Pret)?.contenu
+    val liste = remember(debat) { debat?.let(::blocs).orEmpty() }
+    val debut = remember(liste) { liste.firstNotNullOfOrNull { (it as? Bloc.Intervention)?.debut } }
+    val video = debat?.video?.takeIf { debut != null }
+    val defilement = rememberLazyListState()
+    var saut by remember(video) { mutableStateOf<Saut?>(null) }
+
+    val activite = LocalActivity.current
+    val couche = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val demande = saut
+    val pleinEcran = demande != null && couche
+    fun coucher(oui: Boolean) {
+        activite?.requestedOrientation =
+            if (oui) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+    DisposableEffect(Unit) { onDispose { coucher(false) } }
+    BackHandler(pleinEcran) {
+        saut = null
+        coucher(false)
+    }
+
     Column(Modifier.fillMaxSize()) {
-        Retour(onRetour)
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val debat = (lecture as? Lecture.Pret)?.contenu
-            Text(
-                debat?.let { "${it.titre} · ${dateCourte(it.date)}" } ?: "Les débats", Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-            )
-            Text(titre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!pleinEcran) {
+            Retour(onRetour)
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    debat?.let { "${it.titre} · ${dateCourte(it.date)}" } ?: "Les débats", Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                )
+                Text(titre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (video != null && debut != null) {
+                    if (demande == null) OutlinedButton({ saut = Saut(debut) }, Modifier.fillMaxWidth()) { Text("▶ Voir la vidéo de ce débat") }
+                    else TextButton({ saut = null }) { Text("Fermer la vidéo") }
+                }
+            }
         }
-        val debat = contenuLu(lecture, "Téléchargement des débats…", onReessayer) ?: return@Column
-        val liste = remember(debat) { blocs(debat) }
+        if (video != null && demande != null) {
+            lecteur(video, demande, pleinEcran, ::coucher, if (pleinEcran) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16 / 9f))
+        }
+        if (pleinEcran) return@Column
+        contenuLu(lecture, "Téléchargement des débats…", onReessayer) ?: return@Column
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize(), defilement,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -57,11 +111,15 @@ fun EcranDebat(lecture: Lecture<Transcription>, titre: String, groupes: Map<Stri
                 when (bloc) {
                     is Bloc.Titre -> LigneTitre(bloc)
                     is Bloc.Note -> LigneNote(bloc)
-                    is Bloc.Intervention -> LigneIntervention(bloc, groupes[bloc.orateur.groupe])
+                    is Bloc.Intervention -> {
+                        val instant = bloc.debut?.takeIf { video != null }
+                        LigneIntervention(bloc, groupes[bloc.orateur.groupe], instant) { saut = Saut(it) }
+                    }
                 }
             }
         }
     }
+}
 
 /** Le document lu en ligne ; nul tant qu'il n'est pas là, et l'attente ou l'échec s'affiche à sa place. */
 @Composable
@@ -103,9 +161,9 @@ private fun LigneNote(bloc: Bloc.Note) = Text(
     },
 )
 
-/** L'orateur, à la couleur de son groupe, puis ce qu'il dit. */
+/** L'orateur, à la couleur de son groupe, puis ce qu'il dit. `instant` : la seconde de la vidéo où il commence. */
 @Composable
-private fun LigneIntervention(bloc: Bloc.Intervention, groupe: GroupeEntite?) = Column(
+private fun LigneIntervention(bloc: Bloc.Intervention, groupe: GroupeEntite?, instant: Int?, onVideo: (Int) -> Unit) = Column(
     Modifier.fillMaxWidth().panneau(groupe?.let { couleurGroupe(it.couleur) })
         .padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -118,6 +176,12 @@ private fun LigneIntervention(bloc: Bloc.Intervention, groupe: GroupeEntite?) = 
         )
         if (groupe != null) Text(
             groupe.sigle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (instant != null) Text(
+            "▶ ${duree(instant)}",
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Voir la vidéo à cet instant") { onVideo(instant) }
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
         )
     }
     val discret = MaterialTheme.colorScheme.onSurfaceVariant

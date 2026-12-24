@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Savoir si le réseau est payant, pour alléger les vidéos. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Les votes et le lien ne quittent jamais le téléphone : aucune sauvegarde. -->
     <application
         android:allowBackup="false"
@@ -13,6 +15,7 @@
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

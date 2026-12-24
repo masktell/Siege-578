@@ -28,8 +28,12 @@ from .pcloud import Depot, DepotPcloud, ErreurDepot
 from .publication import (
     en_json, fichier_debat, fichier_groupes, fichier_index, fichier_scrutin, fichier_texte, horodatage, lignes_votes,
 )
-from .sources import ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, telecharger
-from .transcriptions import Annuaire
+from .sources import (
+    ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, noms_des_comptes_rendus,
+    telecharger,
+)
+from .transcriptions import COMMISSION, Annuaire
+from .videos import adresses_videos
 
 DELAI = timedelta(hours=5)  # un lot plus long est repris à l'exécution suivante
 RACINE = Path(__file__).resolve().parents[2]
@@ -147,7 +151,7 @@ def executer(
     publiees: dict[str, dict] = {}
     try:
         erreur = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre)
-        publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver)
+        publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver, pages)
         if erreur is not None:
             raise erreur
         if preparation.erreurs:
@@ -262,7 +266,7 @@ def _rediger(
 
 
 def _publier(
-    etat: Etat, preparation: Preparation, personnes: Personnes, dossier: Path, depot: Depot, maintenant, sauver,
+    etat: Etat, preparation: Preparation, personnes: Personnes, dossier: Path, depot: Depot, maintenant, sauver, pages: Pages,
 ) -> dict[str, dict]:
     """Dépose les pages prêtes avec le texte et les débats, les groupes s'ils ont changé, puis l'index.
 
@@ -273,6 +277,8 @@ def _publier(
         return {}
     votes = lire_votes(dossier / "scrutins.zip", set(a_deposer))
     annuaire = personnes.annuaire
+    en_seance = {t.cle for uid in a_deposer for t in preparation.dossiers[uid].historique.transcriptions if t.genre != COMMISSION}
+    videos = adresses_videos(noms_des_comptes_rendus(dossier / "cr.zip", en_seance), pages)
     finies, fichiers = {}, []
     publies, refs = dict(etat.publies), set(etat.groupes_publies)
     for uid, f in a_deposer.items():
@@ -280,7 +286,9 @@ def _publier(
         s, h = d.scrutin, d.historique
         try:
             texte = fichier_texte(uid, s.date, d.loi[1], h.texte)
-            debats = [fichier_debat(uid, i, t, personnes.acteurs, annuaire) for i, t in enumerate(h.transcriptions, 1)]
+            debats = [
+                fichier_debat(uid, i, t, personnes.acteurs, annuaire, videos.get(t.cle)) for i, t in enumerate(h.transcriptions, 1)
+            ]
             liste = [
                 {"titre": t.titre, "date": t.jour.isoformat(), "fichier": nom} for t, (nom, _) in zip(h.transcriptions, debats)
             ]

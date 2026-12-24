@@ -82,6 +82,10 @@ fun EcranCredits(onRetour: () -> Unit) = Page("Crédits", onRetour) {
     }
     Button({ ouvrir(LIEN_CAFE) }, Modifier.fillMaxWidth()) { Text("M’offrir un café avec Buy Me a Coffee") }
     Text(
+        "Votes, textes, comptes rendus et vidéos : Assemblée nationale.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
         "Décor de l’hémicycle : photos de NonOmnisMoriar (CC BY-SA 3.0) et de Dev Jadiya (CC BY-SA 4.0), Wikimedia Commons, découpées et redressées.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

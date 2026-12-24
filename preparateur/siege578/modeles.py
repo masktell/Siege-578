@@ -48,6 +48,7 @@ class Parole:
     texte: str
     titre: bool
     niveau: int | None
+    instant: int | None = None  # secondes depuis le début de la vidéo de la séance
 
 
 @dataclass(frozen=True)

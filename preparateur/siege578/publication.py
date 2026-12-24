@@ -123,11 +123,14 @@ def fichier_texte(uid: str, jour: date, titre: str, blocs: list[Bloc]) -> tuple[
     return _nommer(f"{jour.isoformat()}_texte-{uid}", {"uid": uid, "titre": titre, "blocs": [{"t": g, "x": x} for g, x in blocs]})
 
 
-def fichier_debat(uid: str, rang: int, t: Transcription, acteurs: Acteurs, annuaire: Annuaire) -> tuple[str, bytes]:
+def fichier_debat(uid: str, rang: int, t: Transcription, acteurs: Acteurs, annuaire: Annuaire, video: str | None = None) -> tuple[str, bytes]:
     """Débats d'une réunion ou d'une séance : les orateurs une fois chacun, puis titres et paroles dans l'ordre.
 
     Qui préside parle au nom de l'Assemblée : son groupe n'est pas donné.
+    Avec une vidéo, `debut` donne la seconde où commence chaque prise de parole.
     """
+    if all(p.instant is None for p in t.paroles):  # sans repère, la vidéo de toute la séance ne sert à rien
+        video = None
     orateurs: dict[tuple, int] = {}
     lignes = []
     for p in t.paroles:
@@ -136,6 +139,8 @@ def fichier_debat(uid: str, rang: int, t: Transcription, acteurs: Acteurs, annua
             ligne["titre"] = p.niveau or 1
         elif p.orateur:
             ligne["orateur"] = orateurs.setdefault((p.orateur, p.acteur_ref), len(orateurs))
+            if video and p.instant is not None:
+                ligne["debut"] = p.instant
         lignes.append(ligne)
     liste = []
     for nom, acteur in orateurs:
@@ -144,7 +149,8 @@ def fichier_debat(uid: str, rang: int, t: Transcription, acteurs: Acteurs, annua
         liste.append({k: x for k, x in personne.items() if x})
     return _nommer(
         f"{t.jour.isoformat()}_debat-{uid}-{rang:02}",
-        {"uid": uid, "titre": t.titre, "date": t.jour.isoformat(), "orateurs": liste, "paroles": lignes},
+        {"uid": uid, "titre": t.titre, "date": t.jour.isoformat(), "orateurs": liste, "paroles": lignes}
+        | ({"video": video} if video else {}),
     )
 
 

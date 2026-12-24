@@ -11,6 +11,7 @@ from siege578.sources import (
     ErreurSource,
     lire_acteurs,
     lire_comptes_rendus,
+    noms_des_comptes_rendus,
     lire_scrutins,
     telecharger,
 )
@@ -159,6 +160,15 @@ def test_seules_les_seances_demandees(tmp_path):
         },
     )
     assert set(lire_comptes_rendus(z, {"S2", "S9"})) == {"S2"}
+    assert noms_des_comptes_rendus(z, {"S2", "S9"}) == {"S2": "b"}
+
+
+def test_instant_de_chaque_parole(tmp_path):
+    contenu = "".join(
+        paragraphe("PA1", "M. Jean Dupont", "Oui.").replace("<texte>", f"<texte{s}>") for s in (' stime="920.67"', ' stime=""', "")
+    )
+    z = zip_de(tmp_path / "cr.zip", {"xml/a.xml": compte_rendu("S1", contenu)})
+    assert [p.instant for p in lire_comptes_rendus(z, {"S1"})["S1"]] == [920, None, None]
 
 
 def acteur_json(uid, mandats):

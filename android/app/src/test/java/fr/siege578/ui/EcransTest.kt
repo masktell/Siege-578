@@ -38,6 +38,8 @@ import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.HOTE_EUROPE
 import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.PositionGroupe
+import fr.siege578.donnees.Orateur
+import fr.siege578.donnees.Parole
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.TEXTE_JSON
 import fr.siege578.donnees.TexteLoi
@@ -460,5 +462,25 @@ class EcransTest {
         page.onNodeWithText("Nouvelle version 3.1 disponible").assertIsDisplayed()
         page.onNodeWithText("Télécharger").performClick()
         assertEquals(listOf(LIEN_APK), ouverts)
+    }
+
+    @Test
+    fun `la video d'un debat s'ouvre a son debut, puis a l'instant touche`() {
+        val sauts = mutableListOf<Int>()
+        val paroles = listOf(Parole("Article 1er", titre = 1), Parole("Merci.", 0, debut = 920), Parole("Non.", 1, debut = 3907), Parole("Si.", 0))
+        val debat = Transcription("Vote final", "2026-12-15", listOf(Orateur("Mme A"), Orateur("M. B")), paroles, "https://v/master.m3u8")
+        var lu by mutableStateOf(debat)
+        page.setContent {
+            EcranDebat(Lecture.Pret(lu), "Titre", groupes, {}, { _, saut, _, _, _ -> androidx.compose.runtime.LaunchedEffect(saut) { sauts += saut.seconde } })
+        }
+        compte("▶", 3) // le bouton et deux prises de parole
+        page.onNodeWithText("▶ Voir la vidéo de ce débat").performClick()
+        page.onNodeWithText("▶ 1:05:07").performClick()
+        page.waitForIdle()
+        assertEquals(listOf(920, 3907), sauts)
+        page.onNodeWithText("Fermer la vidéo").performClick()
+        compte("Voir la vidéo", 1)
+        lu = debat.copy(video = null)
+        compte("▶", 0)
     }
 }

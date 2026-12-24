@@ -178,16 +178,19 @@ Dans les textes de la page, `**…**` marque un passage important, surligné, et
 ```json
 {
   "uid": "VTANR5L17V...", "titre": "En séance, première lecture", "date": "2026-01-28",
+  "video": "https://videos-diffusion.assemblee-nationale.fr/....smil/master.m3u8",
   "orateurs": [ { "nom": "Mme la présidente", "id": "PA0000" }, { "nom": "M. ...", "id": "PA0001", "groupe": "PO000000" } ],
   "paroles": [
     { "titre": 2, "texte": "Article 1er" },
-    { "orateur": 0, "texte": "..." },
+    { "orateur": 0, "texte": "...", "debut": 920 },
     { "texte": "(L'amendement no 12 n'est pas adopté.)" }
   ]
 }
 ```
 
 `orateur` est la place dans la liste `orateurs`. Sans titre ni orateur, la parole est une note du compte rendu. Le groupe est celui du député au moment du dépôt ; il manque pour le gouvernement et pour qui préside.
+
+`video` et `debut` sont facultatifs. `video` est l'adresse donnée par la page du compte rendu de la séance, gardée si la vidéo est encore en ligne (`preparateur/siege578/videos.py`). `debut` est la seconde de la vidéo où commence la parole : c'est l'attribut `stime` du compte rendu. Les réunions de commission n'en ont pas.
 
 **À cacher avant le vote**, pour ne pas influencer l'utilisateur :
 

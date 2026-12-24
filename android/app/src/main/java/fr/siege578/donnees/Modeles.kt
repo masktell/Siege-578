@@ -159,14 +159,16 @@ data class TexteLoi(val uid: String, val titre: String, val blocs: List<BlocLoi>
 @Serializable
 data class BlocLoi(val t: String, val x: String)
 
-/** Débats d'une réunion ou d'une séance. Chaque parole renvoie à la place de son orateur dans la liste. */
+/** Débats d'une réunion ou d'une séance. Chaque parole renvoie à la place de son orateur dans la liste. `video` : adresse de la séance filmée. */
 @Serializable
-data class Transcription(val titre: String, val date: String, val orateurs: List<Orateur>, val paroles: List<Parole>)
+data class Transcription(
+    val titre: String, val date: String, val orateurs: List<Orateur>, val paroles: List<Parole>, val video: String? = null,
+)
 
 /** Sans `groupe` : le gouvernement, ou qui préside la séance. */
 @Serializable
 data class Orateur(val nom: String, val id: String? = null, val groupe: String? = null)
 
-/** `titre` : niveau du titre. Ni titre ni orateur : une note du compte rendu. */
+/** `titre` : niveau du titre. Ni titre ni orateur : une note du compte rendu. `debut` : seconde de la vidéo. */
 @Serializable
-data class Parole(val texte: String, val orateur: Int? = null, val titre: Int? = null)
+data class Parole(val texte: String, val orateur: Int? = null, val titre: Int? = null, val debut: Int? = null)

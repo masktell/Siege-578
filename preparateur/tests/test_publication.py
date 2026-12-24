@@ -173,3 +173,18 @@ def test_votes_des_deputes():
         {"id": "PA1", "nom": "Jean Dupont", "groupe": "PO1", "siege": 12, "vote": "pour", "delegation": True},
         {"id": "PA2", "nom": "Anne Durand", "groupe": "PO1", "siege": 13, "cause": "PSE"},
     ]
+
+
+def test_debat_filme():
+    paroles = (
+        Parole(None, "", "Article 1er", True, 1), Parole("PA1", "M. Jean Dupont", "Oui.", False, None, 920),
+        Parole("PA1", "M. Jean Dupont", "Et non.", False, None),
+    )
+    t = Transcription("séance", "En séance", date(2026, 1, 21), "S1", paroles)
+    acteurs = Acteurs({}, {})
+    filme = json.loads(fichier_debat("V1", 1, t, acteurs, Annuaire({}, {}), "https://v/master.m3u8")[1])
+    assert (filme["video"], [p.get("debut") for p in filme["paroles"]]) == ("https://v/master.m3u8", [None, 920, None])
+    sans = json.loads(fichier_debat("V1", 1, t, acteurs, Annuaire({}, {}))[1])
+    assert "video" not in sans and not any("debut" in p for p in sans["paroles"])
+    muet = replace(t, paroles=(paroles[0], paroles[2]))
+    assert "video" not in json.loads(fichier_debat("V1", 1, muet, acteurs, Annuaire({}, {}), "https://v/master.m3u8")[1])

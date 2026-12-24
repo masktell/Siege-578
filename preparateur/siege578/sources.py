@@ -9,7 +9,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import date
 from pathlib import Path
 
@@ -192,6 +192,11 @@ def _texte(element: ET.Element) -> str:
     return re.sub(r"\s+", " ", brut).strip()
 
 
+def _instant(texte: ET.Element | None) -> int | None:
+    valeur = texte.get("stime") if texte is not None else None
+    return int(float(valeur)) if valeur and re.fullmatch(r"\d+(\.\d+)?", valeur) else None
+
+
 def _paroles(contenu: ET.Element) -> list[Parole]:
     paroles: list[Parole] = []
 
@@ -207,6 +212,7 @@ def _paroles(contenu: ET.Element) -> list[Parole]:
                     texte=_texte(texte) if texte is not None else "",
                     titre=False,
                     niveau=None,
+                    instant=_instant(texte),
                 )
             )
             return
@@ -224,20 +230,29 @@ def _paroles(contenu: ET.Element) -> list[Parole]:
     return paroles
 
 
-def lire_comptes_rendus(zip_: Path, seances: set[str]) -> dict[str, list[Parole]]:
-    resultat: dict[str, list[Parole]] = {}
+def _fichiers_des_seances(zip_: Path, seances: set[str]) -> Iterator[tuple[str, str, bytes]]:
+    """Séance, nom du compte rendu et contenu XML, pour les seules séances demandées."""
     with zipfile.ZipFile(zip_) as z:
         for nom in z.namelist():
-            if not nom.endswith(".xml"):
-                continue
-            brut = z.read(nom)
-            m = _SEANCE_REF.search(brut)
-            if not m or m.group(1).decode() not in seances:
-                continue
-            contenu = ET.fromstring(brut).find(f"{_NS}contenu")
-            if contenu is not None:
-                resultat[m.group(1).decode()] = _paroles(contenu)
+            if nom.endswith(".xml"):
+                brut = z.read(nom)
+                m = _SEANCE_REF.search(brut)
+                if m and m.group(1).decode() in seances:
+                    yield m.group(1).decode(), Path(nom).stem, brut
+
+
+def lire_comptes_rendus(zip_: Path, seances: set[str]) -> dict[str, list[Parole]]:
+    resultat: dict[str, list[Parole]] = {}
+    for seance, _, brut in _fichiers_des_seances(zip_, seances):
+        contenu = ET.fromstring(brut).find(f"{_NS}contenu")
+        if contenu is not None:
+            resultat[seance] = _paroles(contenu)
     return resultat
+
+
+def noms_des_comptes_rendus(zip_: Path, seances: set[str]) -> dict[str, str]:
+    """Séance -> identifiant de son compte rendu."""
+    return {seance: nom for seance, nom, _ in _fichiers_des_seances(zip_, seances)}
 
 
 def _uid(valeur) -> str:

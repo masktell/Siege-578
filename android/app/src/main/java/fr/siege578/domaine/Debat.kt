@@ -12,7 +12,10 @@ sealed interface Bloc {
     /** « (Il est procédé au scrutin.) ». `adopte` : ce qu'elle annonce, nul si elle n'annonce pas un vote. */
     data class Note(override val place: Int, val texte: String, val adopte: Boolean?) : Bloc
 
-    data class Intervention(override val place: Int, val orateur: Orateur, val paragraphes: List<String>) : Bloc
+    /** `debut` : seconde de la vidéo où elle commence. */
+    data class Intervention(
+        override val place: Int, val orateur: Orateur, val paragraphes: List<String>, val debut: Int? = null,
+    ) : Bloc
 }
 
 /** Les paroles qui se suivent d'un même orateur forment une seule intervention. */
@@ -28,10 +31,16 @@ fun blocs(debat: Transcription): List<Bloc> {
             orateur == null -> resultat += Bloc.Note(place, texte.removeSurrounding("(", ")"), adoption(texte))
             dernier is Bloc.Intervention && dernier.orateur == orateur ->
                 resultat[resultat.lastIndex] = dernier.copy(paragraphes = dernier.paragraphes + texte)
-            else -> resultat += Bloc.Intervention(place, orateur, listOf(texte))
+            else -> resultat += Bloc.Intervention(place, orateur, listOf(texte), parole.debut)
         }
     }
     return resultat
+}
+
+/** « 5:07 » ou « 1:05:07 ». */
+fun duree(secondes: Int): String {
+    val (h, m, s) = Triple(secondes / 3600, secondes / 60 % 60, secondes % 60)
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
 private val REJET = Regex("(?:n.(?:est|a|ont)|ne sont) pas (?:été )?adopté|\\bn.adopte(?:nt)? pas|\\brejette(?:nt)?\\b|(?:est|sont|a été|ont été) rejeté")

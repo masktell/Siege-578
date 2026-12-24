@@ -39,6 +39,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 🏛️ **Explorer l'hémicycle** : la salle est dessinée en 3D. On touche un siège pour savoir qui l'occupe et ce que cette personne a voté.
 - 📄 **Lire la vraie loi** : le texte complet, article par article, présenté comme un document imprimé.
 - 💬 **Lire tous les débats** : en commission puis dans l'hémicycle, avec la date, le nom de chaque personne et la couleur de son groupe.
+- 🎬 **Voir la vidéo** des débats dans l'hémicycle : elle s'ouvre au bon moment, et un repère à côté de chaque prise de parole y mène tout droit. L'Assemblée retire ses vidéos au bout d'un an environ.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher un parti ou un député** pour voir ses votes.
 
@@ -105,6 +106,8 @@ Avec **1 € par mois**, moins qu'un café au comptoir, vous lui offrez de quoi 
 Le fonctionnement détaillé, les réglages du robot et le format des fichiers sont dans le [guide technique](docs/technique.md).
 
 ## Crédits
+
+Les votes, les textes, les comptes rendus et les vidéos viennent de l'Assemblée nationale. L'application lit les vidéos sur le site de l'Assemblée, sans les copier ni les modifier.
 
 Le décor de l'hémicycle en 3D (`android/app/src/main/assets/decor.webp`, fabriqué par `outils/decor.sh`) est fait de morceaux découpés et redressés de trois photos de Wikimedia Commons. Il se partage aux mêmes conditions qu'elles :
 

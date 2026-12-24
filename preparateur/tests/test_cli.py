@@ -11,6 +11,7 @@ from siege578.budget import cout
 from siege578.cli import ErreurConfiguration, ErreurPreparation, executer, lire_options, main
 from siege578.etat import Etat, charger, enregistrer
 from siege578.historique import Pages
+from siege578.videos import URL_COMPTE_RENDU
 from siege578.pages import URL_TEXTE
 from siege578.pcloud import ErreurDepot
 from siege578.sources import ErreurSource
@@ -95,7 +96,7 @@ class Monde:
         self.seances[seance] = compte_rendu(
             seance,
             f'<point nivpoint="1"><texte>L\'eau {numero}</texte>'
-            + paragraphe("PA1", "M. Jean Dupont", f"Le texte n° {1000 + numero} est utile.")
+            + paragraphe("PA1", "M. Jean Dupont", f"Le texte n° {1000 + numero} est utile.").replace("<texte>", '<texte stime="42.5">')
             + paragraphe("PA2", "Mme la présidente", "Voici le résultat du scrutin : Nombre de votants 56 Pour l'adoption 48")
             + "</point>",
         )
@@ -161,6 +162,8 @@ def monde(tmp_path, caplog):
 
 def test_parcours_complet(monde, caplog):
     monde.scrutin(1, "2026-12-02")
+    video = "https://videos-diffusion.assemblee-nationale.fr/hemi_1.smil/master.m3u8"
+    monde.site |= {URL_COMPTE_RENDU.format("S1"): f'<button data-content="{video}">', video: "#EXTM3U"}
     monde.scrutin(2, "2026-11-30")  # avant le premier jour traité
     monde.scrutin(3, "2026-12-03", conclusion="modifiée")  # retourne au Sénat
     monde.scrutin(4, "2026-12-04", titre="l'article 2 de la proposition de loi sur l'eau")
@@ -185,6 +188,7 @@ def test_parcours_complet(monde, caplog):
     ]
     assert monde.depot.contenu("texte")["blocs"][-1] == {"t": "alinea", "x": "Le prix de l'eau est fixé."}
     assert any("Nombre de votants" in p["texte"] for p in monde.depot.contenu("debat")["paroles"])
+    assert monde.depot.contenu("debat")["video"] == video
     bilan = caplog.messages[-1]
     for attendu in ("1 loi(s) retenue(s)", "1 page(s) déposée(s)", "0 à vérifier", f"{etat.depenses['2026-12']:.4f} $"):
         assert attendu in bilan
