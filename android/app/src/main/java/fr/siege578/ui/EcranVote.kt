@@ -41,17 +41,18 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import fr.siege578.donnees.Argument
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.GroupeEntite
+import fr.siege578.donnees.Modification
 import fr.siege578.donnees.PositionGroupe
+import fr.siege578.donnees.Question
 import fr.siege578.donnees.Scrutin
 import fr.siege578.donnees.VoteDepute
 
 private val CADRE = RoundedCornerShape(16.dp)
 
 /**
- * La fiche, puis le vote. Titre officiel, groupes des arguments, résultat et positions n'apparaissent
+ * La loi expliquée, puis le vote. Auteurs, groupes, titre officiel, résultat, positions et débats n'apparaissent
  * qu'une fois le choix fait : ils influenceraient le vote.
  */
 @Composable
@@ -65,7 +66,8 @@ fun EcranVote(
     deputes: List<VoteDepute> = emptyList(),
     onDepute: (String) -> Unit = {},
     onAnnuler: () -> Unit = {},
-    onDebat: (() -> Unit)? = null,
+    onTexte: () -> Unit = {},
+    onDebat: (Int) -> Unit = {},
 ) {
     val vote = choix != null
     Column(Modifier.fillMaxSize()) {
@@ -74,18 +76,17 @@ fun EcranVote(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Fiche(scrutin, loiTitre, vote)
+            Fiche(scrutin, loiTitre, vote, onTexte)
             Bulletin(choix, onVoter, onAnnuler)
             if (vote) Resultats(scrutin, groupes, deputes, onDepute, onDebat)
         }
     }
 }
 
-/** La fiche dans un seul cadre : la situation, les encadrés, puis les arguments. */
+/** La page dans un seul cadre : le résumé, les encadrés, les articles, les modifications, puis les arguments face à face. */
 @Composable
-private fun Fiche(scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean) {
+private fun Fiche(scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean, onTexte: () -> Unit) {
     val fiche = scrutin.fiche
-    val discret = MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier.fillMaxWidth().clip(CADRE).background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CADRE).padding(horizontal = 16.dp, vertical = 20.dp),
@@ -96,45 +97,87 @@ private fun Fiche(scrutin: Scrutin, loiTitre: String, avecGroupes: Boolean) {
                 fiche.titreSimple, Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 31.sp), fontWeight = FontWeight.Bold,
             )
-            Text("${dateCourte(scrutin.date)} · $loiTitre", style = MaterialTheme.typography.bodyMedium, color = discret)
-            if (!scrutin.debatTrouve) Text(
-                "Le débat n’a pas été retrouvé : cette fiche est rédigée à partir du titre seul.",
-                style = MaterialTheme.typography.bodyMedium, color = discret,
-            )
-            if (scrutin.raison.isNotBlank()) Text(
-                "Pourquoi ce vote : ${scrutin.raison}", style = MaterialTheme.typography.bodyMedium, color = discret,
+            Text(
+                "${dateCourte(scrutin.date)} · $loiTitre", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (fiche.situation.isNotBlank()) TexteFiche(fiche.situation)
-        Partie("Ce qu’on vote", fiche.quoi)
-        Partie("Pourquoi", fiche.pourquoi)
-        Partie("La loi", fiche.contexteLoi)
+        TexteFiche(fiche.resume)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Encadre("Le contexte du vote", fiche.contexte)
+            Encadre("D’où vient cette loi", fiche.contexte)
             Encadre("Aujourd’hui", fiche.aujourdhui)
             Encadre("Si le pour gagne", fiche.siPour, VERT)
             Encadre("Si le contre gagne", fiche.siContre, ROUGE)
             Encadre("En chiffres", fiche.enChiffres)
         }
-        Arguments("Pour", fiche.argumentsPour, avecGroupes, VERT)
-        Arguments("Contre l’idée", fiche.argumentsContreFond, avecGroupes, ROUGE)
-        Arguments("Contre, car ça ne va pas assez loin", fiche.argumentsContreInsuffisant, avecGroupes, AMBRE)
+        Liste("Ce que dit la loi", fiche.articles) { article ->
+            Accroche(article.accroche)
+            TexteFiche(article.texte)
+        }
+        EnteteLien("Lire le texte de loi en entier", onTexte)
+        Liste("Les changements demandés", fiche.modifications) { Changement(it, avecGroupes) }
+        Liste("Les arguments, face à face", fiche.questions) { FaceAFace(it, avecGroupes) }
     }
 }
+
+/** Une partie de la page : ses éléments, séparés par un trait fin. */
+@Composable
+private fun <T> Liste(titre: String, elements: List<T>, contenu: @Composable (T) -> Unit) {
+    if (elements.isEmpty()) return
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Intertitre(titre, style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+        elements.forEachIndexed { rang, element ->
+            if (rang > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { contenu(element) }
+        }
+    }
+}
+
+@Composable
+private fun Accroche(texte: String) = Text(
+    texte, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.Bold, color = Color.White,
+)
+
+/** Un changement demandé et ce qu'il est devenu ; ses auteurs seulement après le vote. */
+@Composable
+private fun Changement(m: Modification, avecAuteurs: Boolean) {
+    Accroche(m.accroche)
+    TexteFiche(m.texte)
+    val teinte = when (m.sort) {
+        "acceptée" -> VERT
+        "refusée" -> ROUGE
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Text(m.sort.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleSmall, color = teinte, fontWeight = FontWeight.Bold)
+    if (m.raison.isNotBlank()) TexteFiche(m.raison)
+    if (avecAuteurs && m.auteurs.isNotEmpty()) Discret(
+        "Demandé par : " + m.auteurs.joinToString { if (it.groupe.isBlank()) it.nom else "${it.nom} (${it.groupe})" },
+    )
+}
+
+/** Une question, et la réponse de chaque camp l'une sous l'autre ; les groupes seulement après le vote. */
+@Composable
+private fun FaceAFace(q: Question, avecGroupes: Boolean) {
+    Accroche(q.question)
+    for ((titre, reponse, teinte) in listOf(Triple("Oui", q.oui, VERT), Triple("Non", q.non, ROUGE))) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 4.dp).panneau(teinte).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Intertitre(titre, teinte)
+            TexteFiche(reponse.texte)
+            if (avecGroupes && reponse.groupes.isNotEmpty()) Discret("Porté par : ${reponse.groupes.joinToString()}")
+        }
+    }
+}
+
+@Composable
+private fun Discret(texte: String) = Text(texte, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 @Composable
 private fun Intertitre(
     texte: String, couleur: Color = MaterialTheme.colorScheme.primary, style: TextStyle = MaterialTheme.typography.titleSmall,
 ) = Text(texte, Modifier.semantics { heading() }, style = style, color = couleur, fontWeight = FontWeight.Bold)
-
-@Composable
-private fun Partie(titre: String, texte: String) {
-    if (texte.isBlank()) return
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Intertitre(titre)
-        TexteFiche(texte)
-    }
-}
 
 @Composable
 private fun Encadre(titre: String, texte: String, teinte: Color = MaterialTheme.colorScheme.primary) {
@@ -146,28 +189,6 @@ private fun Encadre(titre: String, texte: String, teinte: Color = MaterialTheme.
     ) {
         Intertitre(titre, teinte)
         TexteFiche(texte)
-    }
-}
-
-@Composable
-private fun Arguments(titre: String, arguments: List<Argument>, avecGroupes: Boolean, teinte: Color) {
-    if (arguments.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Intertitre(titre, teinte, MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
-        arguments.forEachIndexed { rang, argument ->
-            if (rang > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column {
-                if (argument.accroche.isNotBlank()) Text(
-                    argument.accroche, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
-                    fontWeight = FontWeight.Bold, color = Color.White,
-                )
-                TexteFiche(argument.texte)
-                if (avecGroupes && argument.groupes.isNotEmpty()) Text(
-                    "Porté par : ${argument.groupes.joinToString()}",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
     }
 }
 
@@ -204,7 +225,7 @@ private fun Bulletin(choix: Choix?, onVoter: (Choix) -> Unit, onAnnuler: () -> U
 @Composable
 private fun Resultats(
     scrutin: Scrutin, groupes: Map<String, GroupeEntite>, deputes: List<VoteDepute>, onDepute: (String) -> Unit,
-    onDebat: (() -> Unit)?,
+    onDebat: (Int) -> Unit,
 ) {
     val r = scrutin.resultat
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -223,8 +244,10 @@ private fun Resultats(
             LigneGroupe(g, groupes[g.organeRef], deputes.filter { it.groupe == g.organeRef }, onDepute)
         }
     }
-    // Le compte rendu nomme élus et groupes, et donne le résultat : seulement après le vote.
-    if (onDebat != null) EnteteLien("Lire le débat", onDebat)
+    // Les comptes rendus nomment élus et groupes, et donnent les résultats : seulement après le vote.
+    if (scrutin.debats.isNotEmpty()) Volet("Tous les débats") {
+        scrutin.debats.forEachIndexed { rang, d -> EnteteLien("${dateCourte(d.date)} · ${d.titre}") { onDebat(rang) } }
+    }
     Volet("Titre officiel") {
         Text(
             scrutin.titreOfficiel.replaceFirstChar { it.uppercase() }, Modifier.padding(horizontal = 4.dp),

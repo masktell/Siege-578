@@ -25,21 +25,21 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import fr.siege578.domaine.Accord
-import fr.siege578.domaine.Debat
 import fr.siege578.domaine.annuaire
 import fr.siege578.domaine.statistiques
 import fr.siege578.donnees.Choix
+import fr.siege578.donnees.DEBAT_JSON
 import fr.siege578.donnees.FORMAT
 import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.HOTE_EUROPE
 import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.PositionGroupe
-import fr.siege578.donnees.SEANCE_JSON
 import fr.siege578.donnees.Scrutin
-import fr.siege578.donnees.Seance
+import fr.siege578.donnees.TEXTE_JSON
+import fr.siege578.donnees.TexteLoi
+import fr.siege578.donnees.Transcription
 import fr.siege578.donnees.VotesDeputes
 import fr.siege578.donnees.lireLien
-import fr.siege578.donnees.scrutinExempleJson
 import fr.siege578.donnees.scrutinJson
 import fr.siege578.donnees.votesJson
 import org.junit.Assert.assertEquals
@@ -70,7 +70,7 @@ class EcransTest {
     )
 
     /** Tout ce qui pourrait influencer le vote. */
-    private val secrets = listOf("Officielle", "ALPHA", "BETA", "Alpha", "Bêta", "dopté", "76", "60", "Résultat", "Groupe")
+    private val secrets = listOf("Officielle", "ALPHA", "BETA", "Alpha", "Bêta", "dopté", "76", "60", "Résultat", "Groupe", "Demandeuse", "Demandé par", "Porté par", "débats")
 
     private fun bouton(texte: String) = page.onNode(hasText(texte) and isSelectable())
 
@@ -93,6 +93,8 @@ class EcransTest {
         assertEquals(Choix.POUR, choisi)
         bouton("Pour").assertIsSelected()
         page.onNodeWithText("Adopté", substring = true).assertExists()
+        page.onNodeWithText("Demandé par : Mme Demandeuse (ALPHA), Le Gouvernement").assertExists()
+        page.onNodeWithText("Porté par : BETA").assertExists()
         page.onNode(hasContentDescription("Hémicycle", substring = true)).assertExists()
         // Tout le détail est replié au départ.
         for (replie in listOf("Mme Officielle", "Groupe Alpha", "Élan")) compte(replie, 0)
@@ -111,13 +113,16 @@ class EcransTest {
     }
 
     @Test
-    fun `une fiche ecrite autour d'un exemple s'affiche sans ses marques ni ses parties vides`() {
-        val exemple = FORMAT.decodeFromString<Scrutin>(scrutinExempleJson("VTANR5L17V10446"))
-        page.setContent { EcranVote(exemple, "Le logement", groupes, null, {}, {}) }
-        for (texte in listOf("Imaginez un village isolé.", "Le contexte du vote", "Rien avant \u202F12\u00A0mois\u202F.", "Si le pour gagne", "Du temps en plus", "Un argument pour."))
-            page.onNodeWithText(texte).assertExists()
-        for (absent in listOf("**", "==", "En chiffres", "Ce qu’on vote", "Pourquoi", "La loi")) compte(absent, 0)
-        for (secret in secrets) compte(secret, 0)
+    fun `la page explique la loi avant le vote, sans marques ni parties vides`() {
+        var texte = false
+        page.setContent { EcranVote(scrutin.copy(aVerifier = true), "Le logement", groupes, null, {}, {}, onTexte = { texte = true }) }
+        for (attendu in listOf(
+            "La loi aide un village isolé.", "D’où vient cette loi", "Rien avant \u202F12\u00A0mois\u202F.", "Si le pour gagne", "Ce que dit la loi",
+            "Un délai plus long", "Les changements demandés", "Refusée", "Trop long.", "Est-ce utile ?", "Un argument pour.", "Un argument contre.",
+        )) page.onNodeWithText(attendu).assertExists()
+        for (absent in listOf("**", "==", "En chiffres", "vérifier")) compte(absent, 0)
+        page.onNodeWithText("Lire le texte de loi en entier").performScrollTo().performClick()
+        assertEquals(true, texte)
     }
 
     @Test
@@ -162,15 +167,6 @@ class EcransTest {
         val decembre = semaines(java.time.YearMonth.of(2026, 12))
         assertEquals(listOf(null, 1, 2, 3, 4, 5, 6), decembre.first().map { it?.dayOfMonth })
         assertEquals(listOf(28, 29, 30, 31, null, null, null), decembre.last().map { it?.dayOfMonth })
-    }
-
-    @Test
-    fun `une fiche signale l'absence de debat mais jamais qu'elle est a verifier`() {
-        page.setContent {
-            EcranVote(scrutin.copy(debatTrouve = false, aVerifier = true), "Le logement", groupes, null, {}, {})
-        }
-        page.onNodeWithText("débat n’a pas été retrouvé", substring = true).assertExists()
-        compte("vérifier", 0)
     }
 
     @Test
@@ -283,17 +279,18 @@ class EcransTest {
     }
 
     @Test
-    fun `un vote s'annule, et le debat ne s'ouvre qu'apres le vote`() {
+    fun `un vote s'annule, et les debats ne s'ouvrent qu'apres le vote`() {
         var choix by mutableStateOf<Choix?>(null)
-        var ouvert = false
+        var ouvert: Int? = null
         page.setContent {
-            EcranVote(scrutin, "Le logement", groupes, choix, { choix = it }, {}, deputes, onAnnuler = { choix = null }, onDebat = { ouvert = true })
+            EcranVote(scrutin, "Le logement", groupes, choix, { choix = it }, {}, deputes, onAnnuler = { choix = null }, onDebat = { ouvert = it })
         }
         compte("Annuler mon vote", 0)
-        compte("Lire le débat", 0)
         bouton("Contre").performScrollTo().performClick()
-        page.onNodeWithText("Lire le débat").performScrollTo().performClick()
-        assertEquals(true, ouvert)
+        page.onNodeWithText("Tous les débats").performScrollTo().performClick()
+        page.onNodeWithText("01/12/26 · En commission, première lecture").assertExists()
+        page.onNodeWithText("15/12/26 · Vote final").performScrollTo().performClick()
+        assertEquals(1, ouvert)
         page.onNodeWithText("Annuler mon vote").performScrollTo().performClick()
         assertEquals(null, choix)
         for (secret in secrets) compte(secret, 0)
@@ -305,7 +302,7 @@ class EcransTest {
         page.setContent {
             androidx.compose.foundation.layout.Column {
                 BarreAccueil(EtatApp(attente = mapOf("2026-12-15" to 3)), {}, {}, {})
-                EcranDebat(LectureDebat.Echec("Pas de connexion."), "Titre", groupes, {}) { essais++ }
+                EcranDebat(Lecture.Echec("Pas de connexion."), "Titre", groupes, {}) { essais++ }
             }
         }
         page.onNodeWithText("Pas de connexion.").assertExists()
@@ -339,15 +336,24 @@ class EcransTest {
     }
 
     @Test
-    fun `le debat montre ce vote, puis toute la seance`() {
-        val debat = Debat(FORMAT.decodeFromString<Seance>(SEANCE_JSON), 1 until 4)
-        page.setContent { EcranDebat(LectureDebat.Pret(debat), "Titre", groupes, {}) }
+    fun `un debat montre sa date, ses orateurs et leur groupe`() {
+        page.setContent { EcranDebat(Lecture.Pret(FORMAT.decodeFromString<Transcription>(DEBAT_JSON)), "Titre", groupes, {}) }
+        compte("En commission, première lecture · 01/12/26", 1)
         compte("Mme la présidente", 1)
         compte("n’est pas adopté", 1)
-        compte("Jean Dupont", 0)
-        page.onNodeWithText("Toute la séance").performClick()
         compte("Jean Dupont", 1)
         compte("ALPHA", 1)
+    }
+
+    @Test
+    fun `le texte de loi s'affiche en entier, et mene a un article`() {
+        page.setContent { EcranTexte(Lecture.Pret(FORMAT.decodeFromString<TexteLoi>(TEXTE_JSON)), {}) }
+        for (attendu in listOf("Proposition de loi sur les villages", "TITRE Ier", "Article 1er", "Le délai est de dix ans.", "Article 2", "(Supprimé)"))
+            compte(attendu, 1)
+        page.onNodeWithText("Aller à un article ▾").performClick()
+        compte("Article 2", 2)
+        page.onAllNodesWithText("Article 2").onLast().performClick()
+        compte("Article 2", 1)
     }
 
     @Test

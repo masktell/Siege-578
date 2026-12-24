@@ -32,6 +32,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +69,7 @@ private const val VOTE = "vote:"
 private const val GROUPE = "groupe:"
 private const val DEPUTE = "depute:"
 private const val DEBAT = "debat:"
+private const val TEXTE = "texte:"
 
 private val ONGLETS = listOf("À voter", "Votés", "Tableau de bord", "Recherche")
 
@@ -111,19 +113,21 @@ fun Application(modele: VotesViewModel) {
                         val (loi, scrutin) = trouve
                         EcranVote(scrutin, loi.titre, etat.groupes, etat.votes[uid], { modele.voter(uid, it) }, retour,
                             etat.deputes[uid].orEmpty(), { ouvrir(DEPUTE + it) }, { modele.annulerVote(uid) },
-                            if (uid in etat.debats) ({ ouvrir(DEBAT + uid) }) else null)
+                            { ouvrir(TEXTE + uid) }, { rang -> ouvrir("$DEBAT$uid:$rang") })
                     } else if (etat.charge) {
                         LaunchedEffect(Unit) { retour() }
                     }
                 }
                 page.startsWith(DEBAT) -> {
-                    val uid = page.removePrefix(DEBAT)
+                    val (uid, rang) = page.removePrefix(DEBAT).split(':')
                     var essai by remember { mutableIntStateOf(0) }
-                    val lecture by produceState<LectureDebat>(LectureDebat.EnCours, uid, essai) {
-                        value = LectureDebat.EnCours
-                        value = modele.debat(uid)
-                    }
+                    val lecture by lireEnLigne(page, essai) { modele.debat(uid, rang.toInt()) }
                     EcranDebat(lecture, etat.scrutin(uid)?.second?.fiche?.titreSimple.orEmpty(), etat.groupes, retour) { essai++ }
+                }
+                page.startsWith(TEXTE) -> {
+                    var essai by remember { mutableIntStateOf(0) }
+                    val lecture by lireEnLigne(page, essai) { modele.texte(page.removePrefix(TEXTE)) }
+                    EcranTexte(lecture, retour) { essai++ }
                 }
                 page.startsWith(GROUPE) ->
                     EcranGroupe(page.removePrefix(GROUPE), etat, { ouvrir(VOTE + it) }, retour, { ouvrir(DEPUTE + it) })
@@ -233,3 +237,11 @@ private fun Enseigne(modifier: Modifier) = Row(
         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black,
     )
 }
+
+/** Relit le document quand `essai` change. */
+@Composable
+private fun <T> lireEnLigne(page: String, essai: Int, lire: suspend () -> Lecture<T>): State<Lecture<T>> =
+    produceState<Lecture<T>>(Lecture.EnCours, page, essai) {
+        value = Lecture.EnCours
+        value = lire()
+    }

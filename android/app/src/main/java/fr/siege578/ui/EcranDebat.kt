@@ -9,18 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,53 +31,26 @@ import fr.siege578.domaine.Bloc
 import fr.siege578.domaine.blocs
 import fr.siege578.domaine.reactions
 import fr.siege578.donnees.GroupeEntite
+import fr.siege578.donnees.Transcription
 
-private val VUES = listOf("Ce vote", "Toute la séance")
-
-/** Le compte rendu officiel : d'abord le débat de ce vote, et la séance entière si on la demande. */
+/** Un compte rendu officiel : les passages qui parlent de cette loi, dans une réunion ou une séance. */
 @Composable
-fun EcranDebat(
-    lecture: LectureDebat, titre: String, groupes: Map<String, GroupeEntite>, onRetour: () -> Unit, onReessayer: () -> Unit = {},
-) = Column(Modifier.fillMaxSize()) {
-    Retour(onRetour)
-    Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            "Le débat", Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-        )
-        Text(titre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    val debat = when (lecture) {
-        LectureDebat.EnCours -> {
-            LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
+fun EcranDebat(lecture: Lecture<Transcription>, titre: String, groupes: Map<String, GroupeEntite>, onRetour: () -> Unit, onReessayer: () -> Unit = {}) =
+    Column(Modifier.fillMaxSize()) {
+        Retour(onRetour)
+        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            val debat = (lecture as? Lecture.Pret)?.contenu
             Text(
-                "Téléchargement du débat…", Modifier.padding(horizontal = 20.dp),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                debat?.let { "${it.titre} · ${dateCourte(it.date)}" } ?: "Les débats", Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
             )
-            return@Column
+            Text(titre, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        is LectureDebat.Echec -> {
-            Text(lecture.raison, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyLarge)
-            TextButton(onReessayer, Modifier.padding(horizontal = 8.dp)) { Text("Réessayer") }
-            return@Column
-        }
-        is LectureDebat.Pret -> lecture.debat
-    }
-    var vue by rememberSaveable { mutableIntStateOf(0) }
-    if (debat.passage != null) Onglets(VUES, vue) { vue = it }
-    else Text(
-        "La place exacte du débat de ce vote n’a pas été retrouvée : voici la séance entière.",
-        Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    val entiere = vue == 1 || debat.passage == null
-    val liste = remember(debat, entiere) { if (entiere) blocs(debat.seance) else blocs(debat.seance, debat.passage!!) }
-    // Chaque vue garde sa position. La séance s'ouvre là où commence le débat de ce vote.
-    key(entiere) {
-        val depart = if (entiere && debat.passage != null) liste.indexOfLast { it.place <= debat.passage.first }.coerceAtLeast(0) else 0
+        val debat = contenuLu(lecture, "Téléchargement des débats…", onReessayer) ?: return@Column
+        val liste = remember(debat) { blocs(debat) }
         LazyColumn(
-            Modifier.fillMaxSize(), rememberLazyListState(depart),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(liste, key = { it.place }) { bloc ->
@@ -95,6 +62,25 @@ fun EcranDebat(
             }
         }
     }
+
+/** Le document lu en ligne ; nul tant qu'il n'est pas là, et l'attente ou l'échec s'affiche à sa place. */
+@Composable
+fun <T> contenuLu(lecture: Lecture<T>, attente: String, onReessayer: () -> Unit): T? {
+    when (lecture) {
+        Lecture.EnCours -> {
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
+            Text(
+                attente, Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        is Lecture.Echec -> {
+            Text(lecture.raison, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyLarge)
+            TextButton(onReessayer, Modifier.padding(horizontal = 8.dp)) { Text("Réessayer") }
+        }
+        is Lecture.Pret -> return lecture.contenu
+    }
+    return null
 }
 
 @Composable

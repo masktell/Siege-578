@@ -85,71 +85,32 @@ class ActualisationTest {
     }
 
     @Test
-    fun `le vote des deputes arrive ensuite, sans retelecharger la fiche`() = runBlocking {
+    fun `le vote des deputes est garde a part`() = runBlocking {
         actualisation.lancer(dossier(), JOURS)
-        val dossier = dossier()
-        dossier.fichiers["index-20261224T080000Z.json"] = INDEX_AVEC_VOTES
-        // Annoncé mais absent, puis illisible : la fiche reste utilisable et rien n'est signalé.
-        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
-        dossier.fichiers[F_VOTES] = "{"
-        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
-
-        dossier.fichiers[F_VOTES] = votesJson()
-        dossier.lus.clear()
-        assertEquals(Bilan(0, 0, details = 1), actualisation.lancer(dossier, JOURS))
-        assertEquals(false, F_LOGEMENT in dossier.lus)
-        val lu = base.votes().details().first().single().lire()
+        val lu = base.votes().details().first().first { it.uid == LOGEMENT }.lire()
         assertEquals("Ana Élan", lu.deputes[0].nom)
         assertEquals(listOf("pour", "contre", "abstention", null, null), lu.deputes.map { it.vote })
-
-        dossier.lus.clear()
-        actualisation.lancer(dossier, JOURS)
-        assertEquals(false, F_VOTES in dossier.lus)
-    }
-
-    @Test
-    fun `une fiche qui contient le vote des deputes n'est telechargee qu'une fois`() = runBlocking {
-        val dossier = dossier()
-        dossier.fichiers["index-20261224T080000Z.json"] = INDEX_JSON.replace("\"$F_LOGEMENT\"", "\"$F_LOGEMENT\", \"votes\": \"$F_LOGEMENT\"")
-        val deputes = FORMAT.parseToJsonElement(votesJson()).jsonObject.getValue("deputes")
-        dossier.fichiers[F_LOGEMENT] = scrutinJson(LOGEMENT).trimEnd().removeSuffix("}") + ", \"deputes\": $deputes}"
-        assertEquals(Bilan(2, 0, details = 1), actualisation.lancer(dossier, JOURS))
-        assertEquals(1, dossier.lus.count { it == F_LOGEMENT })
-        assertEquals("Ana Élan", base.votes().details().first().single().lire().deputes[0].nom)
         assertEquals(false, "deputes" in base.votes().scrutins().first()[0].json)
-        dossier.lus.clear()
-        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
-        assertEquals(false, F_LOGEMENT in dossier.lus)
     }
 
     @Test
-    fun `seule la place de chaque debat est gardee, et la seance se lit en ligne`() = runBlocking {
+    fun `le texte et les debats se lisent en ligne`() = runBlocking {
         val dossier = dossier()
-        dossier.fichiers["index-20261224T080000Z.json"] = INDEX_AVEC_SEANCE
-        assertEquals(Bilan(2, 0), actualisation.lancer(dossier, JOURS)) // annoncée mais absente : rien n'est signalé
-        assertEquals(emptyList<DebatEntite>(), base.votes().debats().first())
-
-        dossier.fichiers[F_SEANCE] = SEANCE_JSON
-        dossier.lus.clear()
-        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
-        assertEquals(false, F_SEANCE in dossier.lus)
-        assertEquals(DebatEntite(LOGEMENT, F_SEANCE, 1, 4), base.votes().debat(LOGEMENT))
-        assertEquals(DebatEntite(FORETS, F_SEANCE, null, null), base.votes().debat(FORETS))
-        assertEquals("Mme la présidente", actualisation.seance(dossier, F_SEANCE).orateurs[0].nom)
-
-        dossier.fichiers[F_SEANCE] = "{"
-        assertEquals(Raison.SERVICE, runCatching { actualisation.seance(dossier, F_SEANCE) }.exceptionOrNull().let { (it as ErreurPcloud).raison })
-        actualisation.lancer(FauxDossier(
-            "index-20261225T080000Z.json" to """{"version":1,"genere_le":"x","groupes":"groupes-3f2a9c1d7e40.json","lois":[]}""",
-            "groupes-3f2a9c1d7e40.json" to GROUPES_JSON,
-        ), JOURS)
-        assertEquals(emptyList<DebatEntite>(), base.votes().debats().first())
+        actualisation.lancer(dossier, JOURS)
+        assertEquals(false, dossier.lus.any { it == F_TEXTE || it == F_DEBAT })
+        assertEquals(Raison.SERVICE, runCatching { actualisation.texte(dossier, F_TEXTE) }.exceptionOrNull().let { (it as ErreurPcloud).raison })
+        dossier.fichiers[F_TEXTE] = TEXTE_JSON
+        dossier.fichiers[F_DEBAT] = DEBAT_JSON
+        assertEquals(BlocLoi("alinea", "Le délai est de dix ans."), actualisation.texte(dossier, F_TEXTE).blocs[2])
+        assertEquals("Mme la présidente", actualisation.debat(dossier, F_DEBAT).orateurs[0].nom)
+        dossier.fichiers[F_DEBAT] = "{"
+        assertEquals(Raison.SERVICE, runCatching { actualisation.debat(dossier, F_DEBAT) }.exceptionOrNull().let { (it as ErreurPcloud).raison })
     }
 
-    @Test
-    fun `la mise a jour de la base garde les votes`() = runBlocking {
+    /** Une base telle que l'a laissée une ancienne version, avec un vote. */
+    private fun ancienneBase(version: Int): Base {
         val contexte = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val schema = FORMAT.parseToJsonElement(java.io.File("schemas/fr.siege578.donnees.Base/1.json").readText())
+        val schema = FORMAT.parseToJsonElement(java.io.File("schemas/fr.siege578.donnees.Base/$version.json").readText())
             .jsonObject.getValue("database").jsonObject
         contexte.openOrCreateDatabase("siege578.db", 0, null).use { db ->
             for (table in schema.getValue("entities").jsonArray) {
@@ -158,11 +119,21 @@ class ActualisationTest {
             }
             for (requete in schema.getValue("setupQueries").jsonArray) db.execSQL(requete.jsonPrimitive.content)
             db.execSQL("INSERT INTO vote VALUES ('V1', 'pour', '2026-12-23')")
-            db.version = 1
+            db.execSQL("INSERT INTO scrutin VALUES ('V1', 'L1', 'Loi', '2026-12-01', 'V1-a.json', '{}')")
+            db.version = version
         }
-        val ouverte = Base.ouvrir(contexte)
-        assertEquals("V1", ouverte.votes().votes().first().single().scrutinUid)
-        ouverte.close()
+        return Base.ouvrir(contexte)
+    }
+
+    @Test
+    fun `les votes et les fiches d'avant les lois entieres partent`() = runBlocking {
+        for (version in 1..2) {
+            val ouverte = ancienneBase(version)
+            assertEquals(emptyList<VoteEntite>(), ouverte.votes().votes().first())
+            assertEquals(emptyList<ScrutinEntite>(), ouverte.votes().scrutins().first())
+            ouverte.close()
+            ApplicationProvider.getApplicationContext<android.content.Context>().deleteDatabase("siege578.db")
+        }
     }
 
     @Test
@@ -175,14 +146,9 @@ class ActualisationTest {
     @Test
     fun `seuls les votes des jours choisis arrivent, et les autres restent annonces`() = runBlocking {
         val dossier = dossier()
-        dossier.fichiers["index-20261224T080000Z.json"] = INDEX_AVEC_SEANCE
-        dossier.fichiers[F_SEANCE] = SEANCE_JSON
-        assertEquals(Bilan(0, 0, attente = mapOf("2026-12-15" to 2)), actualisation.lancer(dossier, emptySet()))
-        assertEquals(false, dossier.lus.any { it == F_LOGEMENT || it == F_SEANCE })
-
-        val dates = INDEX_JSON.replace("\"uid\": \"$FORETS\"", "\"uid\": \"$FORETS\", \"date\": \"2026-12-02\"")
-        dossier.fichiers["index-20261225T080000Z.json"] = dates
-        assertEquals(Bilan(1, 0, attente = mapOf("2026-12-15" to 1)), actualisation.lancer(dossier, setOf("2026-12-02")))
+        assertEquals(Bilan(0, 0, attente = mapOf("2026-12-15" to 1, "2026-12-03" to 1)), actualisation.lancer(dossier, emptySet()))
+        assertEquals(false, F_LOGEMENT in dossier.lus)
+        assertEquals(Bilan(1, 0, attente = mapOf("2026-12-15" to 1)), actualisation.lancer(dossier, setOf("2026-12-03")))
         assertEquals(listOf(FORETS), uids())
         assertEquals(Bilan(0, 0, attente = mapOf("2026-12-15" to 1)), actualisation.lancer(dossier, emptySet()))
         assertEquals(Bilan(1, 0), actualisation.lancer(dossier, setOf("2026-12-15")))
@@ -248,7 +214,7 @@ class ActualisationTest {
     @Test
     fun `un scrutin retire de l'index ne reste que s'il a un vote`() = runBlocking {
         val vide = FauxDossier(
-            "index-20261224T080000Z.json" to """{"version":1,"genere_le":"x","groupes":"groupes-3f2a9c1d7e40.json","lois":[]}""",
+            "index-20261224T080000Z.json" to """{"version":3,"genere_le":"x","groupes":"groupes-3f2a9c1d7e40.json","lois":[]}""",
             "groupes-3f2a9c1d7e40.json" to GROUPES_JSON,
         )
         actualisation.lancer(dossier(), JOURS)
@@ -258,15 +224,11 @@ class ActualisationTest {
     }
 
     @Test
-    fun `un index de version 2 se lit aussi`() = runBlocking {
-        val index = INDEX_JSON.replace("\"version\": 1", "\"version\": 2")
-        assertEquals(2, actualisation.lancer(dossier().apply { fichiers["index-20261223T080000Z.json"] = index }, JOURS).nouveaux)
-    }
-
-    @Test
     fun `dossier sans index, version inconnue et index abime ont leur raison`() {
         assertEquals(Raison.DOSSIER_VIDE, raison(FauxDossier("groupes-3f2a9c1d7e40.json" to GROUPES_JSON)))
-        val futur = """{"version": 3, "tout": "change"}"""
+        val ancien = INDEX_JSON.replace("\"version\": 3", "\"version\": 2")
+        assertEquals(Raison.DOSSIER_VIDE, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = ancien }))
+        val futur = """{"version": 4, "tout": "change"}"""
         assertEquals(Raison.VERSION, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = futur }))
         assertEquals(Raison.SERVICE, raison(dossier().apply { fichiers["index-20270101T000000Z.json"] = "{" }))
     }

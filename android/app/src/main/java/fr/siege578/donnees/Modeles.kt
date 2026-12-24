@@ -50,25 +50,14 @@ data class LoiIndex(
     val scrutins: List<ScrutinIndex>,
 )
 
-/**
- * `votes` : fichier du vote de chaque député, le même que `fichier` s'il contient les deux. `seance` : fichier du compte rendu, partagé par les scrutins du même jour.
- * `debat` : place du débat de ce scrutin dans la séance, fin exclue. Chacun est absent tant qu'il n'a pas été déposé.
- * `date` : jour du vote, absent des anciens index. `categorie` : code de [Categorie].
- */
+/** `categorie` : code de [Categorie]. */
 @Serializable
-data class ScrutinIndex(
-    val uid: String,
-    val fichier: String,
-    val date: String? = null,
-    val categorie: String? = null,
-    val votes: String? = null,
-    val seance: String? = null,
-    val debat: List<Int>? = null,
-)
+data class ScrutinIndex(val uid: String, val fichier: String, val date: String, val categorie: String? = null)
 
 @Serializable
 data class GroupeInfo(val nom: String, val sigle: String, val couleur: String)
 
+/** Le vote final d'une loi, et la page qui l'explique. `texte` et `debats` nomment des fichiers lus en ligne. */
 @Serializable
 data class Scrutin(
     val uid: String,
@@ -77,12 +66,11 @@ data class Scrutin(
     @SerialName("titre_officiel") val titreOfficiel: String,
     val loi: Loi,
     val fiche: Fiche,
-    @SerialName("debat_trouve") val debatTrouve: Boolean,
     @SerialName("a_verifier") val aVerifier: Boolean,
-    /** Pourquoi ce vote a été choisi ; vide si ce n'est pas dit. */
-    val raison: String = "",
     /** Code de [Categorie], recopié de l'index à l'importation. */
     val categorie: String? = null,
+    val texte: String,
+    val debats: List<LienDebat>,
     val resultat: Resultat,
     val groupes: List<PositionGroupe>,
 )
@@ -90,29 +78,41 @@ data class Scrutin(
 @Serializable
 data class Loi(val id: String, val titre: String)
 
-/**
- * `situation` à `enChiffres` : la fiche écrite autour d'un exemple, où « **…** » marque le gras et « ==…== » un chiffre.
- * `quoi`, `pourquoi` et `contexteLoi` : les fiches des index de version 1. Un texte vide n'est pas affiché.
- */
+@Serializable
+data class LienDebat(val titre: String, val date: String, val fichier: String)
+
+/** Dans les textes, « **…** » marque le gras et « ==…== » un chiffre. Un texte vide n'est pas affiché. */
 @Serializable
 data class Fiche(
     @SerialName("titre_simple") val titreSimple: String,
-    val situation: String = "",
-    val contexte: String = "",
-    val aujourdhui: String = "",
-    @SerialName("si_pour") val siPour: String = "",
-    @SerialName("si_contre") val siContre: String = "",
-    @SerialName("en_chiffres") val enChiffres: String = "",
-    val quoi: String = "",
-    val pourquoi: String = "",
-    @SerialName("contexte_loi") val contexteLoi: String = "",
-    @SerialName("arguments_pour") val argumentsPour: List<Argument>,
-    @SerialName("arguments_contre_fond") val argumentsContreFond: List<Argument>,
-    @SerialName("arguments_contre_insuffisant") val argumentsContreInsuffisant: List<Argument>,
+    val resume: String,
+    val contexte: String,
+    @SerialName("en_chiffres") val enChiffres: String,
+    val aujourdhui: String,
+    @SerialName("si_pour") val siPour: String,
+    @SerialName("si_contre") val siContre: String,
+    val articles: List<ArticleCle>,
+    val modifications: List<Modification>,
+    val questions: List<Question>,
 )
 
 @Serializable
-data class Argument(val texte: String, val groupes: List<String>, val accroche: String = "")
+data class ArticleCle(val accroche: String, val texte: String)
+
+/** Changement demandé pendant les débats. `sort` : « acceptée », « refusée », « retirée » ou « sans objet ». */
+@Serializable
+data class Modification(val accroche: String, val texte: String, val sort: String, val raison: String, val auteurs: List<Auteur>)
+
+/** `groupe` : sigle, vide pour qui n'en a pas. */
+@Serializable
+data class Auteur(val nom: String, val groupe: String)
+
+/** Point discuté : ce que répond chaque camp. */
+@Serializable
+data class Question(val question: String, val oui: Reponse, val non: Reponse)
+
+@Serializable
+data class Reponse(val texte: String, val groupes: List<String>)
 
 @Serializable
 data class Resultat(val sort: String, val votants: Int, val pour: Int, val contre: Int, val abstentions: Int)
@@ -151,9 +151,17 @@ data class VoteDepute(
     val cause: String? = null,
 )
 
-/** Compte rendu d'une séance. Chaque parole renvoie à la place de son orateur dans la liste. */
+/** Texte complet d'une loi. */
 @Serializable
-data class Seance(val seance: String, val orateurs: List<Orateur>, val paroles: List<Parole>)
+data class TexteLoi(val uid: String, val titre: String, val blocs: List<BlocLoi>)
+
+/** `t` : « division », « article », « mention » ou « alinea ». */
+@Serializable
+data class BlocLoi(val t: String, val x: String)
+
+/** Débats d'une réunion ou d'une séance. Chaque parole renvoie à la place de son orateur dans la liste. */
+@Serializable
+data class Transcription(val titre: String, val date: String, val orateurs: List<Orateur>, val paroles: List<Parole>)
 
 /** Sans `groupe` : le gouvernement, ou qui préside la séance. */
 @Serializable

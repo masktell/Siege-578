@@ -8,13 +8,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
 /**
- * `manquants` : fiches demandées, mais absentes du dossier ou illisibles. `details` : votes de députés reçus.
+ * `manquants` : pages demandées, mais absentes du dossier ou illisibles.
  * `attente` : nombre de votes pas encore dans l'application, par jour (AAAA-MM-JJ).
  */
-data class Bilan(val nouveaux: Int, val manquants: Int, val details: Int = 0, val attente: Map<String, Int> = emptyMap())
+data class Bilan(val nouveaux: Int, val manquants: Int, val attente: Map<String, Int> = emptyMap())
 
-/** La version 2 ajoute les fiches écrites autour d'un exemple ; celles de la version 1 se lisent toujours. */
-private const val VERSION_CONNUE = 2
+/** Version des fichiers que l'application sait lire. */
+private const val VERSION = 3
 
 /** Recopie dans la base ce que le dossier a de nouveau. Rien n'est écrit avant que tout soit téléchargé. */
 class Actualisation(private val dao: VotesDao) {
@@ -31,12 +31,12 @@ class Actualisation(private val dao: VotesDao) {
         val attendus = index.lois.flatMap { loi -> loi.scrutins.map { loi to it } }
         val lignes = dao.lignes().associateBy { it.uid }
         val presents = lignes.keys
-        val aLire = attendus.filter { (loi, s) -> s.fichier !in connus && (s.uid in presents || jour(loi, s) in jours) }
-        val lus = mutableMapOf<String, ByteArray>() // un même fichier peut contenir la fiche et le vote des députés
+        val aLire = attendus.filter { (_, s) -> s.fichier !in connus && (s.uid in presents || s.date in jours) }
+        val votes = mutableListOf<DetailEntite>()
         val nouveaux = aLire.mapNotNull { (loi, s) ->
             val contenu = fichiers[s.fichier]?.let(dossier::telecharger) ?: return@mapNotNull null
             val scrutin = lire<Scrutin>(contenu)?.takeIf { it.uid == s.uid } ?: return@mapNotNull null
-            if (s.votes == s.fichier) lus[s.fichier] = contenu
+            lire<VotesDeputes>(contenu)?.let { votes += DetailEntite(s.uid, s.fichier, FORMAT.encodeToString(it)) }
             ScrutinEntite(s.uid, loi.id, loi.titre, scrutin.date, s.fichier, avecCategorie(sansDeputes(contenu.decodeToString()), s.categorie))
         }
         val reclasses = attendus.mapNotNull { (_, s) ->
@@ -44,35 +44,24 @@ class Actualisation(private val dao: VotesDao) {
             if (ligne.lire().categorie == s.categorie) null else ligne.copy(json = avecCategorie(ligne.json, s.categorie))
         }
         val gardes = presents + nouveaux.map { it.uid }
-        val retenus = attendus.filter { (_, s) -> s.uid in gardes }
-        // Un complément : s'il manque ou se lit mal, la fiche reste utilisable et la prochaine fois réessaie.
-        val detailsConnus = dao.fichiersDetails().toSet()
-        val details = retenus.mapNotNull { (_, s) ->
-            val nom = s.votes?.takeIf { it !in detailsConnus } ?: return@mapNotNull null
-            val contenu = lus[nom] ?: fichiers[nom]?.let(dossier::telecharger) ?: return@mapNotNull null
-            val votes = lire<VotesDeputes>(contenu)?.takeIf { it.uid == s.uid } ?: return@mapNotNull null
-            DetailEntite(s.uid, nom, FORMAT.encodeToString(votes))
-        }
-        // Les comptes rendus sont lourds : seule leur place est gardée, et ils se lisent en ligne.
-        val debats = retenus.mapNotNull { (_, s) ->
-            val nom = s.seance?.takeIf(fichiers::containsKey) ?: return@mapNotNull null
-            DebatEntite(s.uid, nom, s.debat?.getOrNull(0), s.debat?.getOrNull(1))
-        }
         dao.appliquer(
             nouveaux + reclasses,
-            details,
-            debats,
+            votes,
             groupes.map { (ref, g) -> GroupeEntite(ref, g.nom, g.sigle, g.couleur) },
             attendus.map { (_, s) -> s.uid }.toSet(),
         )
-        val attente = attendus.filter { (_, s) -> s.uid !in gardes }.groupingBy { (loi, s) -> jour(loi, s) }.eachCount()
-        Bilan(nouveaux.size, aLire.size - nouveaux.size, details.size, attente)
+        val attente = attendus.filter { (_, s) -> s.uid !in gardes }.groupingBy { (_, s) -> s.date }.eachCount()
+        Bilan(nouveaux.size, aLire.size - nouveaux.size, attente)
     }
 
-    /** Compte rendu d'une séance, lu en ligne. */
-    suspend fun seance(dossier: Dossier, fichier: String): Seance = withContext(Dispatchers.IO) {
-        val fileid = dossier.lister()[fichier] ?: throw ErreurPcloud(DEBAT_ABSENT, Raison.SERVICE)
-        lire<Seance>(dossier.telecharger(fileid)) ?: throw ErreurPcloud(DEBAT_ABSENT, Raison.SERVICE)
+    /** Texte complet d'une loi, lu en ligne. */
+    suspend fun texte(dossier: Dossier, fichier: String): TexteLoi = lireEnLigne(dossier, fichier)
+
+    /** Débats d'une réunion ou d'une séance, lus en ligne. */
+    suspend fun debat(dossier: Dossier, fichier: String): Transcription = lireEnLigne(dossier, fichier)
+
+    private suspend inline fun <reified T> lireEnLigne(dossier: Dossier, fichier: String): T = withContext(Dispatchers.IO) {
+        dossier.lister()[fichier]?.let { lire<T>(dossier.telecharger(it)) } ?: throw ErreurPcloud(ABSENT, Raison.SERVICE)
     }
 
     /** Le vote des députés est gardé à part : la fiche se relit à chaque changement. */
@@ -85,17 +74,14 @@ class Actualisation(private val dao: VotesDao) {
         if (code == null) json
         else JsonObject(FORMAT.parseToJsonElement(json).jsonObject + ("categorie" to JsonPrimitive(code))).toString()
 
-    /** À défaut de date dans l'index, celle du nom du fichier, puis celle du dernier vote de la loi. */
-    private fun jour(loi: LoiIndex, s: ScrutinIndex): String =
-        s.date ?: DATE_DU_NOM.find("${s.fichier} ${s.votes} ${s.seance}")?.value ?: loi.dernierVote
-
     private fun lireIndex(dossier: Dossier, fichiers: Map<String, Long>): Index {
         // L'ordre des noms suit celui du temps.
         val nom = fichiers.keys.filter(NOM_INDEX::matches).maxOrNull()
-            ?: throw ErreurPcloud("Ce dossier ne contient pas encore de fiches de vote.", Raison.DOSSIER_VIDE)
+            ?: throw ErreurPcloud(VIDE, Raison.DOSSIER_VIDE)
         val contenu = dossier.telecharger(fichiers.getValue(nom))
         val version = lire<Version>(contenu)?.version ?: throw ErreurPcloud(INCOMPLET, Raison.SERVICE)
-        if (version > VERSION_CONNUE) {
+        if (version < VERSION) throw ErreurPcloud(VIDE, Raison.DOSSIER_VIDE)
+        if (version > VERSION) {
             throw ErreurPcloud("Ces fiches demandent une version plus récente de l’application.", Raison.VERSION)
         }
         return lire<Index>(contenu) ?: throw ErreurPcloud(INCOMPLET, Raison.SERVICE)
@@ -108,8 +94,8 @@ class Actualisation(private val dao: VotesDao) {
     }
 
     private companion object {
-        val DATE_DU_NOM = Regex("""\b\d{4}-\d{2}-\d{2}(?=_)""")
-        const val DEBAT_ABSENT = "Ce débat est introuvable en ligne pour le moment. Réessayez plus tard."
+        const val VIDE = "Ce dossier ne contient pas encore de lois."
+        const val ABSENT = "Ce document est introuvable en ligne pour le moment. Réessayez plus tard."
         const val INCOMPLET = "Le dossier pCloud est incomplet ou abîmé. Réessayez plus tard."
     }
 }

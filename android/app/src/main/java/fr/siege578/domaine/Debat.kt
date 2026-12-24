@@ -1,12 +1,9 @@
 package fr.siege578.domaine
 
 import fr.siege578.donnees.Orateur
-import fr.siege578.donnees.Seance
+import fr.siege578.donnees.Transcription
 
-/** Séance où un scrutin a été voté, avec la place de son débat, nulle si elle n'est pas connue. */
-data class Debat(val seance: Seance, val passage: IntRange?)
-
-/** Morceau du compte rendu. `place` : sa première parole dans la séance. */
+/** Morceau du compte rendu. `place` : sa première parole dans le débat. */
 sealed interface Bloc {
     val place: Int
 
@@ -18,18 +15,13 @@ sealed interface Bloc {
     data class Intervention(override val place: Int, val orateur: Orateur, val paragraphes: List<String>) : Bloc
 }
 
-/** Place du débat, ou nul si elle sort de la séance. */
-fun passage(debut: Int?, fin: Int?, taille: Int): IntRange? =
-    if (debut != null && fin != null && debut in 0 until fin && fin <= taille) debut until fin else null
-
 /** Les paroles qui se suivent d'un même orateur forment une seule intervention. */
-fun blocs(seance: Seance, places: IntRange = seance.paroles.indices): List<Bloc> {
+fun blocs(debat: Transcription): List<Bloc> {
     val resultat = mutableListOf<Bloc>()
-    for (place in places) {
-        val parole = seance.paroles[place]
+    for ((place, parole) in debat.paroles.withIndex()) {
         val texte = lisible(parole.texte)
         if (texte.isBlank()) continue
-        val orateur = parole.orateur?.let(seance.orateurs::getOrNull)
+        val orateur = parole.orateur?.let(debat.orateurs::getOrNull)
         val dernier = resultat.lastOrNull()
         when {
             parole.titre != null -> resultat += Bloc.Titre(place, texte, parole.titre)
@@ -42,13 +34,13 @@ fun blocs(seance: Seance, places: IntRange = seance.paroles.indices): List<Bloc>
     return resultat
 }
 
-private val REJET = Regex("(?:n.(?:est|a|ont)|ne sont) pas (?:été )?adopté")
-private val ADOPTION = Regex("(?:est|sont|a été|ont été) adopté")
+private val REJET = Regex("(?:n.(?:est|a|ont)|ne sont) pas (?:été )?adopté|\\bn.adopte(?:nt)? pas|\\brejette(?:nt)?\\b|(?:est|sont|a été|ont été) rejeté")
+private val ADOPTION = Regex("(?:est|sont|a été|ont été) (?:ainsi )?adopté|(?<!\\bn.)\\badopte(?:nt)?\\b")
 
-private fun adoption(texte: String): Boolean? = when {
-    REJET.containsMatchIn(texte) -> false
-    ADOPTION.containsMatchIn(texte) -> true
-    else -> null
+/** Une note qui annonce à la fois un rejet et une adoption n'a pas de couleur. */
+private fun adoption(texte: String): Boolean? {
+    val rejet = REJET.containsMatchIn(texte)
+    return if (rejet == ADOPTION.containsMatchIn(texte)) null else !rejet
 }
 
 private val NUMERO = Regex("\\bnos?(?= \\d)")

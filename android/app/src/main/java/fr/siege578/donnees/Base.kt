@@ -41,10 +41,6 @@ data class DetailEntite(@PrimaryKey val uid: String, val fichier: String, val js
     fun lire(): VotesDeputes = FORMAT.decodeFromString(json)
 }
 
-/** Où lire en ligne le débat d'un scrutin : le fichier de sa séance, et sa place, fin exclue, nulle si elle n'est pas connue. */
-@Entity(tableName = "debat")
-data class DebatEntite(@PrimaryKey val uid: String, val fichier: String, val debut: Int?, val fin: Int?)
-
 @Dao
 interface VotesDao {
     @Query("SELECT * FROM scrutin ORDER BY date DESC, uid DESC")
@@ -60,26 +56,11 @@ interface VotesDao {
     @Query("SELECT * FROM detail")
     fun details(): Flow<List<DetailEntite>>
 
-    @Query("SELECT fichier FROM detail")
-    suspend fun fichiersDetails(): List<String>
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun ecrireDetails(details: List<DetailEntite>)
 
     @Query("DELETE FROM detail WHERE uid NOT IN (SELECT uid FROM scrutin)")
     suspend fun retirerDetailsOrphelins()
-
-    @Query("SELECT * FROM debat")
-    fun debats(): Flow<List<DebatEntite>>
-
-    @Query("SELECT * FROM debat WHERE uid = :uid")
-    suspend fun debat(uid: String): DebatEntite?
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun ecrireDebats(debats: List<DebatEntite>)
-
-    @Query("DELETE FROM debat WHERE uid NOT IN (SELECT uid FROM scrutin)")
-    suspend fun retirerDebatsOrphelins()
 
     @Query("DELETE FROM vote WHERE scrutinUid = :uid")
     suspend fun annulerVote(uid: String)
@@ -111,36 +92,37 @@ interface VotesDao {
     /** Tout ou rien. Les scrutins sortis de l'index partent, sauf ceux où l'utilisateur a voté. */
     @Transaction
     suspend fun appliquer(
-        scrutins: List<ScrutinEntite>, details: List<DetailEntite>, debats: List<DebatEntite>,
-        groupes: List<GroupeEntite>, uidsIndex: Set<String>,
+        scrutins: List<ScrutinEntite>, details: List<DetailEntite>, groupes: List<GroupeEntite>, uidsIndex: Set<String>,
     ) {
         ecrireScrutins(scrutins)
         ecrireGroupes(groupes)
         ecrireDetails(details)
-        ecrireDebats(debats)
         for (uid in uidsSansVote()) if (uid !in uidsIndex) retirer(uid)
         retirerDetailsOrphelins()
-        retirerDebatsOrphelins()
     }
 }
 
 @Database(
-    entities = [
-        ScrutinEntite::class, GroupeEntite::class, VoteEntite::class, DetailEntite::class,
-        DebatEntite::class,
-    ],
-    version = 2,
+    entities = [ScrutinEntite::class, GroupeEntite::class, VoteEntite::class, DetailEntite::class],
+    version = 3,
 )
 abstract class Base : RoomDatabase() {
     abstract fun votes(): VotesDao
 
     companion object {
-        /** Les comptes rendus se lisent en ligne : ceux du téléphone partent, les votes restent. */
         val DE_1_A_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("DROP TABLE seance")
         }
 
+        /** On vote désormais sur des lois entières : les anciens votes et leurs fiches partent. */
+        val DE_2_A_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE debat")
+                for (table in listOf("vote", "scrutin", "detail")) db.execSQL("DELETE FROM $table")
+            }
+        }
+
         fun ouvrir(contexte: Context): Base =
-            Room.databaseBuilder(contexte.applicationContext, Base::class.java, "siege578.db").addMigrations(DE_1_A_2).build()
+            Room.databaseBuilder(contexte.applicationContext, Base::class.java, "siege578.db").addMigrations(DE_1_A_2, DE_2_A_3).build()
     }
 }

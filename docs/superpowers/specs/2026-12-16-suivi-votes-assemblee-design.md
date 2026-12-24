@@ -4,39 +4,37 @@ Identité Android : `fr.siege578` ; base locale : `siege578.db` ; format d'expor
 
 ## 1. Intention
 
-L'application permet de **voter soi-même, au fil de l'année, sur les mêmes textes que les députés**, puis de découvrir dans un tableau de bord **de quel groupe politique on est le plus proche**, d'après des votes réels plutôt que des discours.
+L'application permet de **voter soi-même, au fil de l'année, sur les mêmes lois que les députés**, puis de découvrir dans un tableau de bord **de quel groupe politique on est le plus proche**, d'après des votes réels plutôt que des discours.
 
-Le nombre de votes par jour **n'est pas fixé** : il dépend de ce que l'Assemblée a voté. Chaque vote doit se comprendre en **1 à 2 minutes de lecture** : ce qu'on vote, pourquoi, les arguments pour et contre. Le tout est résumé par IA à partir des débats officiels.
+Seuls comptent les votes qui ont **fixé pour de bon le sort d'un texte**. Chaque loi a une page vulgarisée, écrite par IA à partir de tout son historique officiel : ce qu'elle fait, ses principaux articles, les principaux changements demandés, et les arguments des deux camps face à face.
 
 L'application tourne sur un téléphone Android. Chacun vote pour soi, sur son propre téléphone (§7).
 
 ## 2. Objectifs, non-objectifs, anti-objectifs
 
 **Objectifs (v1)**
-- Chaque jour de séance, **choisir les votes** (scrutins publics) de l'Assemblée nationale (17e législature) qui changent quelque chose de concret dans la vie des gens, sans nombre fixe.
-- Pour chaque vote sélectionné : une fiche IA lisible en 1 à 2 minutes.
+- Retenir **chaque vote final d'une loi, d'une proposition de loi ou d'une résolution** (17e législature) dont le sort est définitif.
+- Pour chacun : une page IA, le texte de loi complet et tous les débats à l'Assemblée.
 - Afficher ces votes **par catégorie**.
 - Permettre à l'utilisateur de voter Pour, Contre ou Abstention. Le vote est stocké **uniquement sur le téléphone**.
 - Après son vote, montrer le résultat et la position de chaque groupe politique.
 - Un tableau de bord qui donne le taux d'accord avec chaque groupe.
 - À l'ouverture, l'application compte les nouveaux votes ; un bouton ouvre un calendrier pour choisir les jours à importer.
-- Pour la phase de test : **1 vote par semaine, tiré au hasard, sur le dernier mois, 5 au maximum au total**. Le choix des votes du jour commence après la phase de test.
-- La phase de test se fait avec 4 fiches.
-- Un coût IA visé de **1 à 2 € par mois**, avec un **plafond strict de 5 € par mois**.
+- Un **plafond strict de 5 $ par mois** pour l'IA.
 
 **Non-objectifs (v1)**
 - Pas d'affichage des votes non sélectionnés.
 - Pas de compte, pas de synchronisation, pas de version web ou iOS.
-- Pas de Sénat, pas de votes en commission.
+- Pas de vote sur un texte encore en discussion, un amendement, un article isolé ou une motion.
+- Pas de débats du Sénat.
 - Pas de notifications.
 - Pas de rattrapage de toute la législature.
 
 **Anti-objectifs (échec même si « ça marche »)**
-- **Des fiches orientées.** Si les résumés penchent d'un côté, le tableau de bord est faussé. La neutralité prime sur l'élégance du texte.
+- **Des pages orientées.** Si les résumés penchent d'un côté, le tableau de bord est faussé. La neutralité prime sur l'élégance du texte.
 - **Montrer les positions des partis avant que l'utilisateur ait voté.** Elles influenceraient son vote.
 - **Des votes qui quittent le téléphone**, y compris par la sauvegarde Google.
-- **Une fiche trop longue** : au-delà de 2 minutes de lecture, elle ne sert plus.
-- **Une facture IA qui dépasse 5 € par mois.**
+- **Une facture IA qui dépasse le plafond.**
 - **Une actualisation lente ou gourmande en données mobiles.**
 
 ## 3. Données sources (vérifiées le 2026-12-16)
@@ -47,8 +45,11 @@ Source : données ouvertes officielles, `https://data.assemblee-nationale.fr/sta
 |---|---|---|
 | `loi/scrutins/Scrutins.json.zip` | 32 Mo | 10 459 scrutins, un JSON par scrutin |
 | `loi/dossiers_legislatifs/Dossiers_Legislatifs.json.zip` | 12 Mo | 3 535 dossiers et 8 039 documents |
+| `loi/amendements_div_legis/Amendements.json.zip` | 390 Mo | Tous les amendements ; seules les parties utiles sont lues, à distance |
 | `vp/syceronbrut/syseron.xml.zip` | 66 Mo | 702 comptes rendus de séance (XML) |
 | `amo/deputes_actifs_mandats_actifs_organes/AMO10_….json.zip` | 5 Mo | Députés, groupes (`organeRef` → nom) |
+
+Les textes et les rapports de commission se lisent sur `https://www.assemblee-nationale.fr/dyn/opendata/{uid}.html`. La page du dossier au Sénat donne le texte qu'il a voté.
 
 **Ce que contient un scrutin** (exemple `VTANR5L17V9999`) :
 - `uid`, `numero`, `dateScrutin`, `typeVote.libelleTypeVote`, `sort.code` (adopté ou rejeté) et `titre` ;
@@ -67,18 +68,18 @@ Source : données ouvertes officielles, `https://data.assemblee-nationale.fr/sta
 
 ## 4. Principe
 
-Un **préparateur** automatique tourne sur GitHub Actions et fait tout le travail lourd : téléchargement, sélection, fiches IA. Il dépose des fichiers JSON légers dans un dossier pCloud, et l'application ne télécharge que ces fichiers.
+Un **préparateur** automatique tourne sur GitHub Actions et fait tout le travail lourd : téléchargement, choix, pages IA. Il dépose des fichiers JSON légers dans un dossier pCloud, et l'application ne télécharge que ces fichiers.
 - L'actualisation est rapide, la clé d'IA reste côté serveur (secret GitHub) et les votes restent sur le téléphone.
 - Les données ont jusqu'à 24 h de retard, ce qui est sans conséquence puisque la source est elle-même quotidienne.
-- Chaque fiche porte sur un vote sélectionné et s'appuie sur le seul passage de débat qui le concerne.
+- Chaque page porte sur une loi et s'appuie sur tout son historique.
 - Le dépôt GitHub ne contient aucune donnée personnelle.
 
 ## 5. Architecture
 
 ```
 data.assemblee-nationale.fr ──(1×/jour)──▶ Préparateur (GitHub Actions, Python)
-                                              │  télécharge, choisit les votes,     
-                                              │  extrait le débat, rédige la fiche (Claude)
+                                              │  télécharge, choisit les lois,
+                                              │  réunit l'historique, écrit la page (Claude)
                                               ▼
                                    Dossier pCloud (JSON)
                                               │  HTTPS, quelques centaines de Ko
@@ -92,73 +93,40 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 ## 6. Le préparateur
 
 ### 6.1 Déclenchement et état
-- Exécution planifiée chaque jour à 3 h (heure de Paris), pour les votes de l'avant-veille : leurs données ont eu le temps d'être publiées. Un lancement manuel est possible (`workflow_dispatch`).
-- **État versionné** dans le dépôt :
-  - les scrutins déjà sélectionnés et traités ;
-  - les jours de séance déjà traités ;
-  - le cumul des dépenses IA du mois.
-- Chaque exécution ne traite que les **nouveaux jours de séance**. Les archives source ne sont pas versionnées.
-- **Phase de test** : le mode `--mode test`, lancé à la main, traite le dernier mois à raison de 1 vote par semaine, 5 au maximum au total.
-- **Passage au rythme normal** : il commence à la date d'activation. Les votes de test sont conservés. Un paramètre `--depuis AAAA-MM-JJ` permet de rattraper des jours plus anciens, sur demande.
+- Exécution planifiée chaque jour à 3 h (heure de Paris). Un lancement manuel est possible (`workflow_dispatch`).
+- **État versionné** dans le dépôt : lois publiées, pages en cours, abandons, cumul des dépenses IA du mois. Les archives source ne sont pas versionnées.
+- Un paramètre `--depuis AAAA-MM-JJ` permet de rattraper des lois plus anciennes.
 
-### 6.2 Sélection des votes
-- **Mode test** : pour chaque semaine (lundi à dimanche) du dernier mois, on tire **1 scrutin au hasard** parmi tous ceux de la semaine, 5 au maximum au total. Une semaine sans scrutin est ignorée.
-- Ce tirage est **reproductible** : la graine est dérivée de la semaine.
-- **Mode normal** : pour chaque jour de séance, sans nombre fixe, 5 votes au plus, tous expliqués par le débat : ceux pris d'office, puis les mieux notés.
-  - Les votes sur un texte entier et les motions sont pris d'office, avec une seule motion par sujet.
-  - Claude Haiku 5.5 note les autres sur 4 : l'effet sur la vie de personnes, quel que soit leur métier ou leur situation (3 au moins), et la facilité à se représenter ce qui change (3 au moins).
-  - Il ne connaît ni le résultat, ni le nom, ni le groupe des orateurs. Deux votes sur la même question ne donnent qu'une fiche.
-  - Une phrase dit au lecteur pourquoi ce vote a été choisi.
-- Coût du tri : moins de 2 centimes par jour de séance. Le plafond mensuel s'applique aussi au tri.
+### 6.2 Choix des votes
+- Le vote porte sur l'ensemble du texte ou sur son article unique, et l'Assemblée en publie le détail nominatif.
+- Son sort est définitif : résolution ; adoption dans les mêmes termes par les deux chambres ; texte de commission mixte paritaire voté par les deux ; lecture définitive ; proposition de loi rejetée en première lecture par l'Assemblée, première saisie.
+- Les autres votes sont revus chaque nuit, jusqu'à ce que le sort du texte soit connu.
 
-### 6.3 Rattachement à la loi
-Le rattachement ne concerne que les scrutins sélectionnés.
-1. Si le scrutin a un `dossierRef`, on l'utilise.
-2. Sinon, on extrait du `titre` le nom du texte et on le compare aux titres des dossiers législatifs, en s'appuyant aussi sur les scrutins de la même séance qui ont un `dossierRef`.
-3. Si rien ne correspond, le scrutin va dans « Autres votes ».
+### 6.3 Historique
+- Pour chaque loi : parcours, texte de départ et exposé des motifs, versions, amendements débattus et leur sort, rapport de la commission mixte paritaire, débats en commission et en séance, texte final.
+- Le texte final est reconstitué en entier : les articles déjà votés, que l'Assemblée ne réimprime pas, viennent de la version précédente.
+- Les débats de commission viennent des rapports, ceux de séance des comptes rendus. Dans une séance, seules les parties consacrées à la loi sont gardées.
+- Un débat trop long garde pour l'IA son début, sa fin et ses passages les plus discutés. L'application, elle, le montre en entier.
 
-Le préparateur journalise les rattachements incertains.
+### 6.4 La page
+- **Modèle : Claude Sonnet 5.6** (`claude-sonnet-5-6`), via le SDK Python officiel `anthropic`, avec sorties structurées et **API Batch** (−50 % sur le prix). Un seul appel lit tout l'historique.
+- **Connexion au compte Claude Console** : une clé d'API dédiée au projet, en secret GitHub (`ANTHROPIC_API_KEY`), jamais dans le code, l'application ou les journaux. Crédits prépayés, rechargement automatique désactivé.
 
-### 6.4 Extraction du passage de débat
-Dans le compte rendu de la séance (`seanceRef`), on repère le passage qui concerne le scrutin :
-- pour un amendement, le point qui porte le numéro de l'amendement (`lienAdt`) ;
-- pour un sous-amendement, le débat à partir de la présentation de l'amendement qu'il modifie ;
-- pour un article, le point de l'article ;
-- pour l'ensemble d'un texte, les explications de vote.
+**Contenu :**
+- `titre_simple`, `resume`, `contexte`, `aujourdhui`, `si_pour`, `si_contre`, `en_chiffres`, `categorie` ;
+- `articles` : les principaux articles, avec une accroche et une explication ;
+- `modifications` : les principaux changements demandés, leur sort, sa raison et leurs auteurs ;
+- `questions` : les points discutés, avec la réponse de chaque camp et les groupes qui la portent.
 
-On garde ce passage, avec un peu de contexte autour, limité à environ **15 000 tokens**. Si on ne trouve rien, la fiche est rédigée à partir du titre et du dossier seuls, et elle est marquée `debat_trouve: false`.
-
-### 6.5 La fiche IA
-- **Modèle : Claude Sonnet 5.6** (`claude-sonnet-5-6`), via le SDK Python officiel `anthropic`, avec sorties structurées (`output_config.format`, schéma JSON).
-- **API Batch** (−50 % sur le prix).
-- **Connexion au compte Claude Console** : une clé d'API dédiée au projet, enregistrée en secret GitHub (`ANTHROPIC_API_KEY`). Elle n'est jamais dans le code, dans l'application Android ni dans les journaux. Les tests tournent aussi sur GitHub Actions : aucune clé n'est nécessaire sur le PC.
-- Second garde-fou côté Console : crédits prépayés, rechargement automatique désactivé.
-
-**Contenu d'une fiche**, environ 320 à 370 mots, 400 au plus, pour un lecteur qui n'y connaît rien :
-- `titre_simple` : un titre qui fait comprendre ce qui est voté ;
-- `situation` : un exemple imaginé et développé (« Imaginez… »), qui montre les personnes concernées des deux côtés ;
-- `contexte` : ce qu'on vote exactement (loi, article, amendement, sous-amendement), dans quelle loi, et ce que prévoyait la proposition de départ ;
-- `aujourdhui`, `si_pour`, `si_contre` : la règle actuelle, puis ce qui se passe selon le résultat ;
-- `en_chiffres` : les chiffres cités dans le débat, avec leur période et leur source ;
-- `categorie` : santé, économie et travail, logement et transports, famille et solidarité, environnement et agriculture, école et culture, justice et sécurité, État et international ;
-- `arguments_pour` : chaque argument a une accroche, une explication et le ou les groupes qui le portent ;
-- `arguments_contre_fond` : opposés sur le principe ;
-- `arguments_contre_insuffisant` : favorables à l'idée mais jugeant la mesure insuffisante ou mal conçue ; cette liste peut être vide.
-
-`aujourdhui` et `en_chiffres` restent vides si le débat n'en dit rien. Dans les textes, `**…**` marque le gras et `==…==` un chiffre à mettre en avant.
+Dans les textes, `**…**` marque le gras et `==…==` un chiffre à mettre en avant.
 
 **Neutralité :**
-- Le prompt impose l'absence de jugement et de recommandation, l'attribution de chaque argument à un groupe, et le vocabulaire chargé rapporté entre guillemets.
-- Côté équilibre, la liste « pour » et l'ensemble des listes « contre » doivent avoir à peu près le même nombre de puces (écart de 1 au plus).
-- Une **seconde lecture automatique** est faite par Claude avec un prompt de relecteur. En cas d'échec, la fiche est régénérée une fois. Si elle échoue encore, elle est publiée avec `a_verifier: true`, sauf si elle nomme encore un parti, un groupe ou un élu : elle est alors abandonnée, avec sa raison dans l'état.
+- Le prompt impose l'absence de jugement, de recommandation, de nom et de parti dans les textes. Auteurs et groupes sont dans des champs à part, que l'application cache avant le vote. Le résultat du vote final n'est jamais donné à l'IA.
+- Le code contrôle chaque page : noms, partis, camps, champs vides, marques. En cas de défaut, une correction est demandée une fois. Un défaut mineur qui reste donne `a_verifier: true` ; un nom ou un parti qui reste fait abandonner la page, avec sa raison dans l'état.
 
 **Coût :**
-- Environ 45 votes/mois × (≈ 15 000 tokens d'entrée + relecture), soit ≈ 0,8 M tokens d'entrée et ≈ 0,1 M de sortie.
-- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie), une fiche relue coûte **≈ 0,04 à 0,06 $**, corrections comprises. La relecture se fait à effort réduit (`low`).
-- **Plafond : 5 €/mois.** Avant chaque lot, le préparateur estime le coût (comptage de tokens). Il s'arrête proprement si le cumul mensuel dépasserait le plafond. Les jours non traités sont repris le mois suivant.
-- Le coût réel de chaque appel (champ `usage`) est enregistré dans l'état.
-- **Phase de test** : 5 votes au plus, soit **≈ 0,15 à 0,25 $** au total.
-- Coût mesuré pendant la phase de test : 0,24 $ pour 4 fiches.
+- Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie) : environ 0,25 $ par loi en moyenne, selon la longueur des débats.
+- **Plafond : 5 $ par mois** (7 $ en décembre 2026). Avant chaque lot, le préparateur compte les tokens et n'envoie que ce qui tient sous le plafond ; le reste attend le mois suivant. Le coût réel de chaque appel est enregistré dans l'état.
 
 ### 6.6 Stockage sur pCloud
 
@@ -172,7 +140,9 @@ GitHub Actions ──(lien de dépôt)──▶ pCloud / dossier du projet ─�
 - Serveur selon la région du compte : `api.pcloud.com` (États-Unis) ou `eapi.pcloud.com` (Europe).
 
 **Un dépôt n'écrase jamais un fichier** : pCloud renomme en cas de conflit. Chaque nom est donc unique et lié au contenu, dans un dossier plat :
-- `{date}_{titre-court}_{uid}-{empreinte}.json` : la fiche, la date, le type, le titre officiel, le résultat, la position et le décompte par groupe ;
+- `{date}_{titre-court}_{uid}-{empreinte}.json` : la page, le titre officiel, le résultat, la position de chaque groupe et le vote de chaque député ;
+- `{date}_texte-{uid}-{empreinte}.json` : le texte complet de la loi ;
+- `{date}_debat-{uid}-{rang}-{empreinte}.json` : ses débats dans une réunion ou une séance ;
 - `groupes-{empreinte}.json` : `organeRef` → nom, sigle, couleur ;
 - `index-{AAAAMMJJTHHMMSSZ}.json` : déposé **en dernier**. Il liste les lois, leurs scrutins et le nom exact de chaque fichier.
 
@@ -180,7 +150,7 @@ L'application liste le dossier, prend l'index le plus récent, puis ne télécha
 
 GitHub ne garde que le code et l'état du préparateur : scrutins traités, dépenses, brouillons en cours et liste des fichiers déposés. Une fiche n'est marquée terminée qu'après le dépôt réussi de son index.
 
-**Avant le vote**, l'application n'affiche ni le titre officiel (il nomme souvent des élus), ni les groupes qui portent les arguments, ni le résultat.
+**Avant le vote**, l'application n'affiche ni le titre officiel (il nomme souvent des élus), ni les auteurs des changements, ni les groupes qui portent les arguments, ni les débats, ni le résultat.
 
 ## 7. L'application Android
 
@@ -209,7 +179,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 ```
 
 1. **Liste** : « À voter » (les textes sans réponse) et « Votés » (ceux où l'utilisateur a voté), chacun rangé par catégorie, du plus récent au plus ancien dans chacune. En haut, un camembert donne la part de chaque catégorie.
-2. **Vote** : la fiche, les trois boutons, puis, **seulement après le vote**, le résultat et la position de chaque groupe. L'utilisateur peut modifier son vote ensuite.
+2. **Vote** : la page de la loi, un bouton vers le texte complet, les trois boutons, puis, **seulement après le vote**, les auteurs des changements, les groupes des arguments, le résultat, la position de chaque groupe et les débats. L'utilisateur peut modifier son vote ensuite.
 3. **Tableau de bord** : le taux d'accord avec chaque groupe.
 
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
@@ -218,7 +188,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 6. **Définitions** (à venir) : une page qui explique simplement les principaux mots de l'Assemblée.
    - Par exemple : loi, projet et proposition de loi, amendement, sous-amendement, article, scrutin public, première et nouvelle lecture, commission, groupe politique, abstention, motion de censure.
    - Une ou deux phrases neutres par mot. Les textes sont dans l'application : lisibles hors ligne, sans appel à l'IA.
-7. **Prompts** (à venir) : tous les prompts envoyés à Claude (rédaction, relecture, correction) sont lisibles dans l'application, modifiables, et réinitialisables au texte d'origine.
+7. **Prompts** (à venir) : tous les prompts envoyés à Claude (rédaction, correction) sont lisibles dans l'application, modifiables, et réinitialisables au texte d'origine.
    - Un prompt modifié ne vaut que pour les fiches suivantes. Les contrôles automatiques de neutralité restent actifs.
 8. **Détail des votes**. Visible seulement après son propre vote.
    - **Hémicycle** : le dessin des sièges, comme sur le site de l'Assemblée, chaque siège coloré selon le vote.
@@ -246,7 +216,8 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
    - Les classements portent sur tous les scrutins présents dans l'application, que l'utilisateur y ait voté ou non. Le calcul se fait sur le téléphone.
    - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un non-vote.
 15. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
-16. **Lire le débat** : le compte rendu officiel, mis en forme, avec les orateurs à la couleur de leur groupe. Il s'ouvre sur le débat du vote ; « Toute la séance » montre le reste. Il est téléchargé à l'ouverture ; la fiche et le vote des députés, eux, restent sur le téléphone. Visible seulement après le vote, car il nomme élus et groupes et donne le résultat.
+16. **Débats** : la liste datée des réunions de commission et des séances consacrées à la loi. Chacune s'ouvre en entier, mise en forme : orateurs à la couleur de leur groupe, amendements adoptés en vert, rejetés en rouge. Visible seulement après le vote. Lue en ligne.
+17. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.
 - L'APK contient le lien de lecture des fiches, mais ni lien de dépôt, ni clé, ni donnée personnelle.

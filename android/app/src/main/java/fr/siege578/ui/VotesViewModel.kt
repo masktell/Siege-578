@@ -3,7 +3,6 @@ package fr.siege578.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import fr.siege578.domaine.Accord
-import fr.siege578.domaine.Debat
 import fr.siege578.domaine.Depute
 import fr.siege578.domaine.Details
 import fr.siege578.domaine.ErreurImport
@@ -12,7 +11,6 @@ import fr.siege578.domaine.annuaire
 import fr.siege578.domaine.calculerAccords
 import fr.siege578.domaine.exporter
 import fr.siege578.domaine.importer
-import fr.siege578.domaine.passage
 import fr.siege578.domaine.statistiques
 import fr.siege578.donnees.Actualisation
 import fr.siege578.donnees.Choix
@@ -24,7 +22,8 @@ import fr.siege578.donnees.GroupeEntite
 import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.LienPcloud
 import fr.siege578.donnees.Scrutin
-import fr.siege578.donnees.Seance
+import fr.siege578.donnees.TexteLoi
+import fr.siege578.donnees.Transcription
 import fr.siege578.donnees.VoteDepute
 import fr.siege578.donnees.VoteEntite
 import fr.siege578.donnees.VotesDao
@@ -62,8 +61,6 @@ data class EtatApp(
     /** Votes des députés, y compris pour les scrutins où l'utilisateur n'a pas encore voté. */
     val deputes: Details = emptyMap(),
     val annuaire: List<Depute> = emptyList(),
-    /** Scrutins dont le débat peut être lu en ligne. */
-    val debats: Set<String> = emptySet(),
     val statistiques: Statistiques = Statistiques(),
 ) {
     /** Du vote le plus récent au plus ancien, toutes lois mêlées. */
@@ -89,11 +86,14 @@ data class EtatApp(
         lois.firstNotNullOfOrNull { loi -> loi.scrutins.find { it.uid == uid }?.let { loi to it } }
 }
 
-sealed interface LectureDebat {
-    data object EnCours : LectureDebat
-    data class Pret(val debat: Debat) : LectureDebat
-    data class Echec(val raison: String) : LectureDebat
+/** Où en est la lecture en ligne d'un document. */
+sealed interface Lecture<out T> {
+    data object EnCours : Lecture<Nothing>
+    data class Pret<T>(val contenu: T) : Lecture<T>
+    data class Echec(val raison: String) : Lecture<Nothing>
 }
+
+private const val DOCUMENTS_GARDES = 6
 
 class VotesViewModel(
     private val dao: VotesDao,
@@ -109,13 +109,10 @@ class VotesViewModel(
     /** Fichiers déjà lus : chaque vote de l'utilisateur ferait sinon tout relire. */
     private val lus = ConcurrentHashMap<String, List<VoteDepute>>()
 
-    /** Gardée en mémoire : revenir au débat, ou à un autre vote de la séance, ne retélécharge rien. */
-    @Volatile
-    private var derniereSeance: Pair<String, Seance>? = null
+    /** Derniers documents lus en ligne : y revenir ne retélécharge rien. */
+    private val documents = ConcurrentHashMap<String, Any>()
 
-    private val contenu = combine(
-        dao.scrutins(), dao.votes(), dao.groupes(), dao.details(), dao.debats(),
-    ) { lignes, votesLus, groupes, details, debats ->
+    private val contenu = combine(dao.scrutins(), dao.votes(), dao.groupes(), dao.details()) { lignes, votesLus, groupes, details ->
         val lus = lignes.map { it to it.lire() }
         val votes = votesLus.mapNotNull { v -> Choix.deCode(v.choix)?.let { v.scrutinUid to it } }.toMap()
         val deputes = details.associate { d -> d.uid to this.lus.getOrPut(d.fichier) { d.lire().deputes } }
@@ -131,7 +128,6 @@ class VotesViewModel(
             accords = calculerAccords(votes, lus.map { it.second }),
             deputes = deputes,
             annuaire = annuaire(lus.map { it.second }, deputes),
-            debats = debats.map { it.uid }.toSet(),
             statistiques = statistiques(lus.map { it.second }, deputes, nonInscrits),
         )
     }.flowOn(Dispatchers.Default)
@@ -154,7 +150,7 @@ class VotesViewModel(
         val bilan = actualisation.lancer(ouvrirDossier(lireLien(LIEN_LECTURE)), jours)
         activite.update { it.copy(attente = bilan.attente) }
         return when {
-            bilan.manquants > 0 -> Message("${bilan.manquants} fiche(s) n’ont pas pu être lues. Réessayez plus tard.", true)
+            bilan.manquants > 0 -> Message("${bilan.manquants} loi(s) n’ont pas pu être lues. Réessayez plus tard.", true)
             jours.isEmpty() -> null
             else -> Message("${bilan.nouveaux} vote(s) importé(s).", false)
         }
@@ -172,16 +168,25 @@ class VotesViewModel(
         }
     }
 
-    /** Le débat d'un scrutin, téléchargé à la demande. */
-    suspend fun debat(uid: String): LectureDebat = withContext(Dispatchers.Default) {
+    /** Le texte complet de la loi, téléchargé à la demande. */
+    suspend fun texte(uid: String): Lecture<TexteLoi> = document({ it.texte }, uid, actualisation::texte)
+
+    /** Un des débats de la loi, téléchargé à la demande. `rang` : sa place dans la liste. */
+    suspend fun debat(uid: String, rang: Int): Lecture<Transcription> = document({ it.debats.getOrNull(rang)?.fichier }, uid, actualisation::debat)
+
+    private suspend fun <T : Any> document(
+        fichier: (Scrutin) -> String?, uid: String, lire: suspend (Dossier, String) -> T,
+    ): Lecture<T> = withContext(Dispatchers.Default) {
+        val nom = etat.first { it.charge }.scrutin(uid)?.second?.let(fichier) ?: return@withContext Lecture.Echec("Ce document n’est pas publié.")
         try {
-            val place = dao.debat(uid) ?: return@withContext LectureDebat.Echec("Ce débat n’est pas encore publié.")
-            val seance = derniereSeance?.takeIf { it.first == place.fichier }?.second
-                ?: actualisation.seance(ouvrirDossier(lireLien(LIEN_LECTURE)), place.fichier)
-            derniereSeance = place.fichier to seance
-            LectureDebat.Pret(Debat(seance, passage(place.debut, place.fin, seance.paroles.size)))
+            @Suppress("UNCHECKED_CAST") // un fichier est toujours lu de la même façon
+            val connu = documents[nom] as T?
+            Lecture.Pret(connu ?: lire(ouvrirDossier(lireLien(LIEN_LECTURE)), nom).also {
+                if (documents.size >= DOCUMENTS_GARDES) documents.clear()
+                documents[nom] = it
+            })
         } catch (e: ErreurPcloud) {
-            LectureDebat.Echec(e.message.orEmpty())
+            Lecture.Echec(e.message.orEmpty())
         }
     }
 

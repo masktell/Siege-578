@@ -8,21 +8,14 @@ class ModelesTest {
     @Test
     fun `un scrutin se lit, position nulle et champ inconnu compris`() {
         val s = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V10446"))
-        assertEquals("l'amendement n° 167 de Mme Officielle", s.titreOfficiel)
-        assertEquals("Le contexte.", s.fiche.contexteLoi)
-        assertEquals(listOf("ALPHA"), s.fiche.argumentsPour.single().groupes)
+        assertEquals("l'ensemble de la proposition de loi de Mme Officielle", s.titreOfficiel)
+        assertEquals("Le délai passe à ==10 ans==.", s.fiche.siPour)
+        assertEquals(listOf("ALPHA"), s.fiche.questions.single().oui.groupes)
+        assertEquals(Auteur("Le Gouvernement", ""), s.fiche.modifications.single().auteurs[1])
+        assertEquals(LienDebat("En commission, première lecture", "2026-12-01", F_DEBAT), s.debats[0])
         assertEquals(76, s.resultat.pour)
         assertEquals("pour", s.groupes[0].position)
         assertNull(s.groupes[2].position)
-    }
-
-    @Test
-    fun `une fiche ecrite autour d'un exemple se lit`() {
-        val f = FORMAT.decodeFromString<Scrutin>(scrutinExempleJson("VTANR5L17V10446")).fiche
-        assertEquals("Imaginez un **village isolé**.", f.situation)
-        assertEquals("Le délai passe à ==10 ans==.", f.siPour)
-        assertEquals("Du temps en plus", f.argumentsPour.single().accroche)
-        assertEquals("", f.quoi)
     }
 
     @Test

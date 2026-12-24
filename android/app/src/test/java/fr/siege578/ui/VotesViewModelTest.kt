@@ -5,11 +5,15 @@ import androidx.test.core.app.ApplicationProvider
 import fr.siege578.donnees.Actualisation
 import fr.siege578.donnees.Base
 import fr.siege578.donnees.Choix
+import fr.siege578.donnees.DEBAT_JSON
 import fr.siege578.donnees.Dossier
 import fr.siege578.donnees.ErreurPcloud
+import fr.siege578.donnees.F_DEBAT
+import fr.siege578.donnees.F_TEXTE
 import fr.siege578.donnees.GROUPES_JSON
 import fr.siege578.donnees.INDEX_JSON
 import fr.siege578.donnees.Raison
+import fr.siege578.donnees.TEXTE_JSON
 import fr.siege578.donnees.scrutinJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,6 +44,8 @@ class VotesViewModelTest {
         "groupes-3f2a9c1d7e40.json" to GROUPES_JSON,
         "VTANR5L17V10446-a1b2c3d4e5f6.json" to scrutinJson("VTANR5L17V10446"),
         "VTANR5L17V10331-0123456789ab.json" to scrutinJson("VTANR5L17V10331", "2026-12-03", "L2"),
+        F_TEXTE to TEXTE_JSON,
+        F_DEBAT to DEBAT_JSON,
     )
     private val dossier = object : Dossier {
         override fun lister(): Map<String, Long> {
@@ -109,6 +115,19 @@ class VotesViewModelTest {
         modele.annulerVote("VTANR5L17V10446")
         val etat = modele.attendre { it.votes.isEmpty() && it.accords.isEmpty() }
         assertEquals(2, etat.scrutins.size)
+    }
+
+    @Test
+    fun `texte et debats se lisent en ligne, puis restent en memoire`() = runBlocking {
+        val modele = rempli()
+        val uid = "VTANR5L17V10446"
+        assertEquals("proposition de loi sur les villages", (modele.texte(uid) as Lecture.Pret).contenu.titre)
+        assertEquals("2026-12-01", (modele.debat(uid, 0) as Lecture.Pret).contenu.date)
+        assertTrue(modele.debat(uid, 1) is Lecture.Echec) // annoncé, mais absent du dossier
+        assertTrue(modele.debat(uid, 9) is Lecture.Echec)
+        panne = true
+        assertTrue(modele.texte(uid) is Lecture.Pret && modele.debat(uid, 0) is Lecture.Pret)
+        assertEquals("Pas de connexion.", (modele.debat(uid, 1) as Lecture.Echec).raison)
     }
 
     @Test

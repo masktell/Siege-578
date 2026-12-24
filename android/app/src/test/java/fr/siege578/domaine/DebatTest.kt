@@ -1,18 +1,18 @@
 package fr.siege578.domaine
 
+import fr.siege578.donnees.DEBAT_JSON
 import fr.siege578.donnees.FORMAT
 import fr.siege578.donnees.Parole
-import fr.siege578.donnees.SEANCE_JSON
-import fr.siege578.donnees.Seance
+import fr.siege578.donnees.Transcription
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DebatTest {
-    private val seance = FORMAT.decodeFromString<Seance>(SEANCE_JSON)
+    private val debat = FORMAT.decodeFromString<Transcription>(DEBAT_JSON)
 
     @Test
     fun `les paroles deviennent titres, notes et interventions`() {
-        val (presidente, dupont) = seance.orateurs
+        val (presidente, dupont) = debat.orateurs
         assertEquals(
             listOf(
                 Bloc.Titre(0, "Article 1er", 2),
@@ -24,22 +24,21 @@ class DebatTest {
                 Bloc.Intervention(4, dupont, listOf("Merci (Applaudissements sur les bancs du groupe Alpha) à tous (vraiment).")),
                 Bloc.Note(5, "Les amendements n° 13 et 14 sont adoptés.", true),
             ),
-            blocs(seance),
+            blocs(debat),
         )
-        assertEquals(listOf(3), blocs(seance, 3..3).map { it.place })
-        val notes = Seance("S", emptyList(), listOf(Parole("(Les amendements ne sont pas adoptés.)"), Parole("(La séance est levée.)")))
-        assertEquals(listOf(false, null), blocs(notes).map { (it as Bloc.Note).adopte })
-    }
-
-    @Test
-    fun `une place hors de la seance est ignoree`() {
-        assertEquals(1 until 4, passage(1, 4, 6))
-        for ((debut, fin) in listOf(null to null, 1 to 7, 4 to 4, -1 to 2, 1 to null)) assertEquals(null, passage(debut, fin, 6))
+        val notes = mapOf(
+            "(Les amendements ne sont pas adoptés.)" to false, "(La séance est levée.)" to null,
+            "La commission rejette l’amendement." to false, "Suivant l’avis de la rapporteure, la commission adopte l’amendement." to true,
+            "La commission n’adopte pas l’amendement." to false, "L’amendement AS1 est retiré." to null,
+            "La commission rejette l’amendement AS1 et adopte l’amendement AS2." to null,
+        )
+        val lues = blocs(Transcription("", "", emptyList(), notes.keys.map { Parole(it) }))
+        assertEquals(notes.values.toList(), lues.map { (it as Bloc.Note).adopte })
     }
 
     @Test
     fun `seules les reactions de la salle sont reperees`() {
-        val texte = seance.paroles[4].texte
+        val texte = debat.paroles[4].texte
         assertEquals(listOf("(Applaudissements sur les bancs du groupe Alpha)"), reactions(texte).map { texte.substring(it) })
     }
 }
