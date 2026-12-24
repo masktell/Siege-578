@@ -80,7 +80,7 @@ Vous pouvez l'installer à tout moment, même longtemps après les premiers vote
 
 Quand une nouvelle version existe, un bandeau orange s'affiche en haut de l'accueil, jusqu'à ce que vous l'installiez :
 
-1. Touchez « Télécharger » dans le bandeau.
+1. Touchez « Télécharger » dans le bandeau. Le navigateur peut prévenir que le fichier est « potentiellement dangereux », car il ne vient pas du Play Store : touchez « Télécharger quand même ».
 2. Ouvrez le fichier téléchargé.
 3. Touchez « Mettre à jour ». Vos votes sont gardés.
 
