@@ -30,8 +30,13 @@ private const val UN_JOUR = 24 * 60
 private const val PETIT_MATIN = 6 * 60
 private const val VALIDITE_PROCHAINES = 30 * 60_000L
 
-/** Une séance ou une réunion filmée. `minute` : l'heure prévue, comptée depuis minuit ; nulle si elle n'est pas annoncée. */
-data class Diffusion(val flux: Int, val nom: String, val minute: Int?, val titre: String?, val sujets: List<String>) {
+/**
+ * Une séance ou une réunion filmée. `minute` : l'heure prévue, comptée depuis minuit ; nulle si elle n'est pas annoncée.
+ * `date` : le jour prévu, qui reste celui de la veille pour une séance de nuit.
+ */
+data class Diffusion(
+    val flux: Int, val nom: String, val minute: Int?, val titre: String?, val sujets: List<String>, val date: LocalDate? = null,
+) {
     val hemicycle: Boolean get() = flux == FLUX_HEMICYCLE
     val video: String get() = "$SITE/live/live$flux/playlist$flux.m3u8"
     val heure: String? get() = minute?.let { "%d h %02d".format(it / 60 % 24, it % 60) }
@@ -87,7 +92,8 @@ internal fun assembler(enCours: Set<Int>, programme: Programme, maintenant: Loca
     val duJour = programme.jour == null || programme.jour == maintenant.dayOfMonth
     // Une séance de nuit finit après minuit : son programme est encore celui de la veille.
     val veille = programme.jour == maintenant.minusDays(1).dayOfMonth && minute < PETIT_MATIN
-    val diffusions = if (duJour || veille) programme.diffusions else emptyList()
+    val date = maintenant.toLocalDate().minusDays(if (veille && !duJour) 1 else 0)
+    val diffusions = if (duJour || veille) programme.diffusions.map { it.copy(date = date) } else emptyList()
     val heure = if (veille && !duJour) minute + UN_JOUR else minute
     val directs = enCours.map { flux ->
         diffusions.filter { it.flux == flux && it.minute != null && it.minute <= heure + AVANCE }.maxByOrNull { it.minute!! }

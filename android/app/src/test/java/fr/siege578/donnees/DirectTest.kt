@@ -67,6 +67,8 @@ class DirectTest {
     fun `apres minuit, la seance de nuit garde son programme`() {
         assertEquals(listOf("Suite du logement"), direct(setOf(36), a(17, 0, 30)).enCours[0].sujets)
         assertEquals(emptyList<Diffusion>(), direct(setOf(36), a(17, 0, 30)).aVenir)
+        assertEquals(LocalDate.of(2026, 12, 16), direct(setOf(36), a(17, 0, 30)).enCours[0].date)
+        assertEquals(LocalDate.of(2026, 12, 16), direct(setOf(36), a(16, 22)).enCours[0].date)
     }
 
     @Test

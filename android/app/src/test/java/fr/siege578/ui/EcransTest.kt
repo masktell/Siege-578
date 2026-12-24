@@ -473,7 +473,7 @@ class EcransTest {
 
     @Test
     fun `la video d'un direct reste ouverte quand il se termine`() {
-        val d = Diffusion(36, "Séance dans l’hémicycle", 540, null, listOf("Un sujet"))
+        val d = Diffusion(36, "Séance dans l’hémicycle", 540, null, listOf("Un sujet"), LocalDate.of(2026, 12, 16))
         var lecture: Lecture<Direct> by mutableStateOf(Lecture.Pret(Direct(emptyList(), emptyList())))
         var video = ""
         page.setContent { EcranDiffusion(36, lecture, {}, {}) { adresse, _, _, _ -> video = adresse } }
@@ -481,6 +481,7 @@ class EcransTest {
         assertEquals("", video)
         lecture = Lecture.Pret(Direct(listOf(d), emptyList()))
         compte("Un sujet", 1)
+        compte("Prévu le 16/12/26 à 9 h 00", 1)
         assertEquals("https://videos.assemblee-nationale.fr/live/live36/playlist36.m3u8", video)
         lecture = Lecture.Pret(Direct(emptyList(), emptyList()))
         compte("Ce direct vient de se terminer.", 1)

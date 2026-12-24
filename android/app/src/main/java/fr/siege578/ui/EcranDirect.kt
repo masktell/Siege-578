@@ -108,7 +108,7 @@ fun EcranDiffusion(
             )
             Titre(diffusion.nom)
             diffusion.titre?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            diffusion.heure?.let { Discret("Prévu à $it") }
+            diffusion.heure?.let { heure -> Discret("Prévu " + diffusion.date?.let { "le ${dateCourte(it.toString())} " }.orEmpty() + "à $heure") }
             if (diffusion.sujets.isNotEmpty()) {
                 Section("Au programme")
                 Sujets(diffusion.sujets)
