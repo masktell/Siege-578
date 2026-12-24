@@ -45,6 +45,10 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 🔎 **Chercher une loi, un parti ou un député.**
 - ❓ **Trouver une réponse** : la page « Aide » est dans le menu.
 
+<img src="docs/images/direct.png" alt="La page Direct. Pendant une séance : ce qui est filmé en ce moment, avec un bouton « Regarder », puis la suite de la journée. Quand rien n'est filmé : la date et le programme de la prochaine séance." width="640">
+
+*La page « Direct », avec le programme du 16/12/26 à gauche.*
+
 ## Comment ça marche ?
 
 Personne n'écrit ces pages à la main. Voici le trajet d'une loi, depuis l'Assemblée nationale jusqu'à votre téléphone :
