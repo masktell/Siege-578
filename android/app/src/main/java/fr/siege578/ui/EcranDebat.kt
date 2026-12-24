@@ -42,6 +42,9 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import fr.siege578.domaine.Bloc
 import fr.siege578.domaine.blocs
 import fr.siege578.domaine.duree
@@ -74,13 +77,20 @@ fun EcranDebat(
     val pleinEcran = demande != null && couche
     fun coucher(oui: Boolean) {
         activite?.requestedOrientation =
-            if (oui) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            if (oui) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     }
-    DisposableEffect(Unit) { onDispose { coucher(false) } }
-    BackHandler(pleinEcran) {
-        saut = null
-        coucher(false)
+    DisposableEffect(activite) {
+        onDispose { activite?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
+    DisposableEffect(activite, pleinEcran) {
+        val barres = activite?.window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        if (pleinEcran) {
+            barres?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            barres?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { if (pleinEcran) barres?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+    BackHandler(pleinEcran) { coucher(false) }
 
     Column(Modifier.fillMaxSize()) {
         if (!pleinEcran) {
