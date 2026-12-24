@@ -47,7 +47,7 @@ class Actualisation(private val dao: VotesDao) {
         dao.appliquer(
             nouveaux + reclasses,
             votes,
-            groupes.map { (ref, g) -> GroupeEntite(ref, g.nom, g.sigle, g.couleur) },
+            groupes.map { (ref, g) -> GroupeEntite(ref, g.nom, g.sigle, g.couleur, g.suite, g.disparu) },
             attendus.map { (_, s) -> s.uid }.toSet(),
         )
         val attente = attendus.filter { (_, s) -> s.uid !in gardes }.groupingBy { (_, s) -> s.date }.eachCount()

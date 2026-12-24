@@ -54,8 +54,9 @@ data class LoiIndex(
 @Serializable
 data class ScrutinIndex(val uid: String, val fichier: String, val date: String, val categorie: String? = null)
 
+/** `suite` : le groupe actuel qui continue celui-ci, après un changement de nom. `disparu` : rien ne le continue. */
 @Serializable
-data class GroupeInfo(val nom: String, val sigle: String, val couleur: String)
+data class GroupeInfo(val nom: String, val sigle: String, val couleur: String, val suite: String? = null, val disparu: Boolean = false)
 
 /** Le vote final d'une loi, et la page qui l'explique. `texte` et `debats` nomment des fichiers lus en ligne. */
 @Serializable

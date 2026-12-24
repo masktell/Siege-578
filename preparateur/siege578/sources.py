@@ -178,6 +178,17 @@ def lire_votes(zip_: Path, uids: set[str]) -> dict[str, VotesDeputes]:
         }
 
 
+def lire_tous_les_votes(zip_: Path) -> list[VotesDeputes]:
+    """Vote de chaque député à tous les scrutins, du plus ancien au plus récent."""
+    votes = []
+    with zipfile.ZipFile(zip_) as z:
+        for nom in z.namelist():
+            if nom.endswith(".json"):
+                brut = json.loads(z.read(nom))["scrutin"]
+                votes.append((int(brut["numero"]), _votes(brut)))
+    return [v for _, v in sorted(votes, key=lambda e: e[0])]
+
+
 def _morceaux(element: ET.Element):
     yield element.text or ""
     for enfant in element:

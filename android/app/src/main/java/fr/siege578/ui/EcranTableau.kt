@@ -123,7 +123,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
             )
         }
         for (c in classements) {
-            val rangs = c.rangs(s)
+            val rangs = c.rangs(s).filter { c.deputes || it.id !in etat.caches }
             val ouvert = c.titre in ouverts
             item(key = c.titre) {
                 EnteteVolet(c.titre, null, ouvert, Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
@@ -188,9 +188,10 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
         "Voir les lois à voter" to onVoter,
     )
     var tous by rememberSaveable { mutableStateOf(false) }
+    val accords = etat.accords.filter { it.organeRef !in etat.caches }
     // À égalité avec le dernier montré, un parti l'est aussi.
-    val limite = etat.accords.getOrNull(PLUS_PROCHES - 1)?.taux ?: 0
-    val proches = etat.accords.takeWhile { it.taux >= limite }
+    val limite = accords.getOrNull(PLUS_PROCHES - 1)?.taux ?: 0
+    val proches = accords.takeWhile { it.taux >= limite }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
         item(key = "titre") {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -205,10 +206,10 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
                 )
             }
         }
-        items(if (tous) etat.accords else proches, key = { it.organeRef }) { LigneAccord(it, etat.groupes[it.organeRef]) { onGroupe(it.organeRef) } }
-        if (proches.size < etat.accords.size) item(key = "tous") {
+        items(if (tous) accords else proches, key = { it.organeRef }) { LigneAccord(it, etat.groupes[it.organeRef]) { onGroupe(it.organeRef) } }
+        if (proches.size < accords.size) item(key = "tous") {
             TextButton({ tous = !tous }, Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp)) {
-                Text(if (tous) "Voir moins" else "Voir les ${etat.accords.size} partis")
+                Text(if (tous) "Voir moins" else "Voir les ${accords.size} partis")
             }
         }
         item(key = "suite") {
@@ -237,7 +238,9 @@ private const val PLUS_PROCHES = 3
 
 @Composable
 private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
-    val categories = remember(etat.votes, etat.scrutins) { accordsParCategorie(etat.votes, etat.scrutins) }
+    val categories = remember(etat.votes, etat.scrutins, etat.caches) {
+        accordsParCategorie(etat.votes, etat.scrutins).map { c -> c.copy(accords = c.accords.filter { it.organeRef !in etat.caches }) }
+    }
     var ouvertes by rememberSaveable { mutableStateOf(listOf<String>()) }
     val parts = remember(etat.votes, etat.scrutins) { parCategorie(etat.scrutins.filter { it.uid in etat.votes }).mapValues { it.value.size } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {

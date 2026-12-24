@@ -96,13 +96,19 @@ def test_la_position_annoncee_par_la_source_est_ignoree():
 
 def test_fichier_des_groupes():
     autre = Groupe("PO2", "Autre", "A", "#000000")
-    nom, contenu = fichier_groupes([autre, RN], {"PO845401", "PO0"})
+    nom, contenu = fichier_groupes([autre, RN], {"PO845401", "PO0"}, {}, {"PO845401", "PO2"})
     assert nom == f"groupes-{empreinte(contenu)}.json"
     assert json.loads(contenu) == {
         "PO845401": {"nom": "Rassemblement National", "sigle": "RN", "couleur": "#313567"},
-        "PO0": {"nom": "Ancien groupe", "sigle": "?", "couleur": "#8D949A"},
+        "PO0": {"nom": "Ancien groupe", "sigle": "?", "couleur": "#8D949A", "disparu": True},
     }
-    assert fichier_groupes([RN, autre], {"PO0", "PO845401"})[0] == nom
+    assert fichier_groupes([RN, autre], {"PO0", "PO845401"}, {}, {"PO845401", "PO2"})[0] == nom
+
+
+def test_un_groupe_renomme_mene_au_nouveau():
+    contenu = json.loads(fichier_groupes([RN], {"PO1"}, {"PO1": "PO845401"}, {"PO845401"})[1])
+    assert contenu["PO1"]["suite"] == "PO845401" and "disparu" not in contenu["PO1"]
+    assert contenu["PO845401"] == {"nom": "Rassemblement National", "sigle": "RN", "couleur": "#313567"}
 
 
 def publie(loi, titre, jour, fichier):

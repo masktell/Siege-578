@@ -37,7 +37,11 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val dao = Base.ouvrir(applicationContext).votes()
-                VotesViewModel(dao, Actualisation(dao))
+                val reglages = getSharedPreferences("reglages", MODE_PRIVATE)
+                VotesViewModel(
+                    dao, Actualisation(dao), disparusVisibles = reglages.getBoolean("disparus", false),
+                    retenirDisparus = { reglages.edit { putBoolean("disparus", it) } },
+                )
             }
         }
     }

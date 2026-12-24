@@ -6,6 +6,7 @@ import fr.siege578.domaine.Accord
 import fr.siege578.domaine.Depute
 import fr.siege578.domaine.Details
 import fr.siege578.domaine.ErreurImport
+import fr.siege578.domaine.Partis
 import fr.siege578.domaine.Statistiques
 import fr.siege578.domaine.annuaire
 import fr.siege578.domaine.calculerAccords
@@ -70,7 +71,17 @@ data class EtatApp(
     val deputes: Details = emptyMap(),
     val annuaire: List<Depute> = emptyList(),
     val statistiques: Statistiques = Statistiques(),
+    /** Choisi dans les paramètres. */
+    val disparusVisibles: Boolean = false,
 ) {
+    /** Partis disparus présents dans au moins un scrutin. */
+    val disparus: Set<String> by lazy {
+        scrutins.flatMap { s -> s.groupes.map { it.organeRef } }.filter { groupes[it]?.disparu == true }.toSet()
+    }
+
+    /** Absents des listes et des classements ; le détail d'un vote et les pages ouvertes depuis lui les montrent toujours. */
+    val caches: Set<String> get() = if (disparusVisibles) emptySet() else disparus
+
     /** Du vote le plus récent au plus ancien, toutes lois mêlées. */
     val scrutins: List<Scrutin> by lazy {
         lois.flatMap { it.scrutins }.sortedWith(compareByDescending<Scrutin> { it.date }.thenByDescending { it.uid })
@@ -96,9 +107,9 @@ data class EtatApp(
         return (ordre.drop(place + 1) + ordre.take(place.coerceAtLeast(0))).firstOrNull { it !in votes }
     }
 
-    /** Groupes présents dans au moins un scrutin. */
+    /** Groupes à montrer, présents dans au moins un scrutin. */
     val partis: List<GroupeEntite> by lazy {
-        scrutins.flatMap { s -> s.groupes.map { it.organeRef } }.distinct().mapNotNull(groupes::get).sortedBy { it.nom }
+        scrutins.flatMap { s -> s.groupes.map { it.organeRef } }.distinct().filter { it !in caches }.mapNotNull(groupes::get).sortedBy { it.nom }
     }
 
     fun scrutin(uid: String): Pair<LoiVotes, Scrutin>? =
@@ -120,7 +131,11 @@ class VotesViewModel(
     private val actualisation: Actualisation,
     private val ouvrirDossier: (LienPcloud) -> Dossier = { ClientPcloud(it) },
     private val assemblee: DirectAssemblee = DirectAssemblee(),
+    disparusVisibles: Boolean = false,
+    private val retenirDisparus: (Boolean) -> Unit = {},
 ) : ViewModel() {
+    private val disparusVisibles = MutableStateFlow(disparusVisibles)
+
     private data class Activite(
         val enCours: Boolean = false, val message: Message? = null, val attente: Map<String, Int>? = null,
     )
@@ -137,9 +152,10 @@ class VotesViewModel(
     private val documents = ConcurrentHashMap<String, Any>()
 
     private val contenu = combine(dao.scrutins(), dao.votes(), dao.groupes(), dao.details()) { lignes, votesLus, groupes, details ->
-        val lus = lignes.map { it to it.lire() }
+        val partis = Partis(groupes)
+        val lus = lignes.map { it to partis.actuel(it.lire()) }
         val votes = votesLus.mapNotNull { v -> Choix.deCode(v.choix)?.let { v.scrutinUid to it } }.toMap()
-        val deputes = details.associate { d -> d.uid to this.lus.getOrPut(d.fichier) { d.lire().deputes } }
+        val deputes = details.associate { d -> d.uid to partis.actuels(this.lus.getOrPut(d.fichier) { d.lire().deputes }) }
         val nonInscrits = groupes.filter { it.sigle == "NI" }.map { it.organeRef }.toSet()
         EtatApp(
             charge = true,
@@ -148,7 +164,7 @@ class VotesViewModel(
                 LoiVotes(id, votesLoi.first().first.loiTitre, votesLoi.map { it.second })
             },
             votes = votes,
-            groupes = groupes.associateBy { it.organeRef },
+            groupes = partis.groupes,
             accords = calculerAccords(votes, lus.map { it.second }),
             deputes = deputes,
             annuaire = annuaire(lus.map { it.second }, deputes),
@@ -156,8 +172,8 @@ class VotesViewModel(
         )
     }.flowOn(Dispatchers.Default)
 
-    val etat: StateFlow<EtatApp> = combine(contenu, activite) { c, a ->
-        c.copy(enCours = a.enCours, message = a.message, attente = a.attente)
+    val etat: StateFlow<EtatApp> = combine(contenu, activite, this.disparusVisibles) { c, a, visibles ->
+        c.copy(enCours = a.enCours, message = a.message, attente = a.attente, disparusVisibles = visibles)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EtatApp())
 
     init {
@@ -240,6 +256,11 @@ class VotesViewModel(
         } catch (_: IOException) {
             if (depuisZero || _direct.value !is Lecture.Pret) _direct.value = Lecture.Echec("Le site de l’Assemblée ne répond pas. Vérifiez la connexion.")
         }
+    }
+
+    fun montrerDisparus(visibles: Boolean) {
+        disparusVisibles.value = visibles
+        retenirDisparus(visibles)
     }
 
     suspend fun exporterVotes(): String = exporter(dao.votes().first())

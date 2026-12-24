@@ -4,12 +4,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -17,9 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,13 +54,21 @@ private fun Page(titre: String, onRetour: () -> Unit, contenu: @Composable () ->
 }
 
 @Composable
-fun EcranParametres(onRetour: () -> Unit) =
+fun EcranParametres(etat: EtatApp, onDisparus: (Boolean) -> Unit, onRetour: () -> Unit) =
     Page("Paramètres", onRetour) {
         OutlinedTextField(
             LIEN_LECTURE, {}, Modifier.fillMaxWidth(), readOnly = true,
             label = { Text("Dossier pCloud des fiches") },
             supportingText = { Text("L’application y lit les fiches. Vos votes n’y sont jamais envoyés.") },
         )
+        if (etat.disparus.isNotEmpty()) Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(etat.disparusVisibles, role = Role.Checkbox, onValueChange = onDisparus),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(etat.disparusVisibles, null)
+            Text("Afficher les partis disparus", style = MaterialTheme.typography.bodyLarge)
+        }
         val contexte = LocalContext.current
         val version = remember { contexte.packageManager.getPackageInfo(contexte.packageName, 0).versionName }
         Text(
@@ -70,6 +84,7 @@ private val AIDE = listOf(
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
     "Je me suis trompé de vote" to "Touchez «\u00A0Annuler\u00A0» juste après. Plus tard, ouvrez la loi dans «\u00A0Mes votes\u00A0», puis touchez «\u00A0Modifier\u00A0».",
     "Comment sont calculés mes accords avec les partis\u00A0?" to "Avec vos votes pour et contre seulement. Quand vous vous abstenez, vous ne prenez pas position\u00A0: cette loi ne compte pas.",
+    "Et si un parti change de nom\u00A0?" to "Ses votes d’avant et d’après sont réunis sous son nom actuel. Un parti qui n’existe plus sort du bilan et de la recherche\u00A0; une case pour le revoir apparaît alors dans les paramètres.",
     "Que montre la page Direct\u00A0?" to "Ce que l’Assemblée filme en ce moment, dans l’hémicycle et en commission. Hors des séances, elle annonce la prochaine. Un direct a besoin d’une connexion\u00A0: comptez environ 340\u00A0Mo par heure.",
     "Qui écrit ces pages\u00A0?" to "Une intelligence artificielle, à partir des documents de l’Assemblée nationale. Une erreur reste possible\u00A0: le texte de loi est là pour vérifier, et tous les débats après votre vote.",
     "Qui voit mes votes\u00A0?" to "Personne\u00A0: ils restent sur ce téléphone. «\u00A0Sauvegarde\u00A0», dans le menu, en fait une copie.",

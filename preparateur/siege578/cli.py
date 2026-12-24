@@ -24,13 +24,14 @@ from .historique import Historique, Pages, assembler, seances
 from .lots import Requete, avancer, pretes
 from .modeles import Acteurs, Depute, Groupe, Scrutin
 from .noms import normaliser
+from .partis import successeurs
 from .pcloud import Depot, DepotPcloud, ErreurDepot
 from .publication import (
     en_json, fichier_debat, fichier_groupes, fichier_index, fichier_scrutin, fichier_texte, horodatage, lignes_votes,
 )
 from .sources import (
-    ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_votes, noms_des_comptes_rendus,
-    telecharger,
+    ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_tous_les_votes, lire_votes,
+    noms_des_comptes_rendus, telecharger,
 )
 from .transcriptions import COMMISSION, Annuaire
 from .videos import adresses_videos
@@ -309,7 +310,10 @@ def _publier(
         }
     if not finies:
         return {}
-    nom_groupes, contenu = fichier_groupes([Groupe(organe_ref=ref, **g) for ref, g in etat.groupes.items()], refs)
+    nom_groupes, contenu = fichier_groupes(
+        [Groupe(organe_ref=ref, **g) for ref, g in etat.groupes.items()], refs,
+        successeurs(lire_tous_les_votes(dossier / "scrutins.zip"), personnes.deputes), set(personnes.acteurs.groupes),
+    )
     if nom_groupes != etat.fichier_groupes:
         fichiers.append((nom_groupes, contenu))
     depot.deposer_lot(fichiers)

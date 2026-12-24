@@ -124,7 +124,7 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
 }
 ```
 
-**`groupes-EMPREINTE.json`** : pour chaque identifiant de groupe, son nom, son sigle et sa couleur. Un groupe dissous apparaît comme « Ancien groupe ».
+**`groupes-EMPREINTE.json`** : pour chaque identifiant de groupe, son nom, son sigle et sa couleur. L'Assemblée donne un nouvel identifiant à un groupe qui change de nom : `suite` mène alors au groupe actuel, et l'application réunit leurs votes sous le nouveau nom. Un groupe en continue un autre s'il apparaît après son dernier vote et s'ils ont en commun plus de la moitié de leurs membres (`partis.py`). `disparu` signale un groupe qui n'existe plus et que rien ne continue. Les deux champs sont absents pour un groupe actuel, et un groupe dont le nom n'a jamais été lu s'appelle « Ancien groupe ».
 
 ```json
 { "PO000000": { "nom": "...", "sigle": "...", "couleur": "#RRGGBB" } }

@@ -1,5 +1,8 @@
 package fr.siege578.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -217,7 +220,8 @@ class EcransTest {
 
     @Test
     fun `le lien du dossier se lit dans les parametres sans pouvoir etre change`() {
-        page.setContent { EcranParametres(onRetour = {}) }
+        page.setContent { EcranParametres(vote, onDisparus = {}, onRetour = {}) }
+        compte("partis disparus", 0) // aucun parti n'a disparu
         page.onNodeWithText(LIEN_LECTURE).assertExists().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.SetText))
         assertEquals(HOTE_EUROPE, lireLien(LIEN_LECTURE).hote)
     }
@@ -411,7 +415,7 @@ class EcransTest {
         }
         page.setContent {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalUriHandler provides navigateur) {
-                androidx.compose.foundation.layout.Column {
+                Column {
                     BarreAccueil("Bilan", listOf("Sauvegarde" to {}, "Crédits" to { ouverts += "crédits" }))
                     EcranCredits {}
                 }
@@ -558,6 +562,24 @@ class EcransTest {
         page.onNode(hasSetTextAction()).performTextInput("vtanr5")
         page.onNodeWithText("Titre simple VTANR5L17V10446").performClick()
         assertEquals(listOf("PA1", "VTANR5L17V10446"), touches)
+    }
+
+    @Test
+    fun `un parti disparu ne revient dans les listes que si la case est cochee`() {
+        val disparu = vote.copy(groupes = groupes + ("PO1" to groupes.getValue("PO1").copy(disparu = true)))
+        var etat by mutableStateOf(disparu)
+        page.setContent {
+            Column {
+                Box(Modifier.weight(1f)) { EcranParametres(etat, onDisparus = { etat = etat.copy(disparusVisibles = it) }) {} }
+                Box(Modifier.weight(1f)) { EcranRecherche(etat, {}, {}) }
+            }
+        }
+        compte("Groupe Alpha", 0)
+        compte("Groupe Bêta", 1)
+        page.onNodeWithText("Afficher les partis disparus").performClick()
+        compte("Groupe Alpha", 1)
+        page.onNodeWithText("Afficher les partis disparus").performClick()
+        compte("Groupe Alpha", 0)
     }
 
     @Test

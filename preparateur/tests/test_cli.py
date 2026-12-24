@@ -388,7 +388,7 @@ def test_un_groupe_disparu_garde_son_nom(monde):
     monde.lancer()
     assert monde.depot.contenu("groupes") == {
         "PO845401": {"nom": "Rassemblement National", "sigle": "RN", "couleur": "#313567"},
-        "PO800490": {"nom": "Ancien nom", "sigle": "AN", "couleur": "#112233"},
+        "PO800490": {"nom": "Ancien nom", "sigle": "AN", "couleur": "#112233", "disparu": True},
     }
 
 

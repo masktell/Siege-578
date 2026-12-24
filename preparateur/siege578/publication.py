@@ -154,9 +154,17 @@ def fichier_debat(uid: str, rang: int, t: Transcription, acteurs: Acteurs, annua
     )
 
 
-def fichier_groupes(groupes: list[Groupe], refs: set[str]) -> tuple[str, bytes]:
+def fichier_groupes(groupes: list[Groupe], refs: set[str], suites: dict[str, str], actifs: set[str]) -> tuple[str, bytes]:
+    """`suite` : le groupe actuel qui continue celui-ci. `disparu` : le groupe n'existe plus et rien ne le continue."""
     connus = {g.organe_ref: {"nom": g.nom, "sigle": g.sigle, "couleur": g.couleur} for g in groupes}
-    return _nommer("groupes", {ref: connus.get(ref, GROUPE_INCONNU) for ref in refs})
+
+    def sort(ref: str) -> dict:
+        if ref in suites:
+            return {"suite": suites[ref]}
+        return {} if ref in actifs else {"disparu": True}
+
+    cites = refs | {suites[ref] for ref in refs if ref in suites}
+    return _nommer("groupes", {ref: connus.get(ref, GROUPE_INCONNU) | sort(ref) for ref in cites})
 
 
 def fichier_index(publies: dict[str, dict], groupes: str, maintenant: datetime) -> tuple[str, bytes]:

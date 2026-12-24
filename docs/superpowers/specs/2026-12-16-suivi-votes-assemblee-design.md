@@ -184,9 +184,7 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
    - Un message clair s'affiche en cas de problème : lien supprimé ou expiré (installer la dernière version), dossier sans fiches, pas de connexion.
 5. **Mes votes** (écran séparé des Paramètres) : exporter ses votes dans un fichier JSON enregistré sur l'appareil, à l'endroit choisi, et importer un tel fichier. Rien n'est envoyé sur le réseau. Le lien pCloud n'est jamais dans ce fichier.
-6. **Prompts** (à venir) : tous les prompts envoyés à Claude (rédaction, correction) sont lisibles dans l'application, modifiables, et réinitialisables au texte d'origine.
-   - Un prompt modifié ne vaut que pour les fiches suivantes. Les contrôles automatiques de neutralité restent actifs.
-7. **Détail des votes**. Visible seulement après son propre vote.
+6. **Détail des votes**. Visible seulement après son propre vote.
    - **Hémicycle** : le dessin des sièges, comme sur le site de l'Assemblée, chaque siège coloré selon le vote.
    - **Liste nominative** : le vote de chaque député (pour, contre, abstention, n'a pas voté).
    - **Recherche** par loi, par groupe ou par député : tous ses votes, parmi tous les scrutins de l'application.
@@ -197,34 +195,34 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
    - Présences vérifiées le 2026-12-23 dans l'agenda officiel (`vp/reunions/Agenda.json.zip`) : 3 755 réunions de commission ont une liste de présents, aucune des 1 241 séances publiques. L'application affiche donc seulement « Non-votant ».
    - Position des sièges : relevée sur le plan officiel du site (`/dyn/vos-deputes/hemicycle`), dont les numéros sont ceux de `numPlace`. Les 574 députés y ont une place.
    - Une page par député et par groupe : taux d'accord, votes identiques et différents par catégorie, nombre de pour, de contre et d'abstentions ou non-votes, puis les listes de votes.
-8. **Charte graphique** : thème sombre « cyber supervision », sérieux mais pas neutre.
+7. **Charte graphique** : thème sombre « cyber supervision », sérieux mais pas neutre.
    - Code couleur à la place du texte : vert pour, rouge contre, gris abstention. Une description reste disponible pour les lecteurs d'écran. Avant le vote, les trois boutons gardent la même couleur, pour n'en favoriser aucun.
    - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Sur la page d'un parti ou d'un député, une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).
    - Tout ce qui se touche fait au moins 48 dp de haut. Le nom accompagne toujours l'icône d'une page.
-9. **Téléchargement** : le README donne un lien vers le dernier APK, publié dans les « Releases » du dépôt et mis à jour à chaque version.
+8. **Téléchargement** : le README donne un lien vers le dernier APK, publié dans les « Releases » du dépôt et mis à jour à chaque version.
    - À chaque ouverture, l'application demande à GitHub le nom de la dernière version publiée. Si elle est plus récente, un bandeau orange la propose en haut de l'accueil ; « Télécharger » ouvre le lien de l'APK dans le navigateur.
    - La version trouvée est retenue sur le téléphone : le bandeau reste, même sans réseau, jusqu'à l'installation.
-10. **Évolution des partis** (à venir) :
-   - Un député peut changer de groupe : chaque vote garde le groupe du jour (déjà en place), sa page suit la personne.
-   - Un groupe qui change seulement de nom reste le même : nouveau nom affiché, historique conservé (comme le FN devenu RN).
-   - Un groupe sans prédécesseur est un nouveau groupe. Un groupe disparu n'est plus affiché, sauf si une case « Afficher les partis disparus » est cochée.
-   - Constat : l'Assemblée donne un nouvel identifiant à un groupe renommé ou recréé, et le champ `organePrecedentRef` est vide. Exemple : `PO847173` (jusqu'au 2025-07-10) puis `PO872880` (UDR, depuis le 2025-09-08), 15 députés communs sur 16.
-11. **Images** : la photo officielle sur la page d'un député, prise à la volée sur le site de l'Assemblée (`/dyn/static/tribun/17/photos/carre/NUMERO.jpg`) et jamais enregistrée. Aucun logo de groupe n'y est publié : la page d'un parti montre seulement son nom.
-12. **Hémicycle en 3D** : les vraies places, vues de trois quarts à l'ouverture, sièges colorés selon le vote. Un doigt fait tourner la salle, deux doigts l'agrandissent. C'est la salle réelle (colonnes, balcon, galeries, tapisserie, tribune) d’après de vraies photos libres ; les murs disparaissent vus de dessus ou de dos ; les non-votants gardent le velours rouge sombre.
-13. **Statistiques** : trois vues dans le bilan. « Moi » montre les trois partis les plus proches et ceux à égalité, puis tous à la demande ; le calcul est expliqué dans un menu déroulant. « Domaine par domaine » donne la part de chaque catégorie dans les votes (un camembert) et, pour chacune, les partis du plus proche au plus éloigné ; « Partis » et « Députés » les classent : le plus d'abstentions et de non-votes, les votes contre leur propre groupe, la cohésion des groupes. Les pages d’un parti et d’un député et la recherche portent elles aussi sur tous les votes de l’application ; un texte pas encore voté y figure sans le choix du parti ou du député, et chaque ligne de classement écrit son calcul en toutes lettres.
+9. **Évolution des partis** :
+   - Un député peut changer de groupe : chaque vote garde le groupe du jour, sa page suit la personne.
+   - Un groupe qui change seulement de nom reste le même : ses votes d'avant et d'après sont réunis sous le nom actuel.
+   - L'Assemblée donne un nouvel identifiant à un groupe renommé, sans lien avec l'ancien. Le robot le reconnaît à ses membres : le nouveau groupe apparaît après le dernier vote de l'ancien, et plus de la moitié des membres de chacun ont appartenu aux deux. Exemple : `PO847173` (jusqu'au 10/07/25) puis `PO872880` (UDR, depuis le 08/09/25), 15 membres communs, sur 16 et 17.
+   - Un groupe disparu que rien ne continue sort du bilan, des classements et de la recherche. La case « Afficher les partis disparus » des Paramètres le fait revenir ; elle n'apparaît que s'il en existe un. Le détail d'un vote le montre toujours.
+10. **Images** : la photo officielle sur la page d'un député, prise à la volée sur le site de l'Assemblée (`/dyn/static/tribun/17/photos/carre/NUMERO.jpg`) et jamais enregistrée. Aucun logo de groupe n'y est publié : la page d'un parti montre seulement son nom.
+11. **Hémicycle en 3D** : les vraies places, vues de trois quarts à l'ouverture, sièges colorés selon le vote. Un doigt fait tourner la salle, deux doigts l'agrandissent. C'est la salle réelle (colonnes, balcon, galeries, tapisserie, tribune) d’après de vraies photos libres ; les murs disparaissent vus de dessus ou de dos ; les non-votants gardent le velours rouge sombre.
+12. **Statistiques** : trois vues dans le bilan. « Moi » montre les trois partis les plus proches et ceux à égalité, puis tous à la demande ; le calcul est expliqué dans un menu déroulant. « Domaine par domaine » donne la part de chaque catégorie dans les votes (un camembert) et, pour chacune, les partis du plus proche au plus éloigné ; « Partis » et « Députés » les classent : le plus d'abstentions et de non-votes, les votes contre leur propre groupe, la cohésion des groupes. Les pages d’un parti et d’un député et la recherche portent elles aussi sur tous les votes de l’application ; un texte pas encore voté y figure sans le choix du parti ou du député, et chaque ligne de classement écrit son calcul en toutes lettres.
    - Les classements portent sur tous les scrutins présents dans l'application, que l'utilisateur y ait voté ou non. Le calcul se fait sur le téléphone.
    - Les non-inscrits ne forment pas un groupe : ni cohésion, ni « vote différent de leur groupe ». Présider l'Assemblée ou la séance n'est pas compté comme un non-vote.
-14. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
-15. **Débats** : la liste datée des réunions de commission et des séances consacrées à la loi. Chacune s'ouvre en entier, mise en forme : orateurs à la couleur de leur groupe, amendements adoptés en vert, rejetés en rouge. Visible seulement après le vote. Lue en ligne.
+13. **Annuler un vote** : le scrutin redevient « à voter » ; résultat et positions se cachent de nouveau.
+14. **Débats** : la liste datée des réunions de commission et des séances consacrées à la loi. Chacune s'ouvre en entier, mise en forme : orateurs à la couleur de leur groupe, amendements adoptés en vert, rejetés en rouge. Visible seulement après le vote. Lue en ligne.
    - Une séance filmée a un bouton « Voir la vidéo de ce débat » : la vidéo s'ouvre en haut, là où la loi commence à être débattue. Un repère de temps à côté des prises de parole y mène.
    - Téléphone couché, ou avec le bouton du lecteur, la vidéo prend tout l'écran. Elle ne démarre jamais seule, et reste en qualité légère sur un réseau mobile.
    - La vidéo est lue sur le site de l'Assemblée. Retirée du site, elle laisse un message ; le débat écrit reste.
-16. **Aide** : une page de questions et réponses, dans le menu.
-17. **Direct** : ce que l'Assemblée filme en ce moment, l'hémicycle d'abord, puis les commissions. « Regarder » ouvre la vidéo en haut de la page, avec le programme dessous ; le plein écran est celui des débats.
+15. **Aide** : une page de questions et réponses, dans le menu.
+16. **Direct** : ce que l'Assemblée filme en ce moment, l'hémicycle d'abord, puis les commissions. « Regarder » ouvre la vidéo en haut de la page, avec le programme dessous ; le plein écran est celui des débats.
    - Sans direct, la page le dit, puis annonce la suite de la journée ou la prochaine séance dans l'hémicycle.
    - Sources, sur `videos.assemblee-nationale.fr` : `live/live.txt` (une ligne par caméra qui diffuse, `36` pour l'hémicycle ; vide sans direct), `php/getedito.php` (programme du jour en XML : heure, caméra, sujet), `live/liveNN/playlistNN.m3u8` (la vidéo). La vidéo d'une séance finie répond encore : seul `live.txt` dit si un direct est en cours. Prochaines séances : page `dyn/seance-publique` du site de l'Assemblée.
    - La liste est relue toutes les minutes tant que la page est à l'écran. Rien n'est enregistré sur le téléphone.
-18. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
+17. **Texte de loi** : le texte complet, noir sur une page blanche, comme un document imprimé, avec un menu pour aller à un article. Visible avant le vote. Lu en ligne.
 
 **Partage de l'APK** : l'APK peut être donné à d'autres personnes.
 - L'APK contient le lien de lecture des fiches, mais ni lien de dépôt, ni clé, ni donnée personnelle.

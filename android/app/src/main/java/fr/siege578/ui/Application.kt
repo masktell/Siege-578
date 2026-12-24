@@ -147,7 +147,7 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Chaque onglet garde aussi son filtre et sa position.
             pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { when {
-                page == PARAMETRES -> EcranParametres(retour)
+                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, retour)
                 page == CREDITS -> EcranCredits(retour)
                 page == AIDE -> EcranAide(retour)
                 page == DOMAINES -> EcranDomaines(etat, { ouvrir(GROUPE + it) }, retour)

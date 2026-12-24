@@ -1,6 +1,7 @@
 package fr.siege578.donnees
 
 import android.content.Context
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -28,8 +29,16 @@ data class ScrutinEntite(
     fun lire(): Scrutin = FORMAT.decodeFromString(json)
 }
 
+/** `suite` et `disparu` : voir [GroupeInfo]. */
 @Entity(tableName = "groupe")
-data class GroupeEntite(@PrimaryKey val organeRef: String, val nom: String, val sigle: String, val couleur: String)
+data class GroupeEntite(
+    @PrimaryKey val organeRef: String,
+    val nom: String,
+    val sigle: String,
+    val couleur: String,
+    val suite: String? = null,
+    @ColumnInfo(defaultValue = "0") val disparu: Boolean = false,
+)
 
 /** Vote de l'utilisateur. Sans lien imposé avec la fiche : il lui survit toujours. */
 @Entity(tableName = "vote")
@@ -104,7 +113,7 @@ interface VotesDao {
 
 @Database(
     entities = [ScrutinEntite::class, GroupeEntite::class, VoteEntite::class, DetailEntite::class],
-    version = 3,
+    version = 4,
 )
 abstract class Base : RoomDatabase() {
     abstract fun votes(): VotesDao
@@ -122,7 +131,15 @@ abstract class Base : RoomDatabase() {
             }
         }
 
+        val DE_3_A_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE groupe ADD COLUMN suite TEXT")
+                db.execSQL("ALTER TABLE groupe ADD COLUMN disparu INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun ouvrir(contexte: Context): Base =
-            Room.databaseBuilder(contexte.applicationContext, Base::class.java, "siege578.db").addMigrations(DE_1_A_2, DE_2_A_3).build()
+            Room.databaseBuilder(contexte.applicationContext, Base::class.java, "siege578.db")
+                .addMigrations(DE_1_A_2, DE_2_A_3, DE_3_A_4).build()
     }
 }
