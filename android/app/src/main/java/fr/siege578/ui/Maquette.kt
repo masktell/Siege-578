@@ -183,6 +183,8 @@ class Maquette(places: Map<Int, Offset>) {
         }
     }
 
+    val sieges: Set<Int> get() = rangs.keys
+
     fun connait(numero: Int) = numero in rangs
 
     /** Milieu d'un siège à l'écran, après `projeter`. */

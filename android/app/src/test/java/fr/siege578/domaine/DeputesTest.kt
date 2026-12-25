@@ -43,6 +43,12 @@ class DeputesTest {
     }
 
     @Test
+    fun `l'annuaire donne la place au dernier vote, et aucune a qui ne siege plus`() {
+        val demenage = details + ("V4" to listOf(VoteDepute("PA1", "Ana Élan", "PO1", 2)))
+        assertEquals(mapOf("PA1" to 2, "PA2" to null), annuaire(scrutins, demenage).associate { it.id to it.siege })
+    }
+
+    @Test
     fun `la recherche ignore accents, majuscules et ordre des mots`() {
         for (saisie in listOf("elan", "ÉLAN ana", " Ana É")) assertEquals(true, correspond("Ana Élan", saisie))
         assertEquals(false, correspond("Ana Élan", "bob"))

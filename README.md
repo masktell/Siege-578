@@ -36,7 +36,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 ### Ce qu'on peut faire d'autre
 
 - 🔄 **Changer d'avis** : modifier son vote, ou l'annuler pour y revenir plus tard.
-- 🏛️ **Explorer l'hémicycle** : la salle est dessinée en 3D. On touche un siège pour savoir qui l'occupe et ce que cette personne a voté.
+- 🏛️ **Explorer l'hémicycle** : la salle est dessinée en 3D. On touche un siège pour savoir qui l'occupe et ce que cette personne a voté. La page d'un parti y montre les places de tous ses députés, celle d'un député la sienne.
 - 📄 **Lire la vraie loi** : le texte complet, article par article, présenté comme un document imprimé.
 - 💬 **Lire tous les débats** : en commission puis dans l'hémicycle, avec la date, le nom de chaque personne et la couleur de son groupe.
 - 🎬 **Voir la vidéo** des débats dans l'hémicycle : elle s'ouvre au bon moment, et un repère à côté de chaque prise de parole y mène tout droit. L'Assemblée retire ses vidéos au bout d'un an environ.

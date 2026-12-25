@@ -531,6 +531,27 @@ class EcransTest {
     }
 
     @Test
+    fun `la page d'un parti place ses membres, celle d'un depute son siege`() {
+        var parti by mutableStateOf(true)
+        page.setContent {
+            if (parti) EcranGroupe("PO1", vote, {}, {}) else EcranDepute("PA1", vote, {}, {}, chargerPhoto = { null })
+        }
+        page.onNode(hasContentDescription("les sièges des députés du parti", substring = true)).assertExists()
+        compte("Touchez un siège en couleur", 1)
+        parti = false
+        page.onNode(hasContentDescription("le siège n° 331", substring = true)).assertExists()
+        compte("Siège n°\u00A0331", 1)
+    }
+
+    @Test
+    fun `un depute qui ne siege plus n'a pas d'hemicycle`() {
+        val parti = vote.copy(annuaire = vote.annuaire.map { it.copy(siege = null) })
+        page.setContent { EcranDepute("PA1", parti, {}, {}, chargerPhoto = { null }) }
+        compte("Ana Élan", 1)
+        page.onNode(hasContentDescription("Hémicycle", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
     fun `la photo officielle s'affiche sur la page du depute`() {
         val image = java.io.ByteArrayOutputStream().also {
             android.graphics.Bitmap.createBitmap(2, 2, android.graphics.Bitmap.Config.ARGB_8888)

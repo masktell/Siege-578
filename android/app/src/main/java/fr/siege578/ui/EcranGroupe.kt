@@ -47,6 +47,7 @@ fun EcranGroupe(
         organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, ABSTENTION_NON_VOTE_OU_EGALITE, onOuvrir, onRetour,
         note = abstentions?.let { "Abstentions et non-votes de ses députés : ${it.taux}\u00A0%" },
         membres = membres, onDepute = onDepute,
+        hemicycle = if (membres.any { it.siege != null }) { salle -> HemicycleParti(salle, membres, groupe, onDepute) } else null,
     )
 }
 
@@ -64,6 +65,7 @@ fun EcranDepute(
     val nom = depute?.nom ?: "Député inconnu"
     PageBilan(
         id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, ABSTENTION_OU_NON_VOTE, onOuvrir, onRetour, note = groupe?.nom,
+        hemicycle = depute?.siege?.let { siege -> { salle -> HemicycleDepute(salle, siege, groupe) } },
     )
 }
 
@@ -72,8 +74,10 @@ fun EcranDepute(
 private fun PageBilan(
     id: String, nom: String, image: (@Composable () -> Unit)?, avec: VotesAvec, libelleAbstention: String,
     onOuvrir: (String) -> Unit, onRetour: () -> Unit, note: String?,
-    membres: List<Depute> = emptyList(), onDepute: (String) -> Unit = {},
+    membres: List<Depute> = emptyList(), onDepute: (String) -> Unit = {}, hemicycle: (@Composable (Salle) -> Unit)? = null,
 ) {
+    // Hors de la liste, qui oublie ce qui sort de l'écran.
+    val salle = if (hemicycle != null) rememberSalle() else null
     var ouverts by rememberSaveable { mutableStateOf(listOf<String>()) }
     val basculer = { titre: String -> ouverts = if (titre in ouverts) ouverts - titre else ouverts + titre }
     Column(Modifier.fillMaxSize()) {
@@ -109,6 +113,7 @@ private fun PageBilan(
                         avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
                         avec.nombre(null), NON_COMPTE, libelleAbstention,
                     )
+                    if (salle != null) hemicycle?.invoke(salle)
                     val parCategorie = avec.parCategorie()
                     if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
                     if (avec.aVoter.isNotEmpty()) Text(
