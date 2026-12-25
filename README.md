@@ -227,6 +227,8 @@ Le fonctionnement détaillé, les réglages du robot et le format des fichiers s
 
 Les votes, les textes, les comptes rendus et les vidéos viennent de l'Assemblée nationale. L'application lit les vidéos sur le site de l'Assemblée, sans les copier ni les modifier.
 
+**L'usage de Siège 578 est non commercial.** Le [site de l'Assemblée nationale](https://www.assemblee-nationale.fr/dyn/info-site) interdit d'utiliser ses contenus « à des fins commerciales ou publicitaires ». L'application est donc gratuite, sans publicité, et le soutien au projet est facultatif : il ne débloque rien.
+
 Le décor de l'hémicycle en 3D (`android/app/src/main/assets/decor.webp`, fabriqué par `outils/decor.sh`) est fait de morceaux découpés et redressés de trois photos de Wikimedia Commons. Il se partage aux mêmes conditions qu'elles :
 
 - [Hemicycle palais bourbon](https://commons.wikimedia.org/wiki/File:Hemicycle_palais_bourbon.jpg) et [Tribune hemicycle palais bourbon](https://commons.wikimedia.org/wiki/File:Tribune_hemicycle_palais_bourbon.jpg), NonOmnisMoriar, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) ;
