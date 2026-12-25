@@ -85,6 +85,19 @@ class ActualisationTest {
     }
 
     @Test
+    fun `l'alerte du robot est lue dans l'index, une alerte inconnue est ignoree`() = runBlocking {
+        val dossier = dossier()
+        fun alerte(type: String) {
+            dossier.fichiers["index-20261223T080000Z.json"] =
+                INDEX_JSON.replaceFirst("{", """{"alerte": {"type": "$type", "depuis": "2026-12-20"},""")
+        }
+        alerte("credits")
+        assertEquals("2026-12-20", actualisation.lancer(dossier, JOURS).sansCreditsDepuis)
+        alerte("autre")
+        assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
+    }
+
+    @Test
     fun `le vote des deputes est garde a part`() = runBlocking {
         actualisation.lancer(dossier(), JOURS)
         val lu = base.votes().details().first().first { it.uid == LOGEMENT }.lire()

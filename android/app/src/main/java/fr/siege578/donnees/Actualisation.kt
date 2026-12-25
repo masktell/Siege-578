@@ -10,8 +10,11 @@ import kotlinx.serialization.json.jsonObject
 /**
  * `manquants` : pages demandées, mais absentes du dossier ou illisibles.
  * `attente` : nombre de votes pas encore dans l'application, par jour (AAAA-MM-JJ).
+ * `sansCreditsDepuis` : voir [Index.sansCreditsDepuis].
  */
-data class Bilan(val nouveaux: Int, val manquants: Int, val attente: Map<String, Int> = emptyMap())
+data class Bilan(
+    val nouveaux: Int, val manquants: Int, val attente: Map<String, Int> = emptyMap(), val sansCreditsDepuis: String? = null,
+)
 
 /** Version des fichiers que l'application sait lire. */
 private const val VERSION = 3
@@ -51,7 +54,7 @@ class Actualisation(private val dao: VotesDao) {
             attendus.map { (_, s) -> s.uid }.toSet(),
         )
         val attente = attendus.filter { (_, s) -> s.uid !in gardes }.groupingBy { (_, s) -> s.date }.eachCount()
-        Bilan(nouveaux.size, aLire.size - nouveaux.size, attente)
+        Bilan(nouveaux.size, aLire.size - nouveaux.size, attente, index.sansCreditsDepuis)
     }
 
     /** Texte complet d'une loi, lu en ligne. */

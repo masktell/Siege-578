@@ -62,6 +62,8 @@ data class EtatApp(
     val message: Message? = null,
     /** Votes pas encore importés, par jour (AAAA-MM-JJ) ; nul tant que le dossier n'a pas été consulté. */
     val attente: Map<String, Int>? = null,
+    /** Jour (AAAA-MM-JJ) depuis lequel le robot n'a plus de crédits ; nul s'il en a. */
+    val sansCreditsDepuis: String? = null,
     val lois: List<LoiVotes> = emptyList(),
     val votes: Map<String, Choix> = emptyMap(),
     val groupes: Map<String, GroupeEntite> = emptyMap(),
@@ -137,6 +139,7 @@ class VotesViewModel(
 
     private data class Activite(
         val enCours: Boolean = false, val message: Message? = null, val attente: Map<String, Int>? = null,
+        val sansCreditsDepuis: String? = null,
     )
 
     private val activite = MutableStateFlow(Activite())
@@ -172,7 +175,7 @@ class VotesViewModel(
     }.flowOn(Dispatchers.Default)
 
     val etat: StateFlow<EtatApp> = combine(contenu, activite, this.disparusVisibles) { c, a, visibles ->
-        c.copy(enCours = a.enCours, message = a.message, attente = a.attente, disparusVisibles = visibles)
+        c.copy(enCours = a.enCours, message = a.message, attente = a.attente, sansCreditsDepuis = a.sansCreditsDepuis, disparusVisibles = visibles)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EtatApp())
 
     init {
@@ -195,7 +198,7 @@ class VotesViewModel(
 
     private suspend fun consulter(jours: Set<String>): Message? {
         val bilan = actualisation.lancer(ouvrirDossier(lireLien(LIEN_LECTURE)), jours)
-        activite.update { it.copy(attente = bilan.attente) }
+        activite.update { it.copy(attente = bilan.attente, sansCreditsDepuis = bilan.sansCreditsDepuis) }
         return when {
             bilan.manquants > 0 -> Message("${bilan.manquants} loi(s) n’ont pas pu être lues. Réessayez plus tard.", true)
             jours.isEmpty() -> null

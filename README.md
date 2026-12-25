@@ -205,6 +205,7 @@ Quand une nouvelle version existe, un bandeau orange s'affiche en haut de l'accu
 
 ## Bon à savoir
 
+- **Un bandeau rouge peut annoncer que le robot n'a plus de crédits.** Les lois déjà là restent utilisables. Les nouvelles attendent, et arrivent toutes après la recharge.
 - **Les pages sont écrites par une intelligence artificielle.** Le robot vérifie qu'elles ne nomment aucun parti ni député, mais une erreur reste possible. Le texte de loi et les débats complets sont là pour vérifier.
 - **Un parti proche de vos votes n'est pas une consigne de vote.** Avec peu de votes, les pourcentages changent encore beaucoup.
 - **Ce projet est personnel** : il n'a aucun lien avec l'Assemblée nationale ni avec un parti.

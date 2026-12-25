@@ -42,6 +42,20 @@ class _EchecTechnique(Exception):
     """Réponse absente ou inutilisable ; le message donne la raison."""
 
 
+class CreditsEpuises(Exception):
+    """Claude a refusé des demandes d'un lot, faute de crédits."""
+
+
+def manque_de_credits(erreur: object) -> bool:
+    """Vrai pour le refus d'un compte sans crédits, qu'il vienne d'un appel ou d'une demande d'un lot."""
+    return (
+        isinstance(erreur, CreditsEpuises)
+        or getattr(erreur, "status_code", None) == 402
+        or getattr(erreur, "type", None) == "billing_error"
+        or "credit balance is too low" in str(getattr(erreur, "message", "")).lower()
+    )
+
+
 def pretes(etat: Etat) -> dict[str, dict]:
     """Fiches finies qui attendent d'être publiées : {uid: {"fiche", "a_verifier"}}."""
     return {
@@ -66,7 +80,8 @@ def avancer(
 
     S'arrête quand tout est prêt, au plafond du mois, après `delai` (pour l'ensemble des lots) ou si un lot
     est perdu. Une erreur de l'API (clé refusée, comptage ou création impossible) est propagée : l'état
-    enregistré permet la reprise, et `pretes(etat)` donne les fiches déjà finies.
+    enregistré permet la reprise, et `pretes(etat)` donne les fiches déjà finies. Il en va de même quand les
+    crédits manquent au milieu d'un lot (`CreditsEpuises`).
 
     `preparer` renvoie None pour laisser une fiche de côté : elle garde son étape.
     `controler` donne tous les défauts d'une fiche ; `noms_cites`, ceux qui interdisent de la publier.
@@ -83,8 +98,10 @@ def avancer(
             break  # un nouveau lot pourrait se perdre aussi : l'exécution suivante retentera
         if resultats is None:
             break
-        _appliquer(etat, resultats, controler, noms_cites, mois(maintenant()))
+        refusees = _appliquer(etat, resultats, controler, noms_cites, mois(maintenant()))
         sauver()
+        if refusees:
+            raise CreditsEpuises(f"{refusees} demande(s) refusée(s) faute de crédits.")
     return pretes(etat)
 
 
@@ -194,10 +211,14 @@ def _compter_lot_perdu(etat: Etat, mois_courant: str) -> None:
 # --- Application des résultats ----------------------------------------------
 
 
-def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, mois_courant: str) -> None:
-    """Reporte tous les résultats du lot dans l'état, ou aucun si une erreur survient."""
+def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, mois_courant: str) -> int:
+    """Reporte tous les résultats du lot dans l'état, ou aucun si une erreur survient.
+
+    Renvoie le nombre de demandes refusées faute de crédits : elles gardent leur étape, sans compter d'échec.
+    """
     depense = sum(_cout_reel(r) for r in resultats.values())
     nouvelles, abandons = {}, {}
+    refusees = 0
     for uid, etape in etat.lot["etapes"].items():
         entree = etat.en_cours.get(uid)
         if entree is None or entree["etape"] != etape:
@@ -205,6 +226,9 @@ def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, moi
         resultat = resultats.get(uid)
         if resultat is not None and resultat.type == "canceled":
             continue  # jamais traitée : ni coût, ni échec
+        if resultat is not None and resultat.type == "errored" and manque_de_credits(resultat.error.error):
+            refusees += 1
+            continue
         try:
             reponse = _lire_reponse(resultat, SCHEMA_FICHE)
         except _EchecTechnique as e:
@@ -229,6 +253,7 @@ def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, moi
     etat.depenses[mois_courant] = etat.depenses.get(mois_courant, 0.0) + depense
     etat.lot = None
     journal.info("Lot terminé : %.4f $, %.4f $ ce mois-ci.", depense, etat.depenses[mois_courant])
+    return refusees
 
 
 def _cout_reel(resultat) -> float:

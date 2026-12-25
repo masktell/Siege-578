@@ -13,7 +13,7 @@ from anthropic.types.messages import MessageBatch, MessageBatchIndividualRespons
 from siege578.budget import cout
 from siege578.etat import Etat, charger, enregistrer
 from siege578.fiches import SCHEMA_FICHE
-from siege578.lots import avancer, pretes
+from siege578.lots import CreditsEpuises, avancer, manque_de_credits, pretes
 
 FICHE = {
     "titre_simple": "Mieux partager l'eau",
@@ -63,6 +63,10 @@ def reussi(contenu, stop="end_turn", entree=1000, sortie=500, **usage):
 ERREUR = {
     "type": "errored",
     "error": {"type": "error", "request_id": None, "error": {"type": "api_error", "message": "panne"}},
+}
+SANS_CREDITS = {
+    "type": "errored",
+    "error": {"type": "error", "request_id": None, "error": {"type": "billing_error", "message": "refus"}},
 }
 EXPIRE = {"type": "expired"}
 ANNULE = {"type": "canceled"}
@@ -623,6 +627,42 @@ def test_cle_refusee_arrete_sans_perdre_le_lot(banc):
     with pytest.raises(anthropic.AuthenticationError):
         b.avancer()
     assert charger(b.chemin).lot["id"] == "msgbatch_1"
+
+
+# --- Crédits épuisés ----------------------------------------------------------
+
+
+def refus(code, genre, message, classe=anthropic.APIStatusError):
+    """Erreur telle que le SDK la lève."""
+    reponse = httpx2.Response(code, request=httpx2.Request("POST", "https://exemple.invalid"))
+    return classe(message, response=reponse, body={"type": "error", "error": {"type": genre, "message": message}})
+
+
+SOLDE = "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing."
+
+
+@pytest.mark.parametrize(("erreur", "attendu"), [
+    (refus(402, "billing_error", "refus"), True),
+    (refus(400, "invalid_request_error", SOLDE, anthropic.BadRequestError), True),
+    (CreditsEpuises("refus"), True),
+    (refus(400, "invalid_request_error", "autre", anthropic.BadRequestError), False),
+    (refus(429, "rate_limit_error", "trop vite", anthropic.RateLimitError), False),
+    (RuntimeError("imprévu"), False),
+    (None, False),
+])
+def test_reconnaitre_le_manque_de_credits(erreur, attendu):
+    assert manque_de_credits(erreur) is attendu
+
+
+def test_credits_epuises_au_milieu_d_un_lot_aucune_loi_perdue(banc):
+    b = banc({"V1": [reussi(FICHE)], "V2": [SANS_CREDITS] * 3 + [reussi(CORRIGEE)]})
+    for _ in range(3):  # plus de nuits que d'essais permis pour un vrai échec
+        with pytest.raises(CreditsEpuises):
+            b.relancer()
+    assert b.etat.abandons == {} and b.etat.lot is None
+    assert b.etat.en_cours["V1"]["etape"] == "prete" and b.etat.en_cours["V2"] == entree()
+    assert set(b.relancer()) == {"V1", "V2"}
+    assert b.depense == pytest.approx(2 * cout(1000, 500))
 
 
 # --- Budget -----------------------------------------------------------------

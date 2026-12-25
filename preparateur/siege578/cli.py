@@ -21,7 +21,7 @@ from .dossiers import ATTENTE, DEFINITIF, DossierLegislatif, lire_dossiers, port
 from .etat import Etat, charger, enregistrer
 from .fiches import controler, nettoyer, noms_cites, prompt_correction, prompt_redaction
 from .historique import Historique, Pages, assembler, seances
-from .lots import Requete, avancer, pretes
+from .lots import Requete, avancer, manque_de_credits, pretes
 from .modeles import Acteurs, Depute, Groupe, Scrutin
 from .noms import normaliser
 from .partis import successeurs
@@ -152,7 +152,9 @@ def executer(
     publiees: dict[str, dict] = {}
     try:
         erreur = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre)
-        publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver, pages)
+        alerte = _alerte(etat, erreur, sum(etat.depenses.values()) > depense, maintenant().date())
+        publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver, pages, alerte)
+        _signaler(etat, alerte, depot, maintenant, sauver)
         if erreur is not None:
             raise erreur
         if preparation.erreurs:
@@ -261,13 +263,39 @@ def _rediger(
             partial(noms_cites, groupes=groupes, deputes=noms), sauver, maintenant, attendre, DELAI,
         )
     except Exception as e:
+        if manque_de_credits(e):
+            journal.error("Crédits Claude épuisés : les lois en attente seront préparées à la première exécution après la recharge.")
         journal.error("Rédaction interrompue (%s : %s). Les pages déjà prêtes sont déposées.", type(e).__name__, e)
         return e
     return None
 
 
+def _alerte(etat: Etat, erreur: Exception | None, paye: bool, jour: date) -> dict | None:
+    """Alerte à montrer dans l'application après cette exécution.
+
+    Elle ne part que si Claude a de nouveau accepté du travail, ou si aucune loi n'attend plus. Au plafond du
+    mois, par exemple, rien ne prouve que les crédits sont revenus.
+    """
+    if manque_de_credits(erreur):
+        return etat.alerte or {"type": "credits", "depuis": jour.isoformat()}
+    en_attente = any(e["etape"] != "prete" for e in etat.en_cours.values())
+    if erreur is None and (paye or etat.lot is not None or not en_attente):
+        return None
+    return etat.alerte
+
+
+def _signaler(etat: Etat, alerte: dict | None, depot: Depot, maintenant, sauver) -> None:
+    """Redépose l'index quand l'alerte a changé sans qu'aucune page ne soit publiée."""
+    if alerte == etat.alerte or etat.fichier_groupes is None:  # sans groupes, l'application n'a encore rien à lire
+        return
+    depot.deposer(*fichier_index(etat.publies, etat.fichier_groupes, maintenant(), alerte))
+    etat.alerte = alerte
+    sauver()
+
+
 def _publier(
     etat: Etat, preparation: Preparation, personnes: Personnes, dossier: Path, depot: Depot, maintenant, sauver, pages: Pages,
+    alerte: dict | None,
 ) -> dict[str, dict]:
     """Dépose les pages prêtes avec le texte et les débats, les groupes s'ils ont changé, puis l'index.
 
@@ -317,9 +345,10 @@ def _publier(
     if nom_groupes != etat.fichier_groupes:
         fichiers.append((nom_groupes, contenu))
     depot.deposer_lot(fichiers)
-    depot.deposer(*fichier_index(publies, nom_groupes, maintenant()))
+    depot.deposer(*fichier_index(publies, nom_groupes, maintenant(), alerte))
 
     etat.publies, etat.groupes_publies, etat.fichier_groupes = publies, sorted(refs), nom_groupes
+    etat.alerte = alerte
     for uid, f in finies.items():
         if f["a_verifier"]:
             etat.remarques[uid] = etat.en_cours[uid]["motifs"]

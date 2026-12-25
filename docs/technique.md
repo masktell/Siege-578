@@ -96,7 +96,7 @@ Le robot se lance seul chaque jour à 3 h, heure de Paris, à partir du 25 déce
 Une exécution en erreur n'est pas grave : l'état est enregistré quand même, et la suivante reprend où la précédente s'est arrêtée, sans repayer ce qui l'a déjà été.
 
 - **Lien pCloud expiré ou supprimé** : le journal parle du secret `PCLOUD_LIEN_DEPOT`. Recréez le lien de dépôt dans pCloud, mettez à jour le secret, puis relancez `essai-pcloud`.
-- **Crédits Claude épuisés** : le journal le signale à l'étape de Claude. Rechargez des crédits dans la Console Claude et relancez. Les pages déjà prêtes sont déposées avant l'arrêt.
+- **Crédits Claude épuisés** : l'exécution est en erreur et l'accueil de l'application affiche un bandeau rouge, avec la date. Les pages déjà prêtes sont déposées. Chaque nuit, les nouvelles lois rejoignent celles qui attendent, sans limite de durée et sans compter d'échec. Rechargez des crédits dans la Console Claude : l'exécution suivante prépare toutes les lois en attente, dans la limite du plafond mensuel, puis retire le bandeau. Le robot ne découvre le manque de crédits que lorsqu'une loi est à préparer.
 - **Clé Claude refusée ou absente** : même chose, mettez à jour le secret `ANTHROPIC_API_KEY`.
 - **Plafond mensuel atteint** : le préparateur s'arrête sans rien dépenser de plus. Il reprend au mois suivant, ou après une décision de votre part sur le plafond.
 - **L'état n'a pas pu être enregistré** : l'étape « Enregistrer l'état » échoue et affiche le contenu de `donnees/etat.json` dans son journal. Recopiez-le dans le dépôt, sinon des pages déjà payées seront demandées une seconde fois.
@@ -123,6 +123,8 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
   ]
 }
 ```
+
+Quand le robot n'a plus de crédits, l'index porte en plus `"alerte": { "type": "credits", "depuis": "2026-12-18" }`. Il est redéposé à l'apparition de l'alerte et à sa disparition.
 
 **`groupes-EMPREINTE.json`** : pour chaque identifiant de groupe, son nom, son sigle et sa couleur. L'Assemblée donne un nouvel identifiant à un groupe qui change de nom : `suite` mène alors au groupe actuel, et l'application réunit leurs votes sous le nouveau nom. Un groupe en continue un autre s'il apparaît après son dernier vote et s'ils ont en commun plus de la moitié de leurs membres (`partis.py`). `disparu` signale un groupe qui n'existe plus et que rien ne continue. Les deux champs sont absents pour un groupe actuel, et un groupe dont le nom n'a jamais été lu s'appelle « Ancien groupe ».
 

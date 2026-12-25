@@ -3,6 +3,7 @@ import logging
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
 
+import anthropic
 import pytest
 
 from siege578 import cli
@@ -11,11 +12,12 @@ from siege578.budget import cout
 from siege578.cli import ErreurConfiguration, ErreurPreparation, executer, lire_options, main
 from siege578.etat import Etat, charger, enregistrer
 from siege578.historique import Pages
+from siege578.lots import CreditsEpuises
 from siege578.videos import URL_COMPTE_RENDU
 from siege578.pages import URL_TEXTE
 from siege578.pcloud import ErreurDepot
 from siege578.sources import ErreurSource
-from tests.test_lots import FICHE, NOMMEE, FauxClient, entree, reussi
+from tests.test_lots import FICHE, NOMMEE, SANS_CREDITS, SOLDE, FauxClient, entree, refus, reussi
 from tests.test_sources import acteur_json, compte_rendu, organe_json, paragraphe, scrutin_json, zip_de
 
 MAINTENANT = datetime(2026, 12, 18, 6, 0, tzinfo=timezone.utc)
@@ -327,6 +329,75 @@ def test_claude_injoignable_les_pages_pretes_sont_deposees(monde, erreur):
         monde.lancer(creer_client=panne)
     assert [sujet(n) for n in monde.depot.noms] == FICHIERS
     assert list(monde.etat.publies) == ["V1"] and list(monde.etat.en_cours) == ["V2"]
+
+
+def test_credits_epuises_alerte_puis_rattrapage_de_tous_les_jours(monde, caplog):
+    monde.scrutin(1, "2026-12-02")
+    monde.reponses("V1")
+    monde.lancer()
+    deposes = len(monde.depot.noms)
+
+    monde.client.panne_comptage = refus(400, "invalid_request_error", SOLDE)
+    for numero in (2, 3, 4):  # une loi nouvelle chaque nuit, sans crédits
+        monde.maintenant += timedelta(days=1)
+        monde.scrutin(numero, f"2026-12-{numero + 10}")
+        with pytest.raises(anthropic.APIStatusError):
+            monde.lancer()
+    assert [sujet(n) for n in monde.depot.noms[deposes:]] == ["index"]  # signalé une seule fois
+    index = monde.depot.contenu("index")
+    assert index["alerte"] == monde.etat.alerte == {"type": "credits", "depuis": "2026-12-19"}
+    assert [s["uid"] for loi in index["lois"] for s in loi["scrutins"]] == ["V1"]
+    assert list(monde.etat.en_cours) == ["V2", "V3", "V4"] and "Crédits Claude épuisés" in caplog.text
+
+    monde.client.panne_comptage = None
+    monde.maintenant += timedelta(days=1)
+    monde.reponses("V2", "V3", "V4")
+    monde.lancer()
+    index = monde.depot.contenu("index")
+    assert "alerte" not in index and monde.etat.alerte is None
+    assert [s["uid"] for loi in index["lois"] for s in loi["scrutins"]] == ["V4", "V3", "V2", "V1"]
+    assert monde.etat.en_cours == {} and monde.etat.abandons == {}
+
+
+ALERTE = {"type": "credits", "depuis": "2026-12-10"}
+
+
+def test_credits_epuises_en_cours_de_lot_la_page_prete_part_avec_l_alerte(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.scrutin(2, "2026-12-03")
+    monde.reponses("V1")
+    monde.reponses("V2", suite=[SANS_CREDITS])
+    with pytest.raises(CreditsEpuises):
+        monde.lancer()
+    assert [sujet(n) for n in monde.depot.noms] == FICHIERS  # un seul index
+    assert monde.depot.contenu("index")["alerte"]["type"] == "credits"
+    assert list(monde.etat.publies) == ["V1"] and monde.etat.en_cours == {"V2": entree()}
+
+
+@pytest.mark.parametrize(("champs", "consultations", "reste"), [
+    ({"depenses": {"2026-12": 7.0}}, 0, True),  # plafond atteint : rien ne prouve la recharge
+    ({}, 400, False),  # lot accepté, pas encore fini
+])
+def test_l_alerte_part_quand_claude_accepte_de_nouveau(monde, champs, consultations, reste):
+    monde.scrutin(1, "2026-12-02")
+    monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json", alerte=ALERTE, **champs)
+    monde.reponses("V1")
+    monde.client.consultations = consultations
+    monde.lancer()
+    assert monde.etat.alerte == (ALERTE if reste else None)
+    assert [sujet(n) for n in monde.depot.noms] == ([] if reste else ["index"])
+
+
+def test_une_autre_panne_laisse_l_alerte(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json", alerte=ALERTE)
+
+    def panne():
+        raise RuntimeError("imprévu")
+
+    with pytest.raises(RuntimeError):
+        monde.lancer(creer_client=panne)
+    assert monde.etat.alerte == ALERTE and not monde.depot.fichiers
 
 
 def test_lien_absent_aucun_appel(monde):

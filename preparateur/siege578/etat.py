@@ -19,6 +19,7 @@ class Etat:
     groupes: dict[str, dict] = field(default_factory=dict)  # ref -> {nom, sigle, couleur}, jamais effacés
     groupes_publies: list[str] = field(default_factory=list)  # refs citées par les fiches publiées
     fichier_groupes: str | None = None  # dernier fichier des groupes déposé
+    alerte: dict | None = None  # {"type": "credits", "depuis": jour}, telle que l'application la connaît
     remarques: dict[str, list[str]] = field(default_factory=dict)  # uid publié « à vérifier » -> défauts restants
 
 

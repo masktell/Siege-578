@@ -134,6 +134,11 @@ def test_fichier_index():
     }
 
 
+def test_l_index_porte_l_alerte_du_robot():
+    alerte = {"type": "credits", "depuis": "2026-12-18"}
+    assert json.loads(fichier_index({}, "g.json", MAINTENANT, alerte)[1])["alerte"] == alerte
+
+
 def test_l_heure_de_l_index_est_en_utc():
     paris = datetime.fromisoformat("2026-12-18T07:00:00+01:00")
     assert fichier_index({}, "g.json", paris)[0] == "index-20261218T060000Z.json"

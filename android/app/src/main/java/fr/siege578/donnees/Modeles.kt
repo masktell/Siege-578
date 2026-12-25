@@ -40,7 +40,15 @@ data class Index(
     @SerialName("genere_le") val genereLe: String,
     val groupes: String,
     val lois: List<LoiIndex>,
-)
+    val alerte: AlerteRobot? = null,
+) {
+    /** Jour (AAAA-MM-JJ) depuis lequel le robot n'a plus de crédits ; nul s'il en a. */
+    val sansCreditsDepuis: String? get() = alerte?.takeIf { it.type == "credits" }?.depuis
+}
+
+/** Panne qui empêche le robot de préparer les nouvelles lois. */
+@Serializable
+data class AlerteRobot(val type: String, val depuis: String)
 
 @Serializable
 data class LoiIndex(

@@ -167,8 +167,11 @@ def fichier_groupes(groupes: list[Groupe], refs: set[str], suites: dict[str, str
     return _nommer("groupes", {ref: connus.get(ref, GROUPE_INCONNU) | sort(ref) for ref in cites})
 
 
-def fichier_index(publies: dict[str, dict], groupes: str, maintenant: datetime) -> tuple[str, bytes]:
-    """Liste des lois et de leurs scrutins, du vote le plus récent au plus ancien."""
+def fichier_index(publies: dict[str, dict], groupes: str, maintenant: datetime, alerte: dict | None = None) -> tuple[str, bytes]:
+    """Liste des lois et de leurs scrutins, du vote le plus récent au plus ancien.
+
+    `alerte` : panne du robot à montrer dans l'application, `{"type": "credits", "depuis": jour}`.
+    """
     lois: dict[str, dict] = {}
     for uid, p in sorted(publies.items(), key=lambda e: (e[1]["date"], e[0]), reverse=True):
         # Le premier scrutin rencontré, le plus récent, donne la date et le titre de la loi.
@@ -182,5 +185,5 @@ def fichier_index(publies: dict[str, dict], groupes: str, maintenant: datetime) 
         "genere_le": f"{maintenant.astimezone(timezone.utc):%Y-%m-%dT%H:%M:%SZ}",
         "groupes": groupes,
         "lois": list(lois.values()),
-    }
+    } | ({"alerte": alerte} if alerte else {})
     return f"index-{horodatage(maintenant)}.json", en_json(contenu)

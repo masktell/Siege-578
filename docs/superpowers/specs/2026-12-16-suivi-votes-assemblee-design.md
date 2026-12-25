@@ -127,6 +127,7 @@ Dans les textes, `**…**` marque le gras et `==…==` un chiffre à mettre en a
 **Coût :**
 - Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie) : environ 0,25 $ par loi en moyenne, selon la longueur des débats.
 - **Plafond : 5 $ par mois** (7 $ en décembre 2026). Avant chaque lot, le préparateur compte les tokens et n'envoie que ce qui tient sous le plafond ; le reste attend le mois suivant. Le coût réel de chaque appel est enregistré dans l'état.
+- **Crédits épuisés** : les lois gardent leur étape, sans compter d'échec, et l'index porte une alerte que l'application affiche. À la première exécution après la recharge, toutes les lois en attente sont préparées et l'alerte est retirée.
 
 ### 6.6 Stockage sur pCloud
 
@@ -202,6 +203,7 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
 8. **Téléchargement** : le README donne un lien vers le dernier APK, publié dans les « Releases » du dépôt et mis à jour à chaque version.
    - À chaque ouverture, l'application demande à GitHub le nom de la dernière version publiée. Si elle est plus récente, un bandeau orange la propose en haut de l'accueil ; « Télécharger » ouvre le lien de l'APK dans le navigateur.
    - La version trouvée est retenue sur le téléphone : le bandeau reste, même sans réseau, jusqu'à l'installation.
+   - Un bandeau rouge, au même endroit, dit depuis quand le robot n'a plus de crédits. Il disparaît après la recharge.
 9. **Évolution des partis** :
    - Un député peut changer de groupe : chaque vote garde le groupe du jour, sa page suit la personne.
    - Un groupe qui change seulement de nom reste le même : ses votes d'avant et d'après sont réunis sous le nom actuel.

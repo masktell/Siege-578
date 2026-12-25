@@ -48,8 +48,9 @@ class VotesViewModelTest {
 
     private lateinit var base: Base
     private var panne = false
-    private val fichiers = listOf(
-        "index-20261223T080000Z.json" to INDEX_JSON,
+    private var index = INDEX_JSON
+    private val fichiers get() = listOf(
+        "index-20261223T080000Z.json" to index,
         "groupes-3f2a9c1d7e40.json" to GROUPES_JSON,
         "VTANR5L17V10446-a1b2c3d4e5f6.json" to scrutinJson("VTANR5L17V10446"),
         "VTANR5L17V10331-0123456789ab.json" to scrutinJson("VTANR5L17V10331", "2026-12-03", "L2"),
@@ -97,6 +98,19 @@ class VotesViewModelTest {
         val etat = modele().attendre { it.charge && it.attente != null && !it.enCours }
         assertEquals(mapOf("2026-12-15" to 1, "2026-12-03" to 1), etat.attente)
         assertTrue(etat.lois.isEmpty() && etat.message == null)
+    }
+
+    @Test
+    fun `sans credits, l'accueil le dit jusqu'a la recharge`() {
+        index = INDEX_JSON.replaceFirst("{", """{"alerte": {"type": "credits", "depuis": "2026-12-20"},""")
+        val modele = modele()
+        modele.attendre { it.charge && it.sansCreditsDepuis == "2026-12-20" && !it.enCours }
+        page.setContent { Application(modele) }
+        page.onNodeWithText("Le robot n’a plus de crédits depuis le 20/12/26").assertExists()
+        index = INDEX_JSON
+        modele.chercher()
+        modele.attendre { it.charge && it.sansCreditsDepuis == null && !it.enCours }
+        page.onNodeWithText("Le robot n’a plus de crédits depuis le 20/12/26").assertDoesNotExist()
     }
 
     @Test

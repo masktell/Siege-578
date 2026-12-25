@@ -17,6 +17,7 @@ def _etat():
         groupes={"PO1": {"nom": "Écologistes", "sigle": "E", "couleur": "#00FF00"}},
         groupes_publies=["PO0", "PO1"],
         fichier_groupes="groupes-0123456789ab.json",
+        alerte={"type": "credits", "depuis": "2026-12-18"},
     )
 
 
