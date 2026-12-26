@@ -123,8 +123,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "Calculées sur ${loisDeLApplication(s.scrutins)}. Vos votes personnels ne comptent pas ici." +
-                        if (s.scrutins < VOTES_FIABLES) " Avec si peu de lois, ces classements varient encore beaucoup." else "",
+                    "Calculées sur ${loisDeLApplication(s.scrutins)}. Vos votes personnels ne comptent pas ici.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
