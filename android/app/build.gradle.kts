@@ -12,8 +12,8 @@ android {
         applicationId = "fr.siege578"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "3.8"
+        versionCode = 35
+        versionName = "3.9"
     }
     // Même clé que la version déjà installée : la mise à jour garde les votes. Cette clé reste sur le PC.
     buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }
@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.hls)
     implementation(libs.media3.ui)
+    implementation(libs.work.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

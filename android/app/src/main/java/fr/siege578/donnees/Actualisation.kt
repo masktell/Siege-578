@@ -57,6 +57,14 @@ class Actualisation(private val dao: VotesDao) {
         Bilan(nouveaux.size, aLire.size - nouveaux.size, attente, index.sansCreditsDepuis)
     }
 
+    /** Votes à signaler, par jour : même règle que `EtatApp.joursNouveaux`. Rien n'est écrit dans la base. */
+    suspend fun attente(dossier: Dossier): Map<String, Int> = withContext(Dispatchers.IO) {
+        val presents = dao.uids().toSet()
+        val dernier = dao.dernierJour().orEmpty()
+        lireIndex(dossier, dossier.lister()).lois.flatMap { it.scrutins }
+            .filter { it.uid !in presents && it.date >= dernier }.groupingBy { it.date }.eachCount()
+    }
+
     /** Texte complet d'une loi, lu en ligne. */
     suspend fun texte(dossier: Dossier, fichier: String): TexteLoi = lireEnLigne(dossier, fichier)
 

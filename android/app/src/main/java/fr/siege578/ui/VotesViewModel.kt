@@ -134,6 +134,8 @@ class VotesViewModel(
     private val assemblee: DirectAssemblee = DirectAssemblee(),
     disparusVisibles: Boolean = false,
     private val retenirDisparus: (Boolean) -> Unit = {},
+    /** Reçoit les votes pas encore importés, par jour, à chaque consultation du dossier. */
+    private val retenirAttente: (Map<String, Int>) -> Unit = {},
 ) : ViewModel() {
     private val disparusVisibles = MutableStateFlow(disparusVisibles)
 
@@ -199,6 +201,7 @@ class VotesViewModel(
     private suspend fun consulter(jours: Set<String>): Message? {
         val bilan = actualisation.lancer(ouvrirDossier(lireLien(LIEN_LECTURE)), jours)
         activite.update { it.copy(attente = bilan.attente, sansCreditsDepuis = bilan.sansCreditsDepuis) }
+        retenirAttente(bilan.attente)
         return when {
             bilan.manquants > 0 -> Message("${bilan.manquants} loi(s) n’ont pas pu être lues. Réessayez plus tard.", true)
             jours.isEmpty() -> null

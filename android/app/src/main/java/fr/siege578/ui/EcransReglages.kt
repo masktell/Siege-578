@@ -54,21 +54,17 @@ private fun Page(titre: String, onRetour: () -> Unit, contenu: @Composable () ->
 }
 
 @Composable
-fun EcranParametres(etat: EtatApp, onDisparus: (Boolean) -> Unit, onRetour: () -> Unit) =
+fun EcranParametres(
+    etat: EtatApp, onDisparus: (Boolean) -> Unit, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {}, onRetour: () -> Unit,
+) =
     Page("Paramètres", onRetour) {
         OutlinedTextField(
             LIEN_LECTURE, {}, Modifier.fillMaxWidth(), readOnly = true,
             label = { Text("Dossier pCloud des fiches") },
             supportingText = { Text("L’application y lit les fiches. Vos votes n’y sont jamais envoyés.") },
         )
-        if (etat.disparus.isNotEmpty()) Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(etat.disparusVisibles, role = Role.Checkbox, onValueChange = onDisparus),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(etat.disparusVisibles, null)
-            Text("Afficher les partis disparus", style = MaterialTheme.typography.bodyLarge)
-        }
+        Case("M’avertir des nouvelles lois", annonces, onAnnonces)
+        if (etat.disparus.isNotEmpty()) Case("Afficher les partis disparus", etat.disparusVisibles, onDisparus)
         val contexte = LocalContext.current
         val version = remember { contexte.packageManager.getPackageInfo(contexte.packageName, 0).versionName }
         Text(
@@ -77,11 +73,21 @@ fun EcranParametres(etat: EtatApp, onDisparus: (Boolean) -> Unit, onRetour: () -
         )
     }
 
+@Composable
+private fun Case(texte: String, cochee: Boolean, onChanger: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(cochee, role = Role.Checkbox, onValueChange = onChanger),
+    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+) {
+    Checkbox(cochee, null)
+    Text(texte, style = MaterialTheme.typography.bodyLarge)
+}
+
 private val AIDE = listOf(
     "Comment ça marche\u00A0?" to "Choisissez une loi, lisez-la, puis votez pour, contre ou abstention. Ensuite seulement, l’application montre ce que les députés ont voté.",
     "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
+    "Quand suis-je averti des nouvelles lois\u00A0?" to "L’application regarde toutes les heures, à partir de 5\u00A0h, et envoie une seule notification par jour. Quand le téléphone est en veille, elle peut arriver plus tard. Une case dans les paramètres permet de l’arrêter.",
     "Je me suis trompé de vote" to "Touchez «\u00A0Modifier\u00A0» sur la page de la loi, pour changer votre vote ou l’annuler. Plus tard, vous la retrouvez dans «\u00A0Mes votes\u00A0».",
     "Comment sont calculés mes accords avec les partis\u00A0?" to "Avec vos votes pour et contre seulement. Quand vous vous abstenez, vous ne prenez pas position\u00A0: cette loi ne compte pas.",
     "Et si un parti change de nom\u00A0?" to "Ses votes d’avant et d’après sont réunis sous son nom actuel. Un parti qui n’existe plus sort du bilan et de la recherche\u00A0; une case pour le revoir apparaît alors dans les paramètres.",

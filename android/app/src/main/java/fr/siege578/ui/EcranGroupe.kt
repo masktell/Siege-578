@@ -97,7 +97,10 @@ private fun PageBilan(
                             )
                         }
                     }
-                    avec.accord(id)?.let { accord ->
+                    val accord = avec.accord(id)
+                    val parCategorie = avec.parCategorie()
+                    if (accord != null || parCategorie.isNotEmpty()) Partie("Accord avec vous")
+                    accord?.let {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
                                 "${accord.taux} %", Modifier.alignByBaseline(), style = MaterialTheme.typography.headlineMedium,
@@ -109,18 +112,17 @@ private fun PageBilan(
                             )
                         }
                     }
+                    if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
+                    Partie("Ses votes en général")
+                    Text(
+                        "Sur ${loisDeLApplication(avec.positions.size)}. Vos votes personnels ne comptent pas ici.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Compteurs(
                         avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
                         avec.nombre(null), NON_COMPTE, libelleAbstention,
                     )
                     if (salle != null) hemicycle?.invoke(salle)
-                    val parCategorie = avec.parCategorie()
-                    if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
-                    if (avec.aVoter.isNotEmpty()) Text(
-                        "Compteurs sur " + (if (avec.positions.size > 1) "${avec.positions.size} votes" else "1 vote") +
-                            " de l’application, même ceux où vous n’avez pas encore voté.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
             val votes = { titre: String, scrutins: List<Scrutin> ->
@@ -142,6 +144,11 @@ private fun PageBilan(
         }
     }
 }
+
+@Composable
+private fun Partie(titre: String) = Text(
+    titre, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+)
 
 private const val A_VOTER = "Pas encore votés par vous"
 private const val NON_COMPTE = "Non compté"

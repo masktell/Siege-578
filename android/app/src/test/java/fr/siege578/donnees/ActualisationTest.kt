@@ -85,6 +85,17 @@ class ActualisationTest {
     }
 
     @Test
+    fun `la verification en arriere-plan compte les lois a signaler sans rien ajouter`() = runBlocking {
+        val dossier = dossier()
+        assertEquals(mapOf("2026-12-15" to 1, "2026-12-03" to 1), actualisation.attente(dossier))
+        assertEquals(emptyList<String>(), uids())
+        assertEquals(listOf("index-20261223T080000Z.json"), dossier.lus)
+
+        actualisation.lancer(dossier, setOf("2026-12-15"))
+        assertEquals(emptyMap<String, Int>(), actualisation.attente(dossier)) // plus ancienne que la dernière importée
+    }
+
+    @Test
     fun `l'alerte du robot est lue dans l'index, une alerte inconnue est ignoree`() = runBlocking {
         val dossier = dossier()
         fun alerte(type: String) {

@@ -83,6 +83,12 @@ interface VotesDao {
     @Query("SELECT * FROM scrutin")
     suspend fun lignes(): List<ScrutinEntite>
 
+    @Query("SELECT uid FROM scrutin")
+    suspend fun uids(): List<String>
+
+    @Query("SELECT MAX(date) FROM scrutin")
+    suspend fun dernierJour(): String?
+
     @Query("SELECT fichier FROM scrutin")
     suspend fun fichiers(): List<String>
 

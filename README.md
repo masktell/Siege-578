@@ -35,6 +35,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 
 ### Ce qu'on peut faire d'autre
 
+- 🔔 **Être averti** : une notification annonce les nouvelles lois. L'application regarde toutes les heures à partir de 5 h, et prévient au plus une fois par jour. Une case dans les paramètres permet de l'arrêter.
 - 🔄 **Changer d'avis** : modifier son vote, ou l'annuler pour y revenir plus tard.
 - 🏛️ **Explorer l'hémicycle** : la salle est dessinée en 3D. On touche un siège pour savoir qui l'occupe et ce que cette personne a voté. La page d'un parti y montre les places de tous ses députés, celle d'un député la sienne.
 - 📄 **Lire la vraie loi** : le texte complet, article par article, présenté comme un document imprimé.

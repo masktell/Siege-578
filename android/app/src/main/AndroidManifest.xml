@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Savoir si le réseau est payant, pour alléger les vidéos. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Annoncer les nouvelles lois. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Les votes et le lien ne quittent jamais le téléphone : aucune sauvegarde. -->
     <application
         android:allowBackup="false"

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import fr.siege578.domaine.Accord
 import fr.siege578.domaine.annuaire
@@ -526,7 +528,9 @@ class EcransTest {
         page.onNode(hasContentDescription("Non compté", substring = true)).assertDoesNotExist()
         page.onNode(hasContentDescription("Pour : 0")).assertExists()
         compte("Titre simple", 0)
-        page.onNode(hasText("Choix différent") and hasStateDescription("Fermé")).performClick()
+        val menu = hasText("Choix différent") and hasStateDescription("Fermé")
+        page.onNode(hasScrollAction()).performScrollToNode(menu)
+        page.onNode(menu).performClick()
         compte("Titre simple", 1)
     }
 
@@ -604,6 +608,24 @@ class EcransTest {
     }
 
     @Test
+    fun `la case des notifications se coche dans les parametres`() {
+        var annonces by mutableStateOf(false)
+        page.setContent { EcranParametres(vote, onDisparus = {}, annonces = annonces, onAnnonces = { annonces = it }) {} }
+        page.onNodeWithText("M’avertir des nouvelles lois").performClick()
+        assertEquals(true, annonces)
+    }
+
+    @Test
+    fun `les classements se disent generaux`() {
+        val general = vote.copy(statistiques = statistiques(vote.scrutins, vote.deputes, emptySet()))
+        page.setContent { EcranTableau(general, {}) }
+        page.onNodeWithText("Partis").performClick()
+        compte("Statistiques générales", 1)
+        page.onNodeWithText("Députés").performClick()
+        compte("Vos votes personnels ne comptent pas ici", 1)
+    }
+
+    @Test
     fun `l'aide ouvre ses reponses`() {
         page.setContent { EcranAide {} }
         compte("restent sur ce téléphone", 0)
@@ -622,7 +644,9 @@ class EcransTest {
         page.setContent { EcranDepute("PA1", vote.copy(votes = emptyMap()), {}, {}, chargerPhoto = { null }) }
         page.onNode(hasContentDescription("Pour : 1")).assertExists()
         compte("d’accord avec vous", 0)
-        compte("même ceux où vous n’avez pas encore voté", 1)
+        compte("Accord avec vous", 0)
+        compte("Ses votes en général", 1)
+        compte("Vos votes personnels ne comptent pas ici", 1)
         page.onNodeWithText("Pas encore votés par vous").performClick()
         page.onNode(hasText("Titre simple", substring = true) and hasStateDescription("À voter")).assertExists()
     }

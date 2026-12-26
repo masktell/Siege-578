@@ -102,7 +102,11 @@ private const val DIRECT = 3
 private const val UNE_MINUTE = 60_000L
 
 @Composable
-fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
+fun Application(
+    modele: VotesViewModel, nouvelleVersion: String? = null, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {},
+    /** Chaque nouvelle valeur ramène à « À voter ». */
+    retoursAccueil: Int = 0,
+) {
     val etat by modele.etat.collectAsStateWithLifecycle()
     var pile by rememberSaveable { mutableStateOf(ACCUEIL) }
     val page = pile.substringAfterLast('|')
@@ -119,6 +123,13 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
 
     val calendrier = { modele.chercher(); ouvrir(CALENDRIER) }
 
+    LaunchedEffect(retoursAccueil) {
+        if (retoursAccueil > 0) {
+            if (pile != ACCUEIL) pages.removeState(pile)
+            pile = ACCUEIL
+            onglet = A_VOTER
+        }
+    }
     LaunchedEffect(etat.message) {
         val message = etat.message ?: return@LaunchedEffect
         bandeau.showSnackbar(message.texte, withDismissAction = message.erreur)
@@ -141,7 +152,7 @@ fun Application(modele: VotesViewModel, nouvelleVersion: String? = null) {
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Chaque onglet garde aussi son filtre et sa position.
             pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { when {
-                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, retour)
+                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, retour)
                 page == CREDITS -> EcranCredits(retour)
                 page == AIDE -> EcranAide(retour)
                 page == DOMAINES -> EcranDomaines(etat, { ouvrir(GROUPE + it) }, retour)

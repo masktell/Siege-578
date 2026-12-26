@@ -83,11 +83,11 @@ private class Classement(
 private val CLASSEMENTS_PARTIS = listOf(
     Classement(
         "Abstentions et non-votes",
-        "Les députés du parti choisissent-ils entre pour et contre ? 0 % : tous, à chaque fois. S’abstenir et ne pas voter comptent pareil. Un vote possible, c’est un député pour un texte.",
+        "Plus le chiffre est haut, plus les députés du parti se sont abstenus ou n’ont pas voté.",
         false, { "${compte(it.nombre, "abstention ou non-vote", "abstentions et non-votes")} sur ${compte(it.total, "vote possible", "votes possibles")}" },
     ) { it.abstentionsGroupes },
     Classement(
-        "Votent-ils tous pareil ?", "La part des votes qui suivent la majorité du parti. 100 % : ceux qui votent font toujours le même choix.",
+        "Votent-ils tous pareil ?", "À 100 %, tous les votants du parti font le même choix. Plus le chiffre baisse, plus ils sont divisés.",
         false, { "${compte(it.nombre, "vote suit", "votes suivent")} la majorité du parti, sur ${it.total}" },
     ) { it.cohesionGroupes },
 )
@@ -95,14 +95,17 @@ private val CLASSEMENTS_PARTIS = listOf(
 private val CLASSEMENTS_DEPUTES = listOf(
     Classement(
         "Abstentions et non-votes",
-        "Les députés qui se sont le plus souvent abstenus ou n’ont pas voté. L’Assemblée ne dit pas si un non-votant était absent ou présent sans voter.",
+        "Les députés qui se sont le plus souvent abstenus ou n’ont pas voté. On ne sait pas s’ils étaient absents.",
         true, { "${compte(it.nombre, "abstention ou non-vote", "abstentions et non-votes")} sur ${compte(it.total, "vote", "votes")}" },
     ) { it.abstentionsDeputes },
     Classement(
-        "Votes différents de leur groupe", "Les députés qui ont le plus souvent fait un autre choix que la majorité de leur groupe.",
+        "Votes différents de leur parti", "Les députés qui votent le plus souvent autrement que la majorité de leur parti.",
         true, { "${compte(it.nombre, "choix différent", "choix différents")} sur ${compte(it.total, "vote", "votes")}" },
     ) { it.differentsDeputes },
 )
+
+/** « les 13 lois de l’application ». */
+fun loisDeLApplication(n: Int) = if (n > 1) "les $n lois de l’application" else "la seule loi de l’application"
 
 private fun compte(nombre: Int, un: String, plusieurs: String) = "$nombre ${if (nombre > 1) plusieurs else un}"
 
@@ -114,13 +117,17 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
     var ouverts by rememberSaveable(classements.first().deputes) { mutableStateOf(listOf<String>()) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
         item {
-            Text(
-                (if (s.scrutins > 1) "Sur les ${s.scrutins} lois de l’application, même celles où vous n’avez pas voté."
-                else "Sur la seule loi de l’application.") +
-                    if (s.scrutins < VOTES_FIABLES) " Avec si peu de lois, ces classements varient encore beaucoup." else "",
-                Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Statistiques générales", Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Calculées sur ${loisDeLApplication(s.scrutins)}. Vos votes personnels ne comptent pas ici." +
+                        if (s.scrutins < VOTES_FIABLES) " Avec si peu de lois, ces classements varient encore beaucoup." else "",
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         for (c in classements) {
             val rangs = c.rangs(s).filter { c.deputes || it.id !in etat.caches }
@@ -134,7 +141,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
             item(key = "${c.titre}-explication") {
                 val suite = when {
                     rangs.isEmpty() -> " Aucun pour l’instant."
-                    c.deputes && rangs.size > PREMIERS -> " Les $PREMIERS premiers sur ${rangs.size} concernés ; à égalité, par ordre alphabétique."
+                    c.deputes && rangs.size > PREMIERS -> " Voici les $PREMIERS premiers sur ${rangs.size}."
                     else -> ""
                 }
                 Text(
