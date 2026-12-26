@@ -25,8 +25,10 @@ import fr.siege578.donnees.LIEN_LECTURE
 import fr.siege578.donnees.Memoire
 import fr.siege578.donnees.Veille
 import fr.siege578.donnees.lireLien
+import fr.siege578.donnees.prochaineVerification
 import fr.siege578.ui.nouvellesLois
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 private const val CANAL = "nouvelles-lois"
@@ -59,18 +61,20 @@ class Annonces(private val contexte: Context) {
     val autorisees: Boolean get() = notifications.areNotificationsEnabled()
     val actives: Boolean get() = voulues && autorisees
 
-    /** Lance ou arrête les vérifications, selon le choix et l'autorisation du moment. */
+    /** Prévoit la prochaine vérification, ou les arrête toutes, selon le choix et l'autorisation du moment. */
     fun planifier() {
         val travaux = WorkManager.getInstance(contexte)
         if (!actives) {
             travaux.cancelUniqueWork(TACHE)
             return
         }
-        val demande = PeriodicWorkRequestBuilder<Verification>(1, TimeUnit.HOURS)
-            .setInitialDelay(1, TimeUnit.HOURS) // l'application, ouverte, vient de chercher
+        val prochaine = prochaineVerification(LocalDateTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        // Chaque vérification fixe l'heure de la suivante ; la période ne sert que si elle n'a pas pu le faire.
+        val demande = PeriodicWorkRequestBuilder<Verification>(4, TimeUnit.HOURS)
+            .setNextScheduleTimeOverride(prochaine)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        travaux.enqueueUniquePeriodicWork(TACHE, ExistingPeriodicWorkPolicy.KEEP, demande)
+        travaux.enqueueUniquePeriodicWork(TACHE, ExistingPeriodicWorkPolicy.UPDATE, demande)
     }
 
     /** Les lois en attente sont à l'écran : l'annonce n'a plus lieu d'être. */
@@ -107,10 +111,11 @@ class Annonces(private val contexte: Context) {
     }
 }
 
-/** Lancée toutes les heures par Android. Une panne attend simplement l'heure suivante. */
+/** Lancée par Android aux heures prévues. Une panne attend simplement la vérification suivante. */
 class Verification(contexte: Context, parametres: WorkerParameters) : CoroutineWorker(contexte, parametres) {
     override suspend fun doWork(): Result {
         val annonces = Annonces(applicationContext)
+        annonces.planifier()
         if (!annonces.actives || !annonces.veille.doitVerifier(LocalDateTime.now())) return Result.success()
         val base = Base.ouvrir(applicationContext)
         try {

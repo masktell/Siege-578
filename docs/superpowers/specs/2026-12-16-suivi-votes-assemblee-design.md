@@ -93,7 +93,7 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 ## 6. Le préparateur
 
 ### 6.1 Déclenchement et état
-- Exécution planifiée chaque jour à 3 h (heure de Paris). Un lancement manuel est possible (`workflow_dispatch`).
+- Exécution planifiée chaque jour vers 3 h (heure de Paris). GitHub lance souvent avec plus de 6 heures de retard : un passage est programmé toutes les 30 minutes de 19 h 17 à 8 h 47, le premier qui arrive après 3 h fait le travail, et `donnees/dernier-passage.txt` arrête les suivants. Après une erreur, le passage suivant réessaie. Un lancement manuel est possible (`workflow_dispatch`).
 - **État versionné** dans le dépôt : lois publiées, pages en cours, abandons, cumul des dépenses IA du mois. Les archives source ne sont pas versionnées.
 - Un paramètre `--depuis AAAA-MM-JJ` permet de rattraper des lois plus anciennes.
 

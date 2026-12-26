@@ -4,8 +4,8 @@
 
 ## Notification
 
-- L'application regarde le dossier pCloud toutes les heures à partir de 5 h, avec WorkManager, seulement avec une connexion. Android peut retarder une vérification quand le téléphone est en veille.
-- Dès qu'une nouveauté est annoncée, plus aucune vérification jusqu'au lendemain 5 h.
+- L'application regarde le dossier pCloud à 5 h 30, 10 h, 12 h, 16 h et 20 h, avec WorkManager, seulement avec une connexion. Android peut retarder une vérification quand le téléphone est en veille.
+- Dès qu'une nouveauté est annoncée, plus aucune vérification jusqu'au lendemain 5 h 30.
 - Une loi déjà annoncée, ou déjà vue dans l'application, n'est pas annoncée de nouveau.
 - Texte : « 3 nouvelles lois à découvrir », le même nombre que le bandeau de « À voter ». Ni titre ni résultat : ils pourraient influencer le vote.
 - Toucher la notification ouvre « À voter » et relance la recherche.

@@ -16,9 +16,11 @@ on:
         type: string
         required: false
         default: ""
-  # Chaque jour, en mode « normal » : toutes les lois dont le sort vient d'être connu.
+  # Chaque jour vers 3 h, en mode « normal » : toutes les lois dont le sort vient d'être connu.
+  # GitHub lance souvent avec plus de 6 heures de retard, ou pas du tout. Un passage toutes les 30 minutes, dès la
+  # veille au soir : le premier qui arrive après 3 h fait le travail, les autres s'arrêtent aussitôt.
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "17,47 19-23,0-8 * * *"
       timezone: "Europe/Paris"
 
 # Une seule exécution à la fois, sans jamais en annuler une en cours.
@@ -50,25 +52,36 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
+      # « jour » reste vide avant 3 h : un lancement manuel de la nuit ne remplace pas celui de 3 h.
+      - name: Voir s'il reste du travail aujourd'hui
+        id: calendrier
+        env:
+          EVENEMENT: ${{ github.event_name }}
+        run: |
+          jour=""
+          if [ "$(TZ=Europe/Paris date +%-H)" -ge 3 ]; then jour=$(TZ=Europe/Paris date +%F); fi
+          a_faire=true
+          if [ "$EVENEMENT" = "schedule" ]; then
+            if [ -z "$jour" ]; then
+              echo "Il n'est pas encore 3 h."; a_faire=false
+            elif [ "$(cat donnees/dernier-passage.txt 2>/dev/null)" = "$jour" ]; then
+              echo "Le travail du $jour est déjà fait."; a_faire=false
+            fi
+          fi
+          echo "jour=$jour" >> "$GITHUB_OUTPUT"
+          echo "a_faire=$a_faire" >> "$GITHUB_OUTPUT"
+
       - name: Installer Python
+        if: steps.calendrier.outputs.a_faire == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: preparateur/pyproject.toml
 
-      - name: Vérifier la date du premier lancement automatique
-        id: calendrier
-        if: github.event_name == 'schedule'
-        run: |
-          if [[ "$(TZ=Europe/Paris date +%F)" < "2026-12-25" ]]; then
-            echo "Le lancement automatique commence le 25 décembre 2026."
-            echo "trop_tot=true" >> "$GITHUB_OUTPUT"
-          fi
-
       # Étape sans aucun secret.
       - name: Installer et lancer les tests
-        if: steps.calendrier.outputs.trop_tot != 'true'
+        if: steps.calendrier.outputs.a_faire == 'true'
         working-directory: preparateur
         run: |
           python -m pip install -e ".[dev]"
@@ -76,7 +89,7 @@ jobs:
 
       # Moins que la limite du job (350) : il reste toujours du temps pour enregistrer l'état.
       - name: Lancer le préparateur
-        if: steps.calendrier.outputs.trop_tot != 'true'
+        if: steps.calendrier.outputs.a_faire == 'true'
         timeout-minutes: 330
         working-directory: preparateur
         env:
@@ -85,12 +98,15 @@ jobs:
           # Lors d'une exécution planifiée, les entrées sont vides : le mode est « normal ».
           MODE: ${{ inputs.mode || 'normal' }}
           DEPUIS: ${{ inputs.depuis }}
+          JOUR: ${{ steps.calendrier.outputs.jour }}
         run: |
           arguments=(--mode "$MODE")
           if [ -n "$DEPUIS" ]; then
             arguments+=(--depuis "$DEPUIS")
           fi
           python -m siege578.cli "${arguments[@]}"
+          # Après une erreur, cette ligne n'est pas atteinte : le passage suivant réessaie.
+          if [ "$MODE" = "normal" ] && [ -n "$JOUR" ]; then echo "$JOUR" > ../donnees/dernier-passage.txt; fi
 
       # Vital : sans l'état, des fiches déjà payées seraient demandées de nouveau.
       - name: Enregistrer l'état
@@ -104,6 +120,7 @@ jobs:
             exit 0
           fi
           git add -- donnees/etat.json
+          if [ -f donnees/dernier-passage.txt ]; then git add -- donnees/dernier-passage.txt; fi
           if git diff --cached --quiet; then
             echo "L'état n'a pas changé : rien à enregistrer."
             exit 0

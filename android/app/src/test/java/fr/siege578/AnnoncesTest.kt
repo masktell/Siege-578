@@ -3,6 +3,11 @@ package fr.siege578
 import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
+import fr.siege578.donnees.prochaineVerification
+import java.time.LocalDateTime
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,6 +32,18 @@ class AnnoncesTest {
         assertEquals(listOf("1 nouvelle loi à découvrir"), titres())
         annonces.vues(mapOf("2026-12-24" to 1))
         assertEquals(emptyList<String>(), titres())
+    }
+
+    @Test
+    fun `une seule verification est prevue, a la prochaine heure, et la case l'arrete`() {
+        WorkManager.initialize(contexte, Configuration.Builder().build())
+        fun prevues() = WorkManager.getInstance(contexte).getWorkInfosForUniqueWork("nouvelles-lois").get().filter { !it.state.isFinished }
+        repeat(2) { annonces.planifier() }
+        val prochaine = prochaineVerification(LocalDateTime.now()).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals(listOf(prochaine), prevues().map { it.nextScheduleTimeMillis })
+        annonces.voulues = false
+        annonces.planifier()
+        assertEquals(0, prevues().size)
     }
 
     @Test
