@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import subprocess
 import sys
 import time
 import traceback
@@ -105,8 +106,9 @@ def executer(
     archives: Callable[[], Path],
     pages: Pages,
     amendements: Callable[[set[str], Acteurs], dict[str, list[Amendement]]] = lire_amendements,
+    abriter: Callable[[], None] = lambda: None,
 ) -> None:
-    """Une exécution complète. `maintenant` donne l'heure en UTC."""
+    """Une exécution complète. `maintenant` donne l'heure en UTC ; `abriter` envoie l'état sur GitHub."""
     if options.mode == "essai-pcloud":
         _essayer_pcloud(creer_depot(), maintenant())
         return
@@ -151,7 +153,7 @@ def executer(
     sauver()
     publiees: dict[str, dict] = {}
     try:
-        erreur = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre)
+        erreur = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre, abriter)
         alerte = _alerte(etat, erreur, sum(etat.depenses.values()) > depense, maintenant().date())
         publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver, pages, alerte)
         _signaler(etat, alerte, depot, maintenant, sauver)
@@ -241,7 +243,7 @@ def _montrer(preparation: Preparation) -> None:
 
 
 def _rediger(
-    etat: Etat, preparation: Preparation, personnes: Personnes, creer_client, sauver, maintenant, attendre,
+    etat: Etat, preparation: Preparation, personnes: Personnes, creer_client, sauver, maintenant, attendre, abriter,
 ) -> Exception | None:
     """Fait avancer les pages. Une erreur est renvoyée, pour déposer d'abord les pages prêtes."""
     dossiers = preparation.dossiers
@@ -260,7 +262,7 @@ def _rediger(
     try:
         avancer(
             creer_client(), etat, preparer, partial(controler, groupes=groupes, deputes=noms),
-            partial(noms_cites, groupes=groupes, deputes=noms), sauver, maintenant, attendre, DELAI,
+            partial(noms_cites, groupes=groupes, deputes=noms), sauver, maintenant, attendre, DELAI, abriter,
         )
     except Exception as e:
         if manque_de_credits(e):
@@ -406,6 +408,13 @@ def _archives(options: argparse.Namespace) -> Path:
     return dossier
 
 
+def _abriter() -> None:
+    """Envoie l'état sur GitHub. Une erreur ici empêche toute dépense."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return  # essai local
+    subprocess.run(["bash", str(RACINE / "outils" / "enregistrer-etat.sh")], check=True, timeout=300)
+
+
 def main(arguments: list[str] | None = None) -> int:
     options = lire_options(arguments)
     logging.basicConfig(level=logging.INFO, stream=sys.stdout, format="%(levelname)s %(message)s")
@@ -419,6 +428,7 @@ def main(arguments: list[str] | None = None) -> int:
             attendre=time.sleep,
             archives=partial(_archives, options),
             pages=Pages(),
+            abriter=_abriter,
         )
     except ErreurConfiguration as e:
         journal.error("%s", e)

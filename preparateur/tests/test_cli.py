@@ -425,6 +425,21 @@ def test_reprise_d_un_lot_en_cours(monde):
     assert monde.etat.depenses["2026-12"] == pytest.approx(cout(1000, 500))
 
 
+def test_sans_envoi_de_l_etat_aucune_depense(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.reponses("V1")
+
+    def panne():
+        raise OSError("GitHub injoignable")
+
+    with pytest.raises(OSError):
+        monde.lancer(abriter=panne)
+    assert monde.client.crees == [] and monde.etat.lot is None
+    monde.lancer()
+    monde.lancer()  # une loi déjà publiée n'est jamais redemandée
+    assert len(monde.client.crees) == 1 and list(monde.etat.publies) == ["V1"]
+
+
 def test_un_vote_absent_des_archives_attend_son_retour(monde):
     monde.scrutin(1, "2026-12-02")
     monde.scrutin(2, "2026-12-03")

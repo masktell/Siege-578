@@ -12,7 +12,7 @@ class Etat:
     # uid -> {etape, fiche, motifs, echecs}, plus a_verifier à l'étape `prete`
     en_cours: dict[str, dict] = field(default_factory=dict)
     abandons: dict[str, str] = field(default_factory=dict)  # uid -> raison
-    lot: dict | None = None  # {"id": ..., "etapes": {uid: etape}, "cout_max": dollars}
+    lot: dict | None = None  # {"id", "etapes": {uid: etape}, "cout_max": dollars}, plus annonce tant que id est vide
     depenses: dict[str, float] = field(default_factory=dict)  # "2026-12" -> dollars
     date_activation: str | None = None  # premier jour de vote traité
     publies: dict[str, dict] = field(default_factory=dict)  # uid -> {loi_id, loi_titre, date, fichier, categorie}

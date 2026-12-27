@@ -79,6 +79,13 @@ Claude répond en différé. Le robot attend jusqu'à 5 heures. Si Claude tarde 
 
 Chaque exécution commence par lancer les tests. Si un test échoue, rien n'est dépensé.
 
+Une loi n'est jamais payée deux fois :
+
+- une loi déjà publiée, en cours ou abandonnée n'est pas redemandée ;
+- une seule exécution travaille à la fois, avec une seule demande à Claude à la fois ;
+- l'état est envoyé sur GitHub avant chaque demande, puis dès que Claude l'a acceptée. Si l'envoi échoue avant la demande, rien n'est dépensé ;
+- si la machine s'arrête juste au moment de la demande, son coût maximal est compté dans le plafond du mois.
+
 ## Lire le bilan et le coût
 
 Ouvrez l'exécution dans l'onglet Actions, puis l'étape « Lancer le préparateur ». La dernière ligne, qui commence par « Bilan », donne le nombre de lois retenues, de pages déposées, de pages à vérifier, d'erreurs, d'abandons, le coût de l'exécution, le cumul du mois et le plafond. Le plafond est de 5,00 $ par mois (7,00 $ en décembre 2026) : au-delà, le préparateur s'arrête proprement et reprend le mois suivant.

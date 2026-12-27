@@ -1,0 +1,11 @@
+{
+  "name": "siege578-declencheur",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // Aucune adresse publique : seule l'horloge le lance.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Une fois par heure, à l'heure pile, jour et nuit.
+  "triggers": { "crons": ["0 * * * *"] },
+  "observability": { "enabled": true }
+}

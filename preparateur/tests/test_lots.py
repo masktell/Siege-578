@@ -2,7 +2,7 @@ import copy
 import json
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import anthropic
 import httpx2
@@ -36,7 +36,7 @@ FICHE = {
 }
 CORRIGEE = {**FICHE, "titre_simple": "Mieux payer l'eau"}
 NOMMEE = {**FICHE, "contexte": "Le RN défend cet article."}
-DEBUT = datetime(2026, 12, 18, 6, 0)
+DEBUT = datetime(2026, 12, 18, 6, 0, tzinfo=timezone.utc)
 MAXIMUM = cout(1000, 16_000)  # une requête dans ces tests
 
 
@@ -88,6 +88,7 @@ class FauxClient:
         self.consultations = consultations  # nombre de « in_progress » avant la fin de chaque lot
         self.crees, self.comptes, self.lots = [], [], {}
         self.a_l_envers = False
+        self.pannes_creation = []
         self.annule = False
         self.archive = False
         self.panne_comptage = None
@@ -112,6 +113,8 @@ class FauxClient:
     def create(self, *, requests):
         requests = list(requests)
         assert all(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", r["custom_id"]) for r in requests)
+        if self.pannes_creation:
+            raise self.pannes_creation.pop(0)
         self.crees.append(requests)
         id_lot = f"msgbatch_{len(self.lots) + 1}"
         self.lots[id_lot] = {
@@ -119,6 +122,9 @@ class FauxClient:
             "resultats": [(r["custom_id"], self.reponses[r["custom_id"]].pop(0)) for r in requests],
         }
         return self._lot(id_lot, "in_progress")
+
+    def list(self, *, limit):
+        return [self._lot(id_lot, "ended") for id_lot in reversed(self.lots)][:limit]
 
     def retrieve(self, id_lot):
         self.consultes.append(id_lot)
@@ -165,6 +171,8 @@ class Banc:
         self.controler = lambda fiche: []
         self.noms_cites = lambda fiche: []
         self.delai = timedelta(hours=5)
+        self.abris = []  # identifiant du lot à chaque mise à l'abri
+        self.pannes_abri = []
         self.couper_a_l_attente = self.couper_apres_sauvegarde = None
         enregistrer(etat, chemin)
 
@@ -180,6 +188,12 @@ class Banc:
         if len(self.attentes) == self.couper_a_l_attente:
             raise Coupure
 
+    def abriter(self):
+        if self.pannes_abri and (panne := self.pannes_abri.pop(0)):
+            raise panne
+        assert charger(self.chemin).lot == self.etat.lot  # c'est le fichier qui part
+        self.abris.append((self.etat.lot["id"], len(getattr(self.client, "crees", []))))
+
     @staticmethod
     def preparer(uid, entree):
         return f"système {entree['etape']}", f"{uid} {entree['etape']} {entree['motifs']}"
@@ -187,7 +201,7 @@ class Banc:
     def avancer(self):
         return avancer(
             self.client, self.etat, self.preparer, self.controler, self.noms_cites, self.sauver,
-            lambda: self.heure, self.attendre, self.delai,
+            lambda: self.heure, self.attendre, self.delai, self.abriter,
         )
 
     def relancer(self):
@@ -306,6 +320,74 @@ def test_creation_jamais_renvoyee_par_le_sdk(banc, tmp_path):
     assert appels == ["/v1/messages/count_tokens", "/v1/messages/batches"]
 
 
+# --- Lot annoncé avant d'être créé ------------------------------------------
+
+COUPURE_RESEAU = anthropic.APIConnectionError(request=httpx2.Request("POST", "https://exemple.invalid"))
+
+
+def test_etat_a_l_abri_avant_puis_apres_la_creation(banc):
+    b = banc({"V1": [reussi(FICHE)]})
+    b.avancer()
+    assert b.abris == [(None, 0), ("msgbatch_1", 1)]
+
+
+def test_sans_abri_aucune_depense(banc):
+    b = banc({"V1": [reussi(FICHE)]})
+    b.pannes_abri = [OSError("GitHub injoignable")]
+    with pytest.raises(OSError):
+        b.avancer()
+    assert b.client.crees == [] and charger(b.chemin).lot is None
+    assert set(b.relancer()) == {"V1"} and b.depense == pytest.approx(cout(1000, 500))
+
+
+def test_abri_manque_apres_la_creation_le_lot_est_attendu(banc):
+    b = banc({"V1": [reussi(FICHE)]})
+    b.pannes_abri = [None, OSError("GitHub injoignable")]
+    assert set(b.avancer()) == {"V1"} and len(b.client.crees) == 1
+
+
+def test_creation_refusee_rien_a_compter(banc):
+    b = banc({"V1": [reussi(FICHE)]})
+    b.client.pannes_creation = [erreur_http(401, anthropic.AuthenticationError)]
+    with pytest.raises(anthropic.AuthenticationError):
+        b.avancer()
+    assert charger(b.chemin).lot is None and b.etat.depenses == {}
+
+
+def test_reponse_perdue_sans_lot_cree_rien_a_compter(banc):
+    b = banc({"V1": [reussi(FICHE)]})
+    b.client.pannes_creation = [COUPURE_RESEAU]
+    with pytest.raises(anthropic.APIConnectionError):
+        b.avancer()
+    assert charger(b.chemin).lot["id"] is None
+    assert set(b.relancer()) == {"V1"} and b.depense == pytest.approx(cout(1000, 500))
+
+
+def test_arret_juste_apres_la_creation_compte_le_cout_maximal(banc):
+    b = banc({"V1": [reussi(FICHE), reussi(FICHE)]})
+    b.couper_apres_sauvegarde = 1
+    with pytest.raises(Coupure):
+        b.avancer()
+    b.client.create(requests=[{"custom_id": "V1", "params": {}}])  # créé, mais l'identifiant n'a pas été gardé
+    assert set(b.relancer()) == {"V1"}
+    assert b.depense == pytest.approx(MAXIMUM + cout(1000, 500))
+
+
+def test_arrets_repetes_bornes_par_le_plafond(banc):
+    """Un passage par heure qui s'arrête toujours au pire moment ne dépasse pas le plafond."""
+    b = banc({"V1": [reussi(FICHE)] * 200})
+    for _ in range(200):
+        b.etat = charger(b.chemin)
+        b.sauvegardes = []
+        annonce = b.etat.lot is not None
+        b.couper_apres_sauvegarde = 2 if annonce else 1
+        try:
+            b.avancer()
+        except Coupure:
+            b.client.create(requests=[{"custom_id": "V1", "params": {}}])
+    assert len(b.client.crees) * MAXIMUM <= 5.0
+
+
 # --- Échecs techniques ------------------------------------------------------
 
 ECHECS = {
@@ -404,7 +486,7 @@ def test_lot_enregistre_avant_toute_attente(banc):
 def test_coupure_apres_creation_puis_reprise_sans_nouveau_lot(banc):
     b = banc({"V1": [reussi(FICHE), reussi(CORRIGEE)]})
     corriger_la_premiere(b)
-    b.couper_apres_sauvegarde = 1
+    b.couper_apres_sauvegarde = 2
     with pytest.raises(Coupure):
         b.avancer()
     assert len(b.client.crees) == 1
@@ -425,7 +507,7 @@ def test_lot_existant_termine_sans_appel_a_create(banc):
 def test_coupure_apres_application_des_resultats(banc):
     b = banc({"V1": [reussi(FICHE), reussi(CORRIGEE)]})
     corriger_la_premiere(b)
-    b.couper_apres_sauvegarde = 2
+    b.couper_apres_sauvegarde = 3
     with pytest.raises(Coupure):
         b.avancer()
     enregistre = charger(b.chemin)
@@ -454,12 +536,12 @@ def test_coupure_pendant_l_application_des_resultats(banc):
     assert b.depense == pytest.approx(2 * cout(1000, 500))
 
 
-def test_deux_sauvegardes_par_lot_jamais_d_etat_a_moitie_applique(banc):
+def test_trois_sauvegardes_par_lot_jamais_d_etat_a_moitie_applique(banc):
     b = banc({"V1": [reussi(FICHE), reussi(CORRIGEE)], "V2": [reussi(FICHE), reussi(CORRIGEE)]})
     corriger_la_premiere(b)
     b.avancer()
-    assert [s.lot and s.lot["id"] for s in b.sauvegardes] == ["msgbatch_1", None, "msgbatch_2", None]
-    assert [len({e["etape"] for e in s.en_cours.values()}) for s in b.sauvegardes] == [1, 1, 1, 1]
+    assert [s.lot and s.lot["id"] for s in b.sauvegardes] == [None, "msgbatch_1", None, None, "msgbatch_2", None]
+    assert [len({e["etape"] for e in s.en_cours.values()}) for s in b.sauvegardes] == [1] * 6
 
 
 def introuvable():

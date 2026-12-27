@@ -1,7 +1,8 @@
 """Lots Claude : étapes des fiches, plafond mensuel et reprise après une coupure.
 
 Règles qui évitent de payer deux fois :
-- un seul lot à la fois, enregistré dans l'état dès sa création ;
+- un seul lot à la fois, annoncé dans l'état mis à l'abri sur GitHub avant sa création : sans cela, rien n'est demandé ;
+- un lot annoncé dont l'identifiant manque compte pour son coût maximal, sauf si Claude n'a reçu aucun lot depuis ;
 - un lot enregistré est toujours attendu avant d'en créer un autre ;
 - les résultats d'un lot, leur coût et la fin du lot sont enregistrés ensemble ;
 - un lot perdu compte pour son coût maximal et met fin à l'exécution.
@@ -26,6 +27,7 @@ EFFORT = "medium"
 PAUSE = 60  # secondes entre deux consultations d'un lot
 ESSAIS = 2  # par étape
 ABSENCES = 5  # consultations de suite en 404 avant de déclarer un lot perdu
+MARGE = timedelta(minutes=10)  # écart possible entre notre horloge et celle de Claude
 
 Requete = tuple[str, str]  # (système, message)
 
@@ -75,6 +77,7 @@ def avancer(
     maintenant: Callable[[], datetime],
     attendre: Callable[[float], None],
     delai: timedelta,
+    abriter: Callable[[], None] = lambda: None,
 ) -> dict[str, dict]:
     """Fait avancer les fiches en cours, lot après lot, et renvoie toutes les fiches prêtes.
 
@@ -84,11 +87,15 @@ def avancer(
     crédits manquent au milieu d'un lot (`CreditsEpuises`).
 
     `preparer` renvoie None pour laisser une fiche de côté : elle garde son étape.
+    `abriter` envoie l'état enregistré hors de la machine, ou lève une erreur.
     `controler` donne tous les défauts d'une fiche ; `noms_cites`, ceux qui interdisent de la publier.
     """
     limite = maintenant() + delai
+    if etat.lot is not None and etat.lot["id"] is None:
+        _solder_lot_annonce(client, etat, mois(maintenant()))
+        sauver()
     while True:
-        if etat.lot is None and not _envoyer(client, etat, preparer, sauver, maintenant, limite):
+        if etat.lot is None and not _envoyer(client, etat, preparer, sauver, maintenant, limite, abriter):
             break
         try:
             resultats = _attendre_resultats(client, etat.lot["id"], maintenant, attendre, limite)
@@ -108,7 +115,7 @@ def avancer(
 # --- Envoi ------------------------------------------------------------------
 
 
-def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime) -> bool:
+def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime, abriter) -> bool:
     """Crée et enregistre un lot sous le plafond ; faux s'il n'y a rien à envoyer."""
     demandes = [(uid, preparer(uid, e)) for uid, e in etat.en_cours.items() if e["etape"] != "prete"]
     restantes = [(uid, demande) for uid, demande in demandes if demande is not None]
@@ -139,16 +146,44 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime)
     if not requetes:
         return False
 
-    # Sans relance automatique : après une réponse perdue, elle créerait, donc ferait payer, un second lot.
-    lot = client.with_options(max_retries=0).messages.batches.create(requests=requetes)
-    journal.info("Lot %s créé : %d demande(s).", lot.id, len(requetes))
+    # Annoncé avant d'être créé : même si la machine s'arrête ici, l'exécution suivante saura qu'il a pu être payé.
     etat.lot = {
-        "id": lot.id,
+        "id": None,
         "etapes": {r["custom_id"]: etat.en_cours[r["custom_id"]]["etape"] for r in requetes},
         "cout_max": cout_max,
+        "annonce": maintenant().isoformat(),
     }
     sauver()
+    try:
+        abriter()
+        # Sans relance automatique : après une réponse perdue, elle créerait, donc ferait payer, un second lot.
+        lot = client.with_options(max_retries=0).messages.batches.create(requests=requetes)
+    except Exception as e:
+        incertain = isinstance(e, anthropic.APIConnectionError) or getattr(e, "status_code", 0) >= 500
+        if not incertain:  # rien n'a été créé
+            etat.lot = None
+            sauver()
+        raise
+    journal.info("Lot %s créé : %d demande(s).", lot.id, len(requetes))
+    etat.lot["id"] = lot.id
+    del etat.lot["annonce"]
+    sauver()
+    try:
+        abriter()
+    except Exception as e:  # déjà payé : on continue, l'état repart à la fin de l'exécution
+        journal.warning("Identifiant du lot %s pas encore envoyé sur GitHub (%s).", lot.id, type(e).__name__)
     return True
+
+
+def _solder_lot_annonce(client, etat: Etat, mois_courant: str) -> None:
+    """Règle le sort d'un lot annoncé dont l'identifiant n'a jamais été reçu."""
+    depuis = datetime.fromisoformat(etat.lot["annonce"]) - MARGE
+    dernier = next(iter(client.messages.batches.list(limit=1)), None)  # du plus récent au plus ancien
+    if dernier is None or dernier.created_at < depuis:
+        journal.info("Le dernier lot annoncé n'a jamais été créé : rien n'a été payé.")
+        etat.lot = None
+        return
+    _compter_lot_perdu(etat, mois_courant)
 
 
 def _params(systeme: str, message: str) -> dict:
@@ -202,7 +237,7 @@ def _compter_lot_perdu(etat: Etat, mois_courant: str) -> None:
     lot = etat.lot
     journal.warning(
         "Lot %s perdu : son coût maximal (%.4f $) est compté, ses étapes seront retentées à la prochaine exécution.",
-        lot["id"], lot["cout_max"],
+        lot["id"] or "sans identifiant", lot["cout_max"],
     )
     etat.depenses[mois_courant] = etat.depenses.get(mois_courant, 0.0) + lot["cout_max"]
     etat.lot = None

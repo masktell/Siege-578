@@ -99,6 +99,8 @@ jobs:
           MODE: ${{ inputs.mode || 'normal' }}
           DEPUIS: ${{ inputs.depuis }}
           JOUR: ${{ steps.calendrier.outputs.jour }}
+          # Pour envoyer l'état sur GitHub avant toute dépense.
+          BRANCHE: ${{ github.ref_name }}
         run: |
           arguments=(--mode "$MODE")
           if [ -n "$DEPUIS" ]; then
@@ -114,31 +116,7 @@ jobs:
         env:
           BRANCHE: ${{ github.ref_name }}
         run: |
-          rm -f donnees/etat.json.tmp
-          if [ ! -f donnees/etat.json ]; then
-            echo "Aucun état à enregistrer."
-            exit 0
-          fi
-          git add -- donnees/etat.json
-          if [ -f donnees/dernier-passage.txt ]; then git add -- donnees/dernier-passage.txt; fi
-          if git diff --cached --quiet; then
-            echo "L'état n'a pas changé : rien à enregistrer."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: état du préparateur [skip ci]"
-          for essai in 1 2 3 4 5; do
-            if git pull --rebase origin "$BRANCHE" && git push origin "HEAD:$BRANCHE"; then
-              echo "État enregistré (essai $essai)."
-              exit 0
-            fi
-            git rebase --abort 2>/dev/null || true
-            if [ "$essai" -lt 5 ]; then
-              echo "Essai $essai échoué, nouvelle tentative dans $((essai * 5)) s."
-              sleep $((essai * 5))
-            fi
-          done
+          if bash outils/enregistrer-etat.sh; then exit 0; fi
           echo "::error::L'état n'a pas pu être enregistré. Recopier à la main le contenu de donnees/etat.json affiché ci-dessous dans le dépôt, sinon des fiches déjà payées seront redemandées."
           echo "::group::donnees/etat.json (sans secret)"
           cat donnees/etat.json
