@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import fr.siege578.donnees.Actualisation
@@ -22,7 +23,9 @@ import fr.siege578.donnees.TEXTE_JSON
 import fr.siege578.donnees.scrutinJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -75,6 +78,8 @@ class VotesViewModelTest {
 
     @After
     fun fermer() {
+        // Une lecture encore en cours sur une base fermée ferait échouer le test suivant.
+        runBlocking { withTimeout(10_000) { modeles.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } } }
         base.close()
         Dispatchers.resetMain()
     }
@@ -88,7 +93,8 @@ class VotesViewModelTest {
         m.attendre { it.lois.size == 2 && !it.enCours }
     }
 
-    private fun modele() = VotesViewModel(base.votes(), Actualisation(base.votes()), { dossier })
+    private val modeles = mutableListOf<VotesViewModel>()
+    private fun modele() = VotesViewModel(base.votes(), Actualisation(base.votes()), { dossier }).also(modeles::add)
 
     private fun VotesViewModel.attendre(condition: (EtatApp) -> Boolean): EtatApp =
         runBlocking { withTimeout(10_000) { etat.first(condition) } }
