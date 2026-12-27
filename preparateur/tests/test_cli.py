@@ -388,6 +388,76 @@ def test_l_alerte_part_quand_claude_accepte_de_nouveau(monde, champs, consultati
     assert [sujet(n) for n in monde.depot.noms] == ([] if reste else ["index"])
 
 
+def test_plafond_atteint_alerte_puis_rattrapage_le_mois_suivant(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json", depenses={"2026-12": 5.0})
+    monde.reponses("V1")
+    for _ in range(3):  # un passage par heure : l'alerte est signalée une seule fois, sans erreur
+        monde.lancer()
+        monde.maintenant += timedelta(hours=1)
+    assert monde.client.crees == [] and [sujet(n) for n in monde.depot.noms] == ["index"]
+    jour = MAINTENANT.date().isoformat()
+    assert monde.depot.contenu("index")["alerte"] == monde.etat.alerte == {"type": "plafond", "depuis": jour}
+
+    monde.maintenant += timedelta(days=31)
+    monde.lancer()
+    assert monde.etat.alerte is None and "alerte" not in monde.depot.contenu("index")
+    assert list(monde.etat.publies) == ["V1"]
+
+
+def test_plafond_atteint_en_cours_de_route_les_pages_pretes_partent_avec_l_alerte(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.scrutin(2, "2026-12-03")
+    monde.partir_de(date_activation="2026-12-01", depenses={"2026-12": 5.0 - 1.5 * cout(1000, 16_000)})
+    monde.reponses("V1", "V2", suite=[reussi(FICHE, sortie=16_000)])
+    monde.lancer()
+    assert len(monde.etat.publies) == 1 and len(monde.etat.en_cours) == 1
+    assert monde.depot.contenu("index")["alerte"]["type"] == "plafond"
+
+
+def test_limite_du_jour_alerte_puis_rattrapage_le_lendemain(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json",
+                    depenses={"2026-12": 1.0}, depenses_jour={MAINTENANT.date().isoformat(): 1.0})
+    monde.reponses("V1")
+    monde.lancer()
+    monde.lancer()
+    assert monde.client.crees == [] and [sujet(n) for n in monde.depot.noms] == ["index"]
+    assert monde.depot.contenu("index")["alerte"] == {"type": "plafond_jour", "depuis": MAINTENANT.date().isoformat()}
+    monde.maintenant += timedelta(days=1)
+    monde.lancer()
+    assert monde.etat.alerte is None and list(monde.etat.publies) == ["V1"]
+
+
+def test_limite_de_la_console_alerte_sans_erreur_ni_abandon(monde):
+    """Refus à l'envoi, puis dans un lot : la loi garde sa place."""
+    message = "You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."
+    monde.scrutin(1, "2026-12-02")
+    monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json")
+    monde.client.panne_comptage = refus(400, "invalid_request_error", message)
+    monde.lancer()
+    assert monde.etat.alerte["type"] == "plafond"
+    monde.client.panne_comptage = None
+    refusee = {"type": "errored", "error": {"type": "error", "request_id": None,
+                                            "error": {"type": "invalid_request_error", "message": message}}}
+    monde.reponses("V1", suite=[refusee, refusee, refusee, reussi(FICHE)])
+    for _ in range(3):
+        monde.lancer()
+    assert monde.etat.alerte["type"] == "plafond" and monde.etat.en_cours == {"V1": entree()} and not monde.etat.abandons
+    monde.lancer()
+    assert monde.etat.alerte is None and list(monde.etat.publies) == ["V1"]
+
+
+def test_credits_epuises_apres_le_plafond_l_alerte_change(monde):
+    monde.scrutin(1, "2026-12-02")
+    monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json",
+                    alerte={"type": "plafond", "depuis": "2026-12-10"})
+    monde.client.panne_comptage = refus(400, "invalid_request_error", SOLDE)
+    with pytest.raises(anthropic.APIStatusError):
+        monde.lancer()
+    assert monde.etat.alerte == {"type": "credits", "depuis": MAINTENANT.date().isoformat()}
+
+
 def test_une_autre_panne_laisse_l_alerte(monde):
     monde.scrutin(1, "2026-12-02")
     monde.partir_de(date_activation="2026-12-01", fichier_groupes="groupes-0123456789ab.json", alerte=ALERTE)

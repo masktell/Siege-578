@@ -772,6 +772,18 @@ def test_plafond_atteint_rend_les_fiches_pretes(banc):
     assert b.etat.en_cours["V2"]["etape"] == "a_corriger"
 
 
+def test_la_limite_du_jour_etale_les_demandes(banc):
+    """Chaque jour sa part, et le lendemain le compteur du jour repart de zéro."""
+    b = banc({f"V{i}": [reussi(FICHE, sortie=16_000)] for i in range(30)})
+    for attendu in (12, 24, 30):  # 12 x 0,081 $ tiennent sous 1 $
+        b.avancer()
+        assert len(pretes(b.etat)) == attendu and sum(b.etat.depenses_jour.values()) <= 1.0
+        b.avancer()  # le même jour : rien de plus
+        assert len(pretes(b.etat)) == attendu
+        b.heure += timedelta(days=1)
+    assert b.depense == pytest.approx(30 * MAXIMUM)
+
+
 def test_plafond_deja_atteint_aucun_lot(banc):
     b = banc({"V1": []}, depenses={"2026-12": 5.0 - 0.9 * MAXIMUM})
     assert b.avancer() == {}

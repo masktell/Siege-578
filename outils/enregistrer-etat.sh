@@ -12,7 +12,6 @@ fi
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add -- donnees/etat.json
-if [ -f donnees/dernier-passage.txt ]; then git add -- donnees/dernier-passage.txt; fi
 if ! git diff --cached --quiet; then git commit -q -m "chore: état du préparateur [skip ci]"; fi
 # Un envoi manqué plus tôt laisse un commit local : il part ici, même si l'état n'a pas changé depuis.
 if [ "$(git rev-list --count "origin/$BRANCHE..HEAD")" = 0 ]; then

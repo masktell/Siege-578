@@ -207,7 +207,7 @@ fun Application(
                         ),
                     )
                     if (nouvelleVersion != null) BandeauVersion(nouvelleVersion)
-                    etat.sansCreditsDepuis?.let { BandeauCredits(it) }
+                    etat.alerte?.let { BandeauRobot(it) }
                     when (onglet) {
                         A_VOTER -> EcranAVoter(etat, { ouvrir(VOTE + it) }, { modele.importerJours(etat.joursNouveaux) }, calendrier, modele::chercher) { onglet = BILAN }
                         VOTES -> EcranVotes(etat, { ouvrir(VOTE + it) }) { onglet = A_VOTER }

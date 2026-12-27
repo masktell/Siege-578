@@ -42,13 +42,23 @@ data class Index(
     val lois: List<LoiIndex>,
     val alerte: AlerteRobot? = null,
 ) {
-    /** Jour (AAAA-MM-JJ) depuis lequel le robot n'a plus de crédits ; nul s'il en a. */
-    val sansCreditsDepuis: String? get() = alerte?.takeIf { it.type == "credits" }?.depuis
+    /** L'alerte à montrer ; nulle si tout va bien, ou si cette version ne la connaît pas. */
+    val alerteConnue: AlerteRobot? get() = alerte?.takeIf { it.type in AlerteRobot.CONNUES }
 }
 
-/** Panne qui empêche le robot de préparer les nouvelles lois. */
+/** Ce qui empêche le robot de préparer les nouvelles lois. `depuis` : AAAA-MM-JJ. */
 @Serializable
-data class AlerteRobot(val type: String, val depuis: String)
+data class AlerteRobot(val type: String, val depuis: String) {
+    companion object {
+        /** Plus de crédits chez Claude, jusqu'à la recharge. */
+        const val CREDITS = "credits"
+        /** Limite de dépenses du mois atteinte, jusqu'au mois suivant. */
+        const val PLAFOND = "plafond"
+        /** Limite de dépenses du jour atteinte, jusqu'au lendemain. */
+        const val PLAFOND_JOUR = "plafond_jour"
+        val CONNUES = setOf(CREDITS, PLAFOND, PLAFOND_JOUR)
+    }
+}
 
 @Serializable
 data class LoiIndex(

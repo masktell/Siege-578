@@ -10,10 +10,10 @@ import kotlinx.serialization.json.jsonObject
 /**
  * `manquants` : pages demandées, mais absentes du dossier ou illisibles.
  * `attente` : nombre de votes pas encore dans l'application, par jour (AAAA-MM-JJ).
- * `sansCreditsDepuis` : voir [Index.sansCreditsDepuis].
+ * `alerte` : voir [Index.alerteConnue].
  */
 data class Bilan(
-    val nouveaux: Int, val manquants: Int, val attente: Map<String, Int> = emptyMap(), val sansCreditsDepuis: String? = null,
+    val nouveaux: Int, val manquants: Int, val attente: Map<String, Int> = emptyMap(), val alerte: AlerteRobot? = null,
 )
 
 /** Version des fichiers que l'application sait lire. */
@@ -54,7 +54,7 @@ class Actualisation(private val dao: VotesDao) {
             attendus.map { (_, s) -> s.uid }.toSet(),
         )
         val attente = attendus.filter { (_, s) -> s.uid !in gardes }.groupingBy { (_, s) -> s.date }.eachCount()
-        Bilan(nouveaux.size, aLire.size - nouveaux.size, attente, index.sansCreditsDepuis)
+        Bilan(nouveaux.size, aLire.size - nouveaux.size, attente, index.alerteConnue)
     }
 
     /** Votes à signaler, par jour : même règle que `EtatApp.joursNouveaux`. Rien n'est écrit dans la base. */

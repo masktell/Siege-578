@@ -5,7 +5,7 @@ import java.time.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 
-/** Heures de vérification : le robot passe une fois par jour, vers 3 h, parfois plus tard. */
+/** Heures de vérification : le robot, lui, passe toutes les heures. */
 private val HEURES = listOf(LocalTime.of(5, 30), LocalTime.of(10, 0), LocalTime.of(12, 0), LocalTime.of(16, 0), LocalTime.of(20, 0))
 
 /** La première heure de vérification après `maintenant`. */

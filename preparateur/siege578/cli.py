@@ -17,12 +17,12 @@ from pathlib import Path
 import anthropic
 
 from .amendements import Amendement, lire_amendements
-from .budget import mois, plafond
+from .budget import PLAFOND, PLAFOND_JOUR, jour as cle_du_jour, mois
 from .dossiers import ATTENTE, DEFINITIF, DossierLegislatif, lire_dossiers, porte_sur_tout_le_texte, sort_du_texte
 from .etat import Etat, charger, enregistrer
 from .fiches import controler, nettoyer, noms_cites, prompt_correction, prompt_redaction
 from .historique import Historique, Pages, assembler, seances
-from .lots import Requete, avancer, manque_de_credits, pretes
+from .lots import Requete, avancer, limite_de_depenses, manque_de_credits, pretes
 from .modeles import Acteurs, Depute, Groupe, Scrutin
 from .noms import normaliser
 from .partis import successeurs
@@ -153,8 +153,8 @@ def executer(
     sauver()
     publiees: dict[str, dict] = {}
     try:
-        erreur = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre, abriter)
-        alerte = _alerte(etat, erreur, sum(etat.depenses.values()) > depense, maintenant().date())
+        erreur, blocage = _rediger(etat, preparation, personnes, creer_client, sauver, maintenant, attendre, abriter)
+        alerte = _alerte(etat, erreur, blocage, sum(etat.depenses.values()) > depense, maintenant().date())
         publiees = _publier(etat, preparation, personnes, dossier, depot, maintenant, sauver, pages, alerte)
         _signaler(etat, alerte, depot, maintenant, sauver)
         if erreur is not None:
@@ -164,15 +164,17 @@ def executer(
     finally:
         journal.info(
             "Bilan : %d loi(s) retenue(s), %d page(s) déposée(s) dont %d à vérifier, %d erreur(s) de préparation, %d abandon(s), "
-            "coût %.4f $, cumul du mois %.4f $ sur %.2f $.",
+            "coût %.4f $, cumul du jour %.4f $ sur %.2f $, cumul du mois %.4f $ sur %.2f $.",
             len(retenus),
             len(publiees),
             sum(f["a_verifier"] for f in publiees.values()),
             len(preparation.erreurs),
             len(etat.abandons) - abandons,
             sum(etat.depenses.values()) - depense,
+            etat.depenses_jour.get(cle_du_jour(maintenant()), 0.0),
+            PLAFOND_JOUR,
             etat.depenses.get(mois(maintenant()), 0.0),
-            plafond(mois(maintenant())),
+            PLAFOND,
         )
 
 
@@ -244,12 +246,16 @@ def _montrer(preparation: Preparation) -> None:
 
 def _rediger(
     etat: Etat, preparation: Preparation, personnes: Personnes, creer_client, sauver, maintenant, attendre, abriter,
-) -> Exception | None:
-    """Fait avancer les pages. Une erreur est renvoyée, pour déposer d'abord les pages prêtes."""
+) -> tuple[Exception | None, str | None]:
+    """Fait avancer les pages. Une erreur est renvoyée, pour déposer d'abord les pages prêtes.
+
+    Le texte nomme le plafond qui fait attendre des pages : « plafond » (du mois) ou « plafond_jour ».
+    """
     dossiers = preparation.dossiers
     if etat.lot is None and all(e["etape"] == "prete" or uid not in dossiers for uid, e in etat.en_cours.items()):
-        return None  # rien à demander à Claude : la clé n'est pas exigée
+        return None, None  # rien à demander à Claude : la clé n'est pas exigée
     groupes, noms = personnes.groupes, personnes.noms
+    blocages: list[str] = []
 
     def preparer(uid: str, entree: dict) -> Requete | None:
         d = dossiers.get(uid)
@@ -263,23 +269,33 @@ def _rediger(
         avancer(
             creer_client(), etat, preparer, partial(controler, groupes=groupes, deputes=noms),
             partial(noms_cites, groupes=groupes, deputes=noms), sauver, maintenant, attendre, DELAI, abriter,
+            blocages.append,
         )
     except Exception as e:
+        if limite_de_depenses(e):
+            journal.warning("Limite de dépenses de la Console Claude atteinte : les lois en attente seront préparées dès qu'elle sera levée.")
+            return None, "plafond"
         if manque_de_credits(e):
             journal.error("Crédits Claude épuisés : les lois en attente seront préparées à la première exécution après la recharge.")
         journal.error("Rédaction interrompue (%s : %s). Les pages déjà prêtes sont déposées.", type(e).__name__, e)
-        return e
-    return None
+        return e, None
+    return None, blocages[-1] if blocages else None
 
 
-def _alerte(etat: Etat, erreur: Exception | None, paye: bool, jour: date) -> dict | None:
+def _alerte(etat: Etat, erreur: Exception | None, blocage: str | None, paye: bool, jour: date) -> dict | None:
     """Alerte à montrer dans l'application après cette exécution.
 
-    Elle ne part que si Claude a de nouveau accepté du travail, ou si aucune loi n'attend plus. Au plafond du
-    mois, par exemple, rien ne prouve que les crédits sont revenus.
+    Elle ne part que si Claude a de nouveau accepté du travail, ou si aucune loi n'attend plus. À un plafond,
+    rien ne prouve que les crédits sont revenus : une alerte de crédits reste donc en place.
     """
+    actuelle = etat.alerte["type"] if etat.alerte else None
     if manque_de_credits(erreur):
-        return etat.alerte or {"type": "credits", "depuis": jour.isoformat()}
+        return etat.alerte if actuelle == "credits" else {"type": "credits", "depuis": jour.isoformat()}
+    if blocage and (paye or actuelle != "credits"):
+        # L'application calcule la reprise depuis cette date : elle reste dans le mois, ou le jour, du blocage.
+        if blocage == actuelle == "plafond" and etat.alerte["depuis"][:7] == f"{jour:%Y-%m}":
+            return etat.alerte
+        return {"type": blocage, "depuis": jour.isoformat()}
     en_attente = any(e["etape"] != "prete" for e in etat.en_cours.values())
     if erreur is None and (paye or etat.lot is not None or not en_attente):
         return None

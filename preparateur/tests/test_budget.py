@@ -1,7 +1,6 @@
 from datetime import datetime
 
-from siege578 import budget
-from siege578.budget import PLAFOND, cout, mois, plafond
+from siege578.budget import PLAFOND, PLAFOND_JOUR, cout, mois
 
 
 def test_cout_au_tarif_batch():
@@ -9,13 +8,8 @@ def test_cout_au_tarif_batch():
     assert cout(0, 0) == 0.0
 
 
-def test_plafond_mensuel():
-    assert PLAFOND == 5.00
-
-
-def test_un_mois_peut_avoir_son_propre_plafond(monkeypatch):
-    monkeypatch.setattr(budget, "PLAFONDS_DU_MOIS", {"2026-12": 7.00})
-    assert (plafond("2026-12"), plafond("2027-01")) == (7.00, 5.00)
+def test_plafonds():
+    assert (PLAFOND, PLAFOND_JOUR) == (7.00, 1.00)
 
 
 def test_mois_civil():

@@ -14,12 +14,13 @@ class Etat:
     abandons: dict[str, str] = field(default_factory=dict)  # uid -> raison
     lot: dict | None = None  # {"id", "etapes": {uid: etape}, "cout_max": dollars}, plus annonce tant que id est vide
     depenses: dict[str, float] = field(default_factory=dict)  # "2026-12" -> dollars
+    depenses_jour: dict[str, float] = field(default_factory=dict)  # "2026-12-27" -> dollars, le dernier jour seulement
     date_activation: str | None = None  # premier jour de vote traité
     publies: dict[str, dict] = field(default_factory=dict)  # uid -> {loi_id, loi_titre, date, fichier, categorie}
     groupes: dict[str, dict] = field(default_factory=dict)  # ref -> {nom, sigle, couleur}, jamais effacés
     groupes_publies: list[str] = field(default_factory=list)  # refs citées par les fiches publiées
     fichier_groupes: str | None = None  # dernier fichier des groupes déposé
-    alerte: dict | None = None  # {"type": "credits", "depuis": jour}, telle que l'application la connaît
+    alerte: dict | None = None  # {"type": "credits", "plafond" ou "plafond_jour", "depuis": jour}, telle que l'application la connaît
     remarques: dict[str, list[str]] = field(default_factory=dict)  # uid publié « à vérifier » -> défauts restants
 
 

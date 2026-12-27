@@ -102,8 +102,10 @@ class ActualisationTest {
             dossier.fichiers["index-20261223T080000Z.json"] =
                 INDEX_JSON.replaceFirst("{", """{"alerte": {"type": "$type", "depuis": "2026-12-20"},""")
         }
-        alerte("credits")
-        assertEquals("2026-12-20", actualisation.lancer(dossier, JOURS).sansCreditsDepuis)
+        for (type in listOf("credits", "plafond", "plafond_jour")) {
+            alerte(type)
+            assertEquals(AlerteRobot(type, "2026-12-20"), actualisation.lancer(dossier, JOURS).alerte)
+        }
         alerte("autre")
         assertEquals(Bilan(0, 0), actualisation.lancer(dossier, JOURS))
     }

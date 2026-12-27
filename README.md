@@ -66,7 +66,7 @@ Personne n'écrit ces pages à la main. Voici le trajet d'une loi, depuis l'Asse
 | ☁️ pCloud | le kiosque, où l'on dépose le journal |
 | 📱 L'application | vous, qui allez le chercher et le lisez |
 
-Le robot ne garde que **les votes qui décident du sort d'une loi** : acceptée pour de bon, ou refusée pour de bon. Une loi encore en discussion attend que tout soit fini. Pour chacune, il réunit toute son histoire : le texte de départ, les changements demandés et tous les débats à l'Assemblée. Il travaille chaque nuit, tout seul.
+Le robot ne garde que **les votes qui décident du sort d'une loi** : acceptée pour de bon, ou refusée pour de bon. Une loi encore en discussion attend que tout soit fini. Pour chacune, il réunit toute son histoire : le texte de départ, les changements demandés et tous les débats à l'Assemblée. Il passe toutes les heures, tout seul.
 
 <!-- consignes : début -->
 <details>

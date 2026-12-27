@@ -20,7 +20,7 @@ L'application tourne sur un téléphone Android. Chacun vote pour soi, sur son p
 - Après son vote, montrer le résultat et la position de chaque groupe politique.
 - Un tableau de bord qui donne le taux d'accord avec chaque groupe.
 - À l'ouverture, l'application compte les nouveaux votes ; un bouton ouvre un calendrier pour choisir les jours à importer.
-- Un **plafond strict de 5 $ par mois** pour l'IA.
+- Un **plafond strict de 1 $ par jour et 7 $ par mois** pour l'IA.
 
 **Non-objectifs (v1)**
 - Pas d'affichage des votes non sélectionnés.
@@ -93,7 +93,7 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 ## 6. Le préparateur
 
 ### 6.1 Déclenchement et état
-- Exécution planifiée chaque jour vers 3 h (heure de Paris). GitHub lance souvent avec plus de 6 heures de retard : un passage est programmé toutes les 30 minutes de 19 h 17 à 8 h 47, le premier qui arrive après 3 h fait le travail, et `donnees/dernier-passage.txt` arrête les suivants. Après une erreur, le passage suivant réessaie. Un lancement manuel est possible (`workflow_dispatch`).
+- Exécution toutes les heures, jour et nuit, lancée par un Worker Cloudflare (`declencheur/`) qui appelle GitHub (`workflow_dispatch`). Après une erreur, le passage suivant réessaie. Un lancement manuel est possible.
 - **État versionné** dans le dépôt : lois publiées, pages en cours, abandons, cumul des dépenses IA du mois. Les archives source ne sont pas versionnées.
 - L'état est mis à l'abri sur GitHub avant et après chaque demande payante (`outils/enregistrer-etat.sh`) ; sans cet envoi, aucune demande ne part.
 - Un paramètre `--depuis AAAA-MM-JJ` permet de rattraper des lois plus anciennes.
@@ -101,7 +101,7 @@ Le préparateur et l'application vivent dans un même dépôt GitHub, dans deux 
 ### 6.2 Choix des votes
 - Le vote porte sur l'ensemble du texte ou sur son article unique, et l'Assemblée en publie le détail nominatif.
 - Son sort est définitif : résolution ; adoption dans les mêmes termes par les deux chambres ; texte de commission mixte paritaire voté par les deux ; lecture définitive ; proposition de loi rejetée en première lecture par l'Assemblée, première saisie.
-- Les autres votes sont revus chaque nuit, jusqu'à ce que le sort du texte soit connu.
+- Les autres votes sont revus à chaque passage, jusqu'à ce que le sort du texte soit connu.
 
 ### 6.3 Historique
 - Pour chaque loi : parcours, texte de départ et exposé des motifs, versions, amendements débattus et leur sort, rapport de la commission mixte paritaire, débats en commission et en séance, texte final.
@@ -127,7 +127,7 @@ Dans les textes, `**…**` marque le gras et `==…==` un chiffre à mettre en a
 
 **Coût :**
 - Au tarif Batch de Sonnet 5.6 (1 $/M en entrée, 5 $/M en sortie) : environ 0,25 $ par loi en moyenne, selon la longueur des débats.
-- **Plafond : 5 $ par mois** (7 $ en décembre 2026). Avant chaque lot, le préparateur compte les tokens et n'envoie que ce qui tient sous le plafond ; le reste attend le mois suivant. Le coût réel de chaque appel est enregistré dans l'état.
+- **Plafonds : 1 $ par jour et 7 $ par mois**. Avant chaque lot, le préparateur compte les tokens et n'envoie que ce qui tient sous les deux plafonds ; le reste attend le lendemain ou le mois suivant, et l'application affiche une alerte avec la date de reprise. Le coût réel de chaque appel est enregistré dans l'état.
 - **Crédits épuisés** : les lois gardent leur étape, sans compter d'échec, et l'index porte une alerte que l'application affiche. À la première exécution après la recharge, toutes les lois en attente sont préparées et l'alerte est retirée.
 
 ### 6.6 Stockage sur pCloud

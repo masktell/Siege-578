@@ -1,4 +1,4 @@
-"""Lots Claude : étapes des fiches, plafond mensuel et reprise après une coupure.
+"""Lots Claude : étapes des fiches, plafonds et reprise après une coupure.
 
 Règles qui évitent de payer deux fois :
 - un seul lot à la fois, annoncé dans l'état mis à l'abri sur GitHub avant sa création : sans cela, rien n'est demandé ;
@@ -17,7 +17,8 @@ from typing import Any
 
 import anthropic
 
-from .budget import cout, mois, plafond
+from . import budget
+from .budget import compter, cout, jour, mois
 from .etat import Etat
 from .fiches import SCHEMA_FICHE
 
@@ -46,6 +47,15 @@ class _EchecTechnique(Exception):
 
 class CreditsEpuises(Exception):
     """Claude a refusé des demandes d'un lot, faute de crédits."""
+
+
+class LimiteAtteinte(Exception):
+    """Claude a refusé des demandes d'un lot : la limite de dépenses fixée dans la Console est atteinte."""
+
+
+def limite_de_depenses(erreur: object) -> bool:
+    """Vrai pour le refus dû à une limite de dépenses de la Console, levé chaque début de mois."""
+    return isinstance(erreur, LimiteAtteinte) or "api usage limits" in str(getattr(erreur, "message", "")).lower()
 
 
 def manque_de_credits(erreur: object) -> bool:
@@ -78,44 +88,47 @@ def avancer(
     attendre: Callable[[float], None],
     delai: timedelta,
     abriter: Callable[[], None] = lambda: None,
+    bloquer: Callable[[str], None] = lambda plafond: None,
 ) -> dict[str, dict]:
     """Fait avancer les fiches en cours, lot après lot, et renvoie toutes les fiches prêtes.
 
-    S'arrête quand tout est prêt, au plafond du mois, après `delai` (pour l'ensemble des lots) ou si un lot
+    S'arrête quand tout est prêt, au plafond du mois ou du jour, après `delai` (pour l'ensemble des lots) ou si un lot
     est perdu. Une erreur de l'API (clé refusée, comptage ou création impossible) est propagée : l'état
     enregistré permet la reprise, et `pretes(etat)` donne les fiches déjà finies. Il en va de même quand les
-    crédits manquent au milieu d'un lot (`CreditsEpuises`).
+    crédits manquent au milieu d'un lot (`CreditsEpuises`) ou que la limite de la Console est atteinte
+    (`LimiteAtteinte`).
 
     `preparer` renvoie None pour laisser une fiche de côté : elle garde son étape.
     `abriter` envoie l'état enregistré hors de la machine, ou lève une erreur.
+    `bloquer` reçoit « plafond » (du mois) ou « plafond_jour » quand il empêche toute demande alors que des fiches attendent.
     `controler` donne tous les défauts d'une fiche ; `noms_cites`, ceux qui interdisent de la publier.
     """
     limite = maintenant() + delai
     if etat.lot is not None and etat.lot["id"] is None:
-        _solder_lot_annonce(client, etat, mois(maintenant()))
+        _solder_lot_annonce(client, etat, maintenant())
         sauver()
     while True:
-        if etat.lot is None and not _envoyer(client, etat, preparer, sauver, maintenant, limite, abriter):
+        if etat.lot is None and not _envoyer(client, etat, preparer, sauver, maintenant, limite, abriter, bloquer):
             break
         try:
             resultats = _attendre_resultats(client, etat.lot["id"], maintenant, attendre, limite)
         except _LotPerdu:
-            _compter_lot_perdu(etat, mois(maintenant()))
+            _compter_lot_perdu(etat, maintenant())
             sauver()
             break  # un nouveau lot pourrait se perdre aussi : l'exécution suivante retentera
         if resultats is None:
             break
-        refusees = _appliquer(etat, resultats, controler, noms_cites, mois(maintenant()))
+        refus = _appliquer(etat, resultats, controler, noms_cites, maintenant())
         sauver()
-        if refusees:
-            raise CreditsEpuises(f"{refusees} demande(s) refusée(s) faute de crédits.")
+        if refus is not None:
+            raise refus
     return pretes(etat)
 
 
 # --- Envoi ------------------------------------------------------------------
 
 
-def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime, abriter) -> bool:
+def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime, abriter, bloquer) -> bool:
     """Crée et enregistre un lot sous le plafond ; faux s'il n'y a rien à envoyer."""
     demandes = [(uid, preparer(uid, e)) for uid, e in etat.en_cours.items() if e["etape"] != "prete"]
     restantes = [(uid, demande) for uid, demande in demandes if demande is not None]
@@ -126,24 +139,27 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime,
         return False
 
     cle = mois(maintenant())
-    depense, maximum = etat.depenses.get(cle, 0.0), plafond(cle)
+    reste_mois = budget.PLAFOND - etat.depenses.get(cle, 0.0)
+    reste_jour = budget.PLAFOND_JOUR - etat.depenses_jour.get(jour(maintenant()), 0.0)
     cout_max = 0.0
-    requetes = []
+    requetes, blocages = [], set()
     for uid, demande in restantes:
         params = _params(*demande)
         comptees = {cle: valeur for cle, valeur in params.items() if cle != "max_tokens"}
         tokens = client.messages.count_tokens(**comptees).input_tokens
         cout_requete = cout(tokens, MAX_TOKENS)
-        if depense + cout_max + cout_requete > maximum:  # attendra ; une demande plus courte peut encore passer
+        if cout_max + cout_requete > min(reste_mois, reste_jour):  # attendra ; une demande plus courte peut encore passer
+            blocages.add("plafond" if cout_max + cout_requete > reste_mois else "plafond_jour")
             continue
         cout_max += cout_requete
         requetes.append({"custom_id": uid, "params": params})
     if len(requetes) < len(restantes):
         journal.warning(
-            "Plafond de %.2f $ par mois : %d demande(s) sur %d reportée(s).",
-            maximum, len(restantes) - len(requetes), len(restantes),
+            "Plafonds de %.2f $ par mois et %.2f $ par jour : %d demande(s) sur %d reportée(s).",
+            budget.PLAFOND, budget.PLAFOND_JOUR, len(restantes) - len(requetes), len(restantes),
         )
     if not requetes:
+        bloquer("plafond_jour" if "plafond_jour" in blocages else "plafond")  # le premier qui se lèvera
         return False
 
     # Annoncé avant d'être créé : même si la machine s'arrête ici, l'exécution suivante saura qu'il a pu être payé.
@@ -175,7 +191,7 @@ def _envoyer(client, etat: Etat, preparer, sauver, maintenant, limite: datetime,
     return True
 
 
-def _solder_lot_annonce(client, etat: Etat, mois_courant: str) -> None:
+def _solder_lot_annonce(client, etat: Etat, instant: datetime) -> None:
     """Règle le sort d'un lot annoncé dont l'identifiant n'a jamais été reçu."""
     depuis = datetime.fromisoformat(etat.lot["annonce"]) - MARGE
     dernier = next(iter(client.messages.batches.list(limit=1)), None)  # du plus récent au plus ancien
@@ -183,7 +199,7 @@ def _solder_lot_annonce(client, etat: Etat, mois_courant: str) -> None:
         journal.info("Le dernier lot annoncé n'a jamais été créé : rien n'a été payé.")
         etat.lot = None
         return
-    _compter_lot_perdu(etat, mois_courant)
+    _compter_lot_perdu(etat, instant)
 
 
 def _params(systeme: str, message: str) -> dict:
@@ -232,28 +248,29 @@ def _attendre_resultats(client, id_lot: str, maintenant, attendre, limite: datet
         attendre(PAUSE)
 
 
-def _compter_lot_perdu(etat: Etat, mois_courant: str) -> None:
+def _compter_lot_perdu(etat: Etat, instant: datetime) -> None:
     """Abandonne le lot en comptant son coût maximal : il a pu être facturé. Ses étapes restent à faire."""
     lot = etat.lot
     journal.warning(
         "Lot %s perdu : son coût maximal (%.4f $) est compté, ses étapes seront retentées à la prochaine exécution.",
         lot["id"] or "sans identifiant", lot["cout_max"],
     )
-    etat.depenses[mois_courant] = etat.depenses.get(mois_courant, 0.0) + lot["cout_max"]
+    compter(etat, instant, lot["cout_max"])
     etat.lot = None
 
 
 # --- Application des résultats ----------------------------------------------
 
 
-def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, mois_courant: str) -> int:
+def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, instant: datetime) -> Exception | None:
     """Reporte tous les résultats du lot dans l'état, ou aucun si une erreur survient.
 
-    Renvoie le nombre de demandes refusées faute de crédits : elles gardent leur étape, sans compter d'échec.
+    Renvoie l'erreur à signaler si des demandes ont été refusées faute de crédits ou par la limite de la Console :
+    elles gardent leur étape, sans compter d'échec.
     """
     depense = sum(_cout_reel(r) for r in resultats.values())
     nouvelles, abandons = {}, {}
-    refusees = 0
+    refus = None
     for uid, etape in etat.lot["etapes"].items():
         entree = etat.en_cours.get(uid)
         if entree is None or entree["etape"] != etape:
@@ -261,9 +278,13 @@ def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, moi
         resultat = resultats.get(uid)
         if resultat is not None and resultat.type == "canceled":
             continue  # jamais traitée : ni coût, ni échec
-        if resultat is not None and resultat.type == "errored" and manque_de_credits(resultat.error.error):
-            refusees += 1
-            continue
+        if resultat is not None and resultat.type == "errored":
+            if manque_de_credits(resultat.error.error):
+                refus = CreditsEpuises("Demande(s) refusée(s) faute de crédits.")
+                continue
+            if limite_de_depenses(resultat.error.error):
+                refus = refus or LimiteAtteinte("Demande(s) refusée(s) : limite de dépenses de la Console atteinte.")
+                continue
         try:
             reponse = _lire_reponse(resultat, SCHEMA_FICHE)
         except _EchecTechnique as e:
@@ -285,10 +306,10 @@ def _appliquer(etat: Etat, resultats: dict[str, Any], controler, noms_cites, moi
     for uid in abandons:
         del etat.en_cours[uid]
     etat.abandons.update(abandons)
-    etat.depenses[mois_courant] = etat.depenses.get(mois_courant, 0.0) + depense
+    compter(etat, instant, depense)
     etat.lot = None
-    journal.info("Lot terminé : %.4f $, %.4f $ ce mois-ci.", depense, etat.depenses[mois_courant])
-    return refusees
+    journal.info("Lot terminé : %.4f $, %.4f $ ce mois-ci.", depense, etat.depenses[mois(instant)])
+    return refus
 
 
 def _cout_reel(resultat) -> float:

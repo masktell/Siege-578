@@ -104,13 +104,33 @@ class VotesViewModelTest {
     fun `sans credits, l'accueil le dit jusqu'a la recharge`() {
         index = INDEX_JSON.replaceFirst("{", """{"alerte": {"type": "credits", "depuis": "2026-12-20"},""")
         val modele = modele()
-        modele.attendre { it.charge && it.sansCreditsDepuis == "2026-12-20" && !it.enCours }
+        modele.attendre { it.charge && it.alerte?.depuis == "2026-12-20" && !it.enCours }
         page.setContent { Application(modele) }
         page.onNodeWithText("Le robot n’a plus de crédits depuis le 20/12/26").assertExists()
         index = INDEX_JSON
         modele.chercher()
-        modele.attendre { it.charge && it.sansCreditsDepuis == null && !it.enCours }
+        modele.attendre { it.charge && it.alerte == null && !it.enCours }
         page.onNodeWithText("Le robot n’a plus de crédits depuis le 20/12/26").assertDoesNotExist()
+    }
+
+    @Test
+    fun `limite du jour atteinte, l'accueil le dit avec la date de reprise`() {
+        index = INDEX_JSON.replaceFirst("{", """{"alerte": {"type": "plafond_jour", "depuis": "2026-12-20"},""")
+        val modele = modele()
+        modele.attendre { it.charge && it.alerte != null && !it.enCours }
+        page.setContent { Application(modele) }
+        page.onNodeWithText("Limite de dépenses du jour atteinte le 20/12/26").assertExists()
+        page.onNodeWithText("Les nouvelles lois sont en attente. Elles arriveront à partir du 21/12/26.").assertExists()
+    }
+
+    @Test
+    fun `limite du mois atteinte, l'accueil le dit avec la date de reprise`() {
+        index = INDEX_JSON.replaceFirst("{", """{"alerte": {"type": "plafond", "depuis": "2026-12-20"},""")
+        val modele = modele()
+        modele.attendre { it.charge && it.alerte != null && !it.enCours }
+        page.setContent { Application(modele) }
+        page.onNodeWithText("Limite de dépenses du mois atteinte le 20/12/26").assertExists()
+        page.onNodeWithText("Les nouvelles lois sont en attente. Elles arriveront à partir du 01/01/27.").assertExists()
     }
 
     @Test

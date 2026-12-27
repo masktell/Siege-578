@@ -71,7 +71,7 @@ Lancez toujours depuis `main` : l'état est propre à chaque branche, et le pré
 | Mode | Ce qu'il fait | Dépense |
 |---|---|---|
 | `essai-pcloud` (par défaut) | dépose un petit fichier d'essai sur pCloud, pour vérifier le lien de dépôt | aucune |
-| `normal` | prépare les lois dont le sort est définitif depuis la date d'activation | oui : environ 25 centimes par loi en moyenne ; plafond de 5 $ par mois |
+| `normal` | prépare les lois dont le sort est définitif depuis la date d'activation | oui : environ 25 centimes par loi en moyenne ; plafonds de 1 $ par jour et 7 $ par mois |
 
 Le champ facultatif « depuis » (format `AAAA-MM-JJ`) ne sert qu'en mode `normal` : il fixe le premier jour de vote traité, par exemple pour rattraper des lois plus anciennes. S'il est rempli au tout premier lancement en mode `normal`, il devient la date d'activation. Laissez-le vide sinon.
 
@@ -88,24 +88,26 @@ Une loi n'est jamais payée deux fois :
 
 ## Lire le bilan et le coût
 
-Ouvrez l'exécution dans l'onglet Actions, puis l'étape « Lancer le préparateur ». La dernière ligne, qui commence par « Bilan », donne le nombre de lois retenues, de pages déposées, de pages à vérifier, d'erreurs, d'abandons, le coût de l'exécution, le cumul du mois et le plafond. Le plafond est de 5,00 $ par mois (7,00 $ en décembre 2026) : au-delà, le préparateur s'arrête proprement et reprend le mois suivant.
+Ouvrez l'exécution dans l'onglet Actions, puis l'étape « Lancer le préparateur ». La dernière ligne, qui commence par « Bilan », donne le nombre de lois retenues, de pages déposées, de pages à vérifier, d'erreurs, d'abandons, le coût de l'exécution, les cumuls du jour et du mois et leurs plafonds. Le plafond du jour est de 1,00 $ ; celui du mois, de 7,00 $ : au-delà, le préparateur s'arrête proprement et reprend le lendemain ou le mois suivant.
 
-## Le rythme quotidien
+## Le rythme
 
-Le robot se lance seul chaque jour à 3 h, heure de Paris, à partir du 25 décembre 2026, en mode `normal`. GitHub peut avoir un peu de retard.
+Le robot tourne sur GitHub Actions. Le Worker Cloudflare `siege578-declencheur` (dossier `declencheur/`) le lance toutes les heures, jour et nuit, en mode `normal`. Si GitHub ne répond pas, il fait trois essais au plus. Un passage sans loi nouvelle ne coûte rien.
+
+Le Worker a besoin d'un secret `GITHUB_JETON` : un jeton GitHub limité à ce dépôt, avec la seule permission « Actions : Read and write ». Il est à remplacer avant son expiration (tableau de bord Cloudflare, Workers, `siege578-declencheur`, Settings, Variables and Secrets). Pour mettre le Worker en ligne : `npm run deploy`, depuis `declencheur/`.
 
 - Il regarde tous les votes depuis la date d'activation, enregistrée dans l'état, et prépare ceux qui viennent de devenir définitifs.
 - Une loi attend que le compte rendu de son vote final soit publié.
-- Pour couper le lancement automatique : onglet Actions, « Préparateur », menu « ··· », « Disable workflow ». GitHub le coupe aussi de lui-même après 60 jours sans activité dans le dépôt ; « Enable workflow » le relance.
+- Pour couper le lancement automatique : onglet Actions, « Préparateur », menu « ··· », « Disable workflow ». « Enable workflow » le relance.
 
 ## En cas d'erreur
 
 Une exécution en erreur n'est pas grave : l'état est enregistré quand même, et la suivante reprend où la précédente s'est arrêtée, sans repayer ce qui l'a déjà été.
 
 - **Lien pCloud expiré ou supprimé** : le journal parle du secret `PCLOUD_LIEN_DEPOT`. Recréez le lien de dépôt dans pCloud, mettez à jour le secret, puis relancez `essai-pcloud`.
-- **Crédits Claude épuisés** : l'exécution est en erreur et l'accueil de l'application affiche un bandeau rouge, avec la date. Les pages déjà prêtes sont déposées. Chaque nuit, les nouvelles lois rejoignent celles qui attendent, sans limite de durée et sans compter d'échec. Rechargez des crédits dans la Console Claude : l'exécution suivante prépare toutes les lois en attente, dans la limite du plafond mensuel, puis retire le bandeau. Le robot ne découvre le manque de crédits que lorsqu'une loi est à préparer.
+- **Crédits Claude épuisés** : l'exécution est en erreur et l'accueil de l'application affiche un bandeau rouge, avec la date. Les pages déjà prêtes sont déposées. À chaque passage, les nouvelles lois rejoignent celles qui attendent, sans limite de durée et sans compter d'échec. Rechargez des crédits dans la Console Claude : l'exécution suivante prépare toutes les lois en attente, dans la limite des plafonds, puis retire le bandeau. Le robot ne découvre le manque de crédits que lorsqu'une loi est à préparer.
 - **Clé Claude refusée ou absente** : même chose, mettez à jour le secret `ANTHROPIC_API_KEY`.
-- **Plafond mensuel atteint** : le préparateur s'arrête sans rien dépenser de plus. Il reprend au mois suivant, ou après une décision de votre part sur le plafond.
+- **Limite de dépenses atteinte** : 1 $ par jour (heure UTC) ou le plafond du mois. Le préparateur s'arrête sans rien dépenser de plus et l'accueil de l'application affiche un bandeau rouge avec la date de reprise. Les lois qui attendent sont préparées le lendemain, ou le mois suivant. L'exécution n'est pas en erreur. Une limite fixée dans la Console Claude donne le même bandeau que le plafond du mois. Les montants sont dans `preparateur/siege578/budget.py`.
 - **L'état n'a pas pu être enregistré** : l'étape « Enregistrer l'état » échoue et affiche le contenu de `donnees/etat.json` dans son journal. Recopiez-le dans le dépôt, sinon des pages déjà payées seront demandées une seconde fois.
 - **Scrutin « à examiner »** : il est écarté pour cette fois ; les autres lois sont traitées. Le journal en donne l'identifiant.
 - **Scrutin abandonné** : Claude n'a pas réussi à écrire la page, ou elle nommait encore un parti, un groupe ou une personne après correction. Elle n'est pas publiée, et la raison figure sous `abandons` dans `donnees/etat.json`. Pour la redemander (elle sera payée de nouveau), modifiez ce fichier sur GitHub, dans la branche `main`, quand aucune exécution n'est en cours : supprimez la ligne du scrutin sous `abandons`, puis ajoutez sous `en_cours` `"IDENTIFIANT": {"etape": "a_rediger", "fiche": null, "motifs": [], "echecs": 0}`. Attention aux virgules entre les lignes : un fichier mal écrit arrête l'exécution suivante avant toute dépense.
@@ -131,7 +133,7 @@ Tous sont déposés dans le dossier pCloud, au format JSON (UTF-8). pCloud range
 }
 ```
 
-Quand le robot n'a plus de crédits, l'index porte en plus `"alerte": { "type": "credits", "depuis": "2026-12-18" }`. Il est redéposé à l'apparition de l'alerte et à sa disparition.
+Quand le robot n'a plus de crédits, l'index porte en plus `"alerte": { "type": "credits", "depuis": "2026-12-18" }`. Quand des lois attendent à cause du plafond du mois, `type` vaut `plafond` ; à cause de celui du jour, `plafond_jour`. Il est redéposé à l'apparition de l'alerte et à sa disparition.
 
 **`groupes-EMPREINTE.json`** : pour chaque identifiant de groupe, son nom, son sigle et sa couleur. L'Assemblée donne un nouvel identifiant à un groupe qui change de nom : `suite` mène alors au groupe actuel, et l'application réunit leurs votes sous le nouveau nom. Un groupe en continue un autre s'il apparaît après son dernier vote et s'ils ont en commun plus de la moitié de leurs membres (`partis.py`). `disparu` signale un groupe qui n'existe plus et que rien ne continue. Les deux champs sont absents pour un groupe actuel, et un groupe dont le nom n'a jamais été lu s'appelle « Ancien groupe ».
 

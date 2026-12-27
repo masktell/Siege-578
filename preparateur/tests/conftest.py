@@ -5,5 +5,5 @@ from siege578 import budget
 
 @pytest.fixture(autouse=True)
 def plafond_habituel(monkeypatch):
-    """Les tests se passent en décembre 2026, avec le plafond de tous les mois."""
-    monkeypatch.setattr(budget, "PLAFONDS_DU_MOIS", {})
+    """Les montants des tests sont calculés pour un plafond de 5 $ par mois."""
+    monkeypatch.setattr(budget, "PLAFOND", 5.00)
