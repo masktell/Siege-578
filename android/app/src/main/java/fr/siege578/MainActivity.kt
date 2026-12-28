@@ -40,6 +40,9 @@ class MainActivity : ComponentActivity() {
         NouvelleVersion(packageManager.getPackageInfo(packageName, 0).versionName.orEmpty(), memoire)
     }
 
+    private val reglages by lazy { getSharedPreferences("reglages", MODE_PRIVATE) }
+    private val tutorielVu get() = reglages.getBoolean("tutoriel-vu", false)
+
     private val annonces by lazy { Annonces(applicationContext) }
     private var annoncesActives by mutableStateOf(false)
 
@@ -59,7 +62,6 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val dao = Base.ouvrir(applicationContext).votes()
-                val reglages = getSharedPreferences("reglages", MODE_PRIVATE)
                 VotesViewModel(
                     dao, Actualisation(dao), disparusVisibles = reglages.getBoolean("disparus", false),
                     retenirDisparus = { reglages.edit { putBoolean("disparus", it) } },
@@ -75,12 +77,21 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val version by nouvelleVersion.nom.collectAsStateWithLifecycle()
-            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil) }
+            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel) }
         }
-        if (Build.VERSION.SDK_INT >= 33 && !annonces.demandees) {
-            annonces.demandees = true
-            if (!annonces.autorisees) autorisation.launch(Annonces.AUTORISATION)
-        }
+        if (tutorielVu) demanderAutorisation()
+    }
+
+    private fun finirTutoriel() {
+        reglages.edit { putBoolean("tutoriel-vu", true) }
+        demanderAutorisation()
+    }
+
+    /** Une seule fois, et après le tutoriel : la question d'Android ne doit pas le recouvrir. */
+    private fun demanderAutorisation() {
+        if (Build.VERSION.SDK_INT < 33 || annonces.demandees) return
+        annonces.demandees = true
+        if (!annonces.autorisees) autorisation.launch(Annonces.AUTORISATION)
     }
 
     override fun onNewIntent(intent: Intent) {

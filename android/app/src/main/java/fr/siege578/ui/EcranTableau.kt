@@ -105,7 +105,7 @@ private val CLASSEMENTS_DEPUTES = listOf(
 )
 
 /** « les 13 lois de l’application ». */
-fun loisDeLApplication(n: Int) = if (n > 1) "les $n lois de l’application" else "la seule loi de l’application"
+private fun loisDeLApplication(n: Int) = if (n > 1) "les $n lois de l’application" else "la seule loi de l’application"
 
 private fun compte(nombre: Int, un: String, plusieurs: String) = "$nombre ${if (nombre > 1) plusieurs else un}"
 

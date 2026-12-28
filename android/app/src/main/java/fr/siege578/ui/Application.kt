@@ -61,6 +61,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -106,7 +107,10 @@ fun Application(
     modele: VotesViewModel, nouvelleVersion: String? = null, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {},
     /** Chaque nouvelle valeur ramène à « À voter ». */
     retoursAccueil: Int = 0,
+    /** Ouvre l'application sur le tutoriel. */
+    tutorielDabord: Boolean = false, onTutorielFini: () -> Unit = {},
 ) {
+    var tutoriel by rememberSaveable { mutableStateOf(tutorielDabord) }
     val etat by modele.etat.collectAsStateWithLifecycle()
     var pile by rememberSaveable { mutableStateOf(ACCUEIL) }
     val page = pile.substringAfterLast('|')
@@ -136,11 +140,16 @@ fun Application(
         modele.effacerMessage()
     }
     val direct by modele.direct.collectAsStateWithLifecycle()
-    if (page.startsWith(DIFFUSION) || page == ACCUEIL && onglet == DIRECT) SuivreDirect(modele)
+    if (!tutoriel && (page.startsWith(DIFFUSION) || page == ACCUEIL && onglet == DIRECT)) SuivreDirect(modele)
     val chercherDirect: () -> Unit = { portee.launch { modele.lireDirect(depuisZero = true) } }
 
     BackHandler(enabled = page == ACCUEIL && onglet != A_VOTER) { onglet = A_VOTER }
     BackHandler(enabled = page != ACCUEIL, onBack = retour)
+
+    if (tutoriel) {
+        EcranTutoriel { tutoriel = false; onTutorielFini() }
+        return
+    }
 
     Scaffold(
         // Sur la page d'une loi, le message laisse voir la barre du bas.
@@ -152,7 +161,7 @@ fun Application(
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Chaque onglet garde aussi son filtre et sa position.
             pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { when {
-                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, retour)
+                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, retour)
                 page == CREDITS -> EcranCredits(retour)
                 page == AIDE -> EcranAide(retour)
                 page == DOMAINES -> EcranDomaines(etat, { ouvrir(GROUPE + it) }, retour)
@@ -295,20 +304,23 @@ fun BarreAccueil(titre: String?, menu: List<Pair<String, () -> Unit>>) = Row(
     }
 }
 
+@Composable
+fun Logo(taille: Dp) = Box(
+    Modifier.size(taille).clip(RoundedCornerShape(taille * 0.26f)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(taille * 0.26f)),
+    contentAlignment = Alignment.Center,
+) {
+    // Une icône Android déborde de son cadre : seuls les deux tiers du centre se voient.
+    for (couche in listOf(R.drawable.icone_fond, R.drawable.icone_avant)) {
+        Image(painterResource(couche), contentDescription = null, Modifier.requiredSize(taille * 1.5f))
+    }
+}
+
 /** Logo et nom de l'application, « 578 » à la couleur du siège allumé. */
 @Composable
 private fun Enseigne(modifier: Modifier) = Row(
     modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
 ) {
-    Box(
-        Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(10.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        // Une icône Android déborde de son cadre : seuls les deux tiers du centre se voient.
-        for (couche in listOf(R.drawable.icone_fond, R.drawable.icone_avant)) {
-            Image(painterResource(couche), contentDescription = null, Modifier.requiredSize(57.dp))
-        }
-    }
+    Logo(38.dp)
     Text(
         buildAnnotatedString {
             append("Siège ")

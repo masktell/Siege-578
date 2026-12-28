@@ -15,7 +15,7 @@
 ## Bilan
 
 - Onglets Partis et Députés : titre « Statistiques générales », puis le nombre de lois et « Vos votes personnels ne comptent pas ici. »
-- Page d'un parti ou d'un député : « Accord avec vous » (vos votes) séparé de « Ses votes en général ».
+- Page d'un parti ou d'un député : « Accord avec vous » (vos votes) séparé de « Ses votes en général », qui donne seulement le nombre d'abstentions et de non-votes et le nombre total de votes.
 - Une phrase courte et simple sous chaque menu déroulant.
 
 ## Fichiers

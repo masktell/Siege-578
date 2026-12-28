@@ -525,8 +525,8 @@ class EcransTest {
         compte("Luc Absent", 1)
         page.onNode(hasContentDescription("Photo", substring = true)).assertDoesNotExist() // introuvable : rien ne manque
         page.onNode(hasContentDescription("Abstention / non-vote : 1")).assertExists()
-        page.onNode(hasContentDescription("Non compté", substring = true)).assertDoesNotExist()
-        page.onNode(hasContentDescription("Pour : 0")).assertExists()
+        page.onNode(hasContentDescription("Votes au total : 1")).assertExists()
+        for (choix in listOf("Pour", "Contre")) page.onNode(hasContentDescription("$choix : ", substring = true)).assertDoesNotExist()
         compte("Titre simple", 0)
         val menu = hasText("Choix différent") and hasStateDescription("Fermé")
         page.onNode(hasScrollAction()).performScrollToNode(menu)
@@ -626,6 +626,23 @@ class EcransTest {
     }
 
     @Test
+    fun `le tutoriel se lit etape par etape, ou se passe`() {
+        var fins = 0
+        page.setContent { EcranTutoriel { fins++ } }
+        page.onNodeWithText("Bienvenue dans Siège 578").assertIsDisplayed()
+        page.onNodeWithText("Passer").performClick()
+        assertEquals(1, fins)
+        page.onNodeWithText("Suivant").performClick()
+        page.onNodeWithText("Choisissez une loi").assertIsDisplayed()
+        page.onNodeWithText("Précédent").performClick()
+        page.onNodeWithText("Bienvenue dans Siège 578").assertIsDisplayed()
+        repeat(4) { page.onNodeWithText("Suivant").performClick() }
+        compte("Passer", 0)
+        page.onNodeWithText("Commencer").performClick()
+        assertEquals(2, fins)
+    }
+
+    @Test
     fun `l'aide ouvre ses reponses`() {
         page.setContent { EcranAide {} }
         compte("restent sur ce téléphone", 0)
@@ -642,7 +659,7 @@ class EcransTest {
     @Test
     fun `la page d'un depute compte un texte a voter sans dire son choix`() {
         page.setContent { EcranDepute("PA1", vote.copy(votes = emptyMap()), {}, {}, chargerPhoto = { null }) }
-        page.onNode(hasContentDescription("Pour : 1")).assertExists()
+        page.onNode(hasContentDescription("Votes au total : 1")).assertExists()
         compte("d’accord avec vous", 0)
         compte("Accord avec vous", 0)
         compte("Ses votes en général", 1)

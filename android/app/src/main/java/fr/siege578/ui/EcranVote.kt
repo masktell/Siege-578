@@ -370,7 +370,11 @@ private fun Resultats(
         BarreVoix(r.pour, r.contre, r.abstentions)
         if (deputes.isEmpty()) Text(voix(r.pour, r.contre, r.abstentions), style = MaterialTheme.typography.bodyLarge)
         else {
-            Compteurs(r.pour, r.contre, r.abstentions, deputes.count { it.vote == null }, "Non-votant")
+            val sansVote = deputes.count { it.vote == null }
+            Compteurs(listOfNotNull(
+                Triple(r.pour, "Pour", Choix.POUR), Triple(r.contre, "Contre", Choix.CONTRE),
+                Triple(r.abstentions, Choix.ABSTENTION.libelle, Choix.ABSTENTION), Triple(sansVote, "Non-votant", null).takeIf { sansVote > 0 },
+            ))
             Hemicycle(deputes, groupes, onDepute)
         }
     }

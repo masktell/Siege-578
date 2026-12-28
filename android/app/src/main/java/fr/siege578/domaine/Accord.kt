@@ -34,7 +34,10 @@ data class VotesAvec(
     fun parCategorie(): List<AccordCategorie> = (communs + opposes).groupBy { Categorie.deCode(it.categorie) }.toSortedMap()
         .map { (categorie, votes) -> votes.count { it in communs }.let { AccordCategorie(categorie, it, votes.size - it) } }
 
-    fun nombre(choix: Choix?): Int = positions.values.count { it == choix?.code }
+    fun nombre(choix: Choix): Int = positions.values.count { it == choix.code }
+
+    /** Abstentions et non-votes compris, sans les votes où le député présidait. */
+    val total: Int get() = positions.values.count { it != null }
 }
 
 /** Choix du groupe pour les statistiques : ne pas voter, ou autant de pour que de contre, compte comme une abstention. */

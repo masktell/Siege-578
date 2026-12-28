@@ -221,7 +221,7 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
    - Une séance filmée a un bouton « Voir la vidéo de ce débat » : la vidéo s'ouvre en haut, là où la loi commence à être débattue. Un repère de temps à côté des prises de parole y mène.
    - Téléphone couché, ou avec le bouton du lecteur, la vidéo prend tout l'écran. Elle ne démarre jamais seule, et reste en qualité légère sur un réseau mobile.
    - La vidéo est lue sur le site de l'Assemblée. Retirée du site, elle laisse un message ; le débat écrit reste.
-15. **Aide** : une page de questions et réponses, dans le menu.
+15. **Aide** : une page de questions et réponses, dans le menu. Un tutoriel en cinq étapes s'ouvre au premier lancement, tant qu'il n'a pas été terminé ou passé ; « Revoir le tutoriel », dans les Paramètres, le relance. L'autorisation des notifications n'est demandée qu'après.
 16. **Direct** : ce que l'Assemblée filme en ce moment, l'hémicycle d'abord, puis les commissions. « Regarder » ouvre la vidéo en haut de la page, avec le programme dessous ; le plein écran est celui des débats.
    - Sans direct, la page le dit, puis annonce la suite de la journée ou la prochaine séance dans l'hémicycle.
    - Sources, sur `videos.assemblee-nationale.fr` : `live/live.txt` (une ligne par caméra qui diffuse, `36` pour l'hémicycle ; vide sans direct), `php/getedito.php` (programme du jour en XML : heure, caméra, sujet), `live/liveNN/playlistNN.m3u8` (la vidéo). La vidéo d'une séance finie répond encore : seul `live.txt` dit si un direct est en cours. Prochaines séances : page `dyn/seance-publique` du site de l'Assemblée.

@@ -115,13 +115,12 @@ private fun PageBilan(
                     if (parCategorie.isNotEmpty()) AccordsParCategorie(parCategorie)
                     Partie("Ses votes en général")
                     Text(
-                        "Sur ${loisDeLApplication(avec.positions.size)}. Vos votes personnels ne comptent pas ici.",
+                        "Vos votes personnels ne comptent pas ici.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Compteurs(
-                        avec.nombre(Choix.POUR), avec.nombre(Choix.CONTRE), avec.nombre(Choix.ABSTENTION),
-                        avec.nombre(null), NON_COMPTE, libelleAbstention,
-                    )
+                    Compteurs(listOf(
+                        Triple(avec.nombre(Choix.ABSTENTION), libelleAbstention, Choix.ABSTENTION), Triple(avec.total, "Votes au total", null),
+                    ))
                     if (salle != null) hemicycle?.invoke(salle)
                 }
             }

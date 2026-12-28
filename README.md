@@ -44,6 +44,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 🔴 **Suivre le direct** : la page « Direct » montre ce que l'Assemblée filme en ce moment, dans l'hémicycle et en commission. Quand rien n'est filmé, elle annonce la prochaine séance.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher une loi, un parti ou un député.**
+- 🎓 **Être guidé** : un tutoriel en cinq étapes s'ouvre au premier lancement. On peut le revoir depuis les paramètres.
 - ❓ **Trouver une réponse** : la page « Aide » est dans le menu.
 
 <img src="docs/images/direct.png" alt="La page Direct. Pendant une séance : ce qui est filmé en ce moment, avec un bouton « Regarder », puis la suite de la journée. Quand rien n'est filmé : la date et le programme de la prochaine séance." width="640">

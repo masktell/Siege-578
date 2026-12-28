@@ -3,6 +3,7 @@ package fr.siege578.ui
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.viewModelScope
@@ -177,6 +178,23 @@ class VotesViewModelTest {
         assertNull(modele.attendre { it.votes[uid] == Choix.CONTRE }.message)
         modele.annulerVote(uid)
         assertNull(modele.attendre { it.votes.isEmpty() }.message)
+    }
+
+    @Test
+    fun `le tutoriel s'ouvre d'abord, puis se relance depuis les parametres`() {
+        var fins = 0
+        val modele = modele()
+        modele.attendre { it.attente != null && !it.enCours }
+        page.setContent { Application(modele, tutorielDabord = true, onTutorielFini = { fins++ }) }
+        page.onNodeWithText("Passer").performClick()
+        page.onNodeWithText("Passer").assertDoesNotExist()
+        assertEquals(1, fins)
+        page.onNodeWithContentDescription("Menu").performClick()
+        page.onNodeWithText("Paramètres").performClick()
+        page.onNodeWithText("Revoir le tutoriel").performClick()
+        page.onNodeWithText("Bienvenue dans Siège 578").assertExists()
+        page.onNodeWithText("Passer").performClick()
+        page.onNodeWithText("Revoir le tutoriel").assertExists() // de retour dans les paramètres
     }
 
     @Test

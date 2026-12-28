@@ -55,7 +55,8 @@ private fun Page(titre: String, onRetour: () -> Unit, contenu: @Composable () ->
 
 @Composable
 fun EcranParametres(
-    etat: EtatApp, onDisparus: (Boolean) -> Unit, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {}, onRetour: () -> Unit,
+    etat: EtatApp, onDisparus: (Boolean) -> Unit, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {},
+    onTutoriel: () -> Unit = {}, onRetour: () -> Unit,
 ) =
     Page("Paramètres", onRetour) {
         OutlinedTextField(
@@ -65,6 +66,7 @@ fun EcranParametres(
         )
         Case("M’avertir des nouvelles lois", annonces, onAnnonces)
         if (etat.disparus.isNotEmpty()) Case("Afficher les partis disparus", etat.disparusVisibles, onDisparus)
+        OutlinedButton(onTutoriel, Modifier.fillMaxWidth()) { Text("Revoir le tutoriel") }
         val contexte = LocalContext.current
         val version = remember { contexte.packageManager.getPackageInfo(contexte.packageName, 0).versionName }
         Text(
@@ -84,6 +86,7 @@ private fun Case(texte: String, cochee: Boolean, onChanger: (Boolean) -> Unit) =
 
 private val AIDE = listOf(
     "Comment ça marche\u00A0?" to "Choisissez une loi, lisez-la, puis votez pour, contre ou abstention. Ensuite seulement, l’application montre ce que les députés ont voté.",
+    "Comment revoir le tutoriel\u00A0?" to "Ouvrez le menu, puis «\u00A0Paramètres\u00A0», et touchez «\u00A0Revoir le tutoriel\u00A0».",
     "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",

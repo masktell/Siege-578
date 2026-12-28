@@ -151,15 +151,12 @@ fun Legende(modifier: Modifier = Modifier) = Row(modifier, horizontalArrangement
 const val ABSTENTION_OU_NON_VOTE = "Abstention / non-vote"
 const val ABSTENTION_NON_VOTE_OU_EGALITE = "Abstention / non-vote / égalité"
 
-/** Pour, contre, abstention, et ce qui reste s'il y en a. */
+/** Des nombres côte à côte, chacun avec son libellé, à la couleur du choix s'il y en a un. */
 @Composable
-fun Compteurs(pour: Int, contre: Int, abstentions: Int, sans: Int, libelleSans: String, libelleAbstention: String = Choix.ABSTENTION.libelle) = Row(
+fun Compteurs(cases: List<Triple<Int, String, Choix?>>) = Row(
     Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp),
 ) {
-    for ((nombre, libelle, choix) in listOfNotNull(
-        Triple(pour, "Pour", Choix.POUR), Triple(contre, "Contre", Choix.CONTRE),
-        Triple(abstentions, libelleAbstention, Choix.ABSTENTION), Triple(sans, libelleSans, null).takeIf { sans > 0 },
-    )) Column(
+    for ((nombre, libelle, choix) in cases) Column(
         Modifier.weight(1f).fillMaxHeight().clip(FORME).background(MaterialTheme.colorScheme.surfaceContainer)
             .border(1.dp, couleurChoix(choix).copy(alpha = 0.6f), FORME)
             .clearAndSetSemantics { contentDescription = "$libelle : $nombre" }.padding(vertical = 10.dp, horizontal = 2.dp),
