@@ -58,6 +58,7 @@ import fr.siege578.donnees.scrutinJson
 import fr.siege578.donnees.votesJson
 import java.time.LocalDate
 import java.time.LocalTime
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -70,6 +71,11 @@ import org.robolectric.annotation.Config
 class EcransTest {
     @get:Rule
     val page = createComposeRule()
+
+    @After
+    fun remettreSombre() {
+        modeClair = false
+    }
 
     private val scrutin = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V10446"))
     private val groupes = mapOf(
@@ -613,6 +619,16 @@ class EcransTest {
         page.setContent { EcranParametres(vote, onDisparus = {}, annonces = annonces, onAnnonces = { annonces = it }) {} }
         page.onNodeWithText("M’avertir des nouvelles lois").performClick()
         assertEquals(true, annonces)
+    }
+
+    @Test
+    fun `l'apparence est sombre au depart, et change des qu'on la choisit`() {
+        page.setContent { ThemeSiege578 { EcranParametres(vote, onDisparus = {}, onModeClair = { modeClair = it }) {} } }
+        bouton("Sombre").assertIsSelected()
+        bouton("Clair").performClick().assertIsSelected()
+        assertEquals(true, modeClair)
+        bouton("Sombre").performClick().assertIsSelected()
+        assertEquals(false, modeClair)
     }
 
     @Test

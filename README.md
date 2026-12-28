@@ -45,6 +45,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher une loi, un parti ou un député.**
 - ⭐ **Garder ses favoris** : une étoile marque les lois votées à retrouver. Dans « Mes votes », le bouton « Favoris » ne montre que celles-là.
+- 🌗 **Choisir son apparence** : sombre au départ, ou claire. Le choix se fait dans les paramètres et change tout de suite.
 - 🎓 **Être guidé** : un tutoriel en cinq étapes s'ouvre au premier lancement. On peut le revoir depuis les paramètres.
 - ❓ **Trouver une réponse** : la page « Aide » est dans le menu.
 

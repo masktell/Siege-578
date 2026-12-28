@@ -43,7 +43,7 @@ fun lireMarques(texte: String, chiffre: Color): AnnotatedString = buildAnnotated
                 withStyle(SpanStyle(color = chiffre, fontWeight = FontWeight.Black)) { append("$AIR${morceau.replace(' ', '\u00A0')}$AIR") }
             }
             gras -> withAnnotation(GRAS, "") {
-                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold)) { append(morceau) }
+                withStyle(SpanStyle(color = TEXTE_FORT, fontWeight = FontWeight.Bold)) { append(morceau) }
             }
             else -> append(morceau)
         }

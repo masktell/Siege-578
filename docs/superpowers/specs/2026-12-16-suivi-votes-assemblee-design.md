@@ -198,6 +198,7 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
    - Position des sièges : relevée sur le plan officiel du site (`/dyn/vos-deputes/hemicycle`), dont les numéros sont ceux de `numPlace`. Les 574 députés y ont une place.
    - Une page par député et par groupe : taux d'accord, votes identiques et différents par catégorie, nombre de pour, de contre et d'abstentions ou non-votes, puis les listes de votes.
 7. **Charte graphique** : thème sombre « cyber supervision », sérieux mais pas neutre.
+   - Un mode clair se choisit dans les Paramètres (« Apparence » : Sombre ou Clair) ; sombre par défaut. Il s'applique aussitôt et reste retenu sur le téléphone. Mêmes codes couleur, assombris pour rester lisibles ; la salle de l'hémicycle garde son fond de nuit.
    - Code couleur à la place du texte : vert pour, rouge contre, gris abstention. Une description reste disponible pour les lecteurs d'écran. Avant le vote, les trois boutons gardent la même couleur, pour n'en favoriser aucun.
    - Listes de votes et positions des groupes en menus déroulants, fermés par défaut. Sur la page d'un parti ou d'un député, une ligne de vote ne montre que son intitulé et sa date (JJ/MM/AA).
    - Tout ce qui se touche fait au moins 48 dp de haut. Le nom accompagne toujours l'icône d'une page.

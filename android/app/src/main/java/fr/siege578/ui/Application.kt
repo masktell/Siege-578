@@ -109,6 +109,7 @@ fun Application(
     retoursAccueil: Int = 0,
     /** Ouvre l'application sur le tutoriel. */
     tutorielDabord: Boolean = false, onTutorielFini: () -> Unit = {},
+    onModeClair: (Boolean) -> Unit = {},
 ) {
     var tutoriel by rememberSaveable { mutableStateOf(tutorielDabord) }
     val etat by modele.etat.collectAsStateWithLifecycle()
@@ -161,7 +162,7 @@ fun Application(
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Chaque onglet garde aussi son filtre et sa position.
             pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { when {
-                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, retour)
+                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, onModeClair, retour)
                 page == CREDITS -> EcranCredits(retour)
                 page == AIDE -> EcranAide(retour)
                 page == DOMAINES -> EcranDomaines(etat, { ouvrir(GROUPE + it) }, retour)

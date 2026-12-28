@@ -17,6 +17,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -56,9 +59,10 @@ private fun Page(titre: String, onRetour: () -> Unit, contenu: @Composable () ->
 @Composable
 fun EcranParametres(
     etat: EtatApp, onDisparus: (Boolean) -> Unit, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {},
-    onTutoriel: () -> Unit = {}, onRetour: () -> Unit,
+    onTutoriel: () -> Unit = {}, onModeClair: (Boolean) -> Unit = {}, onRetour: () -> Unit,
 ) =
     Page("Paramètres", onRetour) {
+        Apparence(onModeClair)
         OutlinedTextField(
             LIEN_LECTURE, {}, Modifier.fillMaxWidth(), readOnly = true,
             label = { Text("Dossier pCloud des fiches") },
@@ -75,6 +79,24 @@ fun EcranParametres(
         )
     }
 
+/** Le changement se voit aussitôt : pas de bouton pour valider. */
+@Composable
+private fun Apparence(onModeClair: (Boolean) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("Apparence", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        listOf("Sombre" to false, "Clair" to true).forEachIndexed { rang, (nom, clair) ->
+            SegmentedButton(
+                selected = modeClair == clair, onClick = { onModeClair(clair) }, shape = SegmentedButtonDefaults.itemShape(rang, 2),
+                modifier = Modifier.heightIn(min = 48.dp),
+                colors = SegmentedButtonDefaults.colors(
+                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer, activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    inactiveContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
+            ) { Text(nom) }
+        }
+    }
+}
+
 @Composable
 private fun Case(texte: String, cochee: Boolean, onChanger: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(cochee, role = Role.Checkbox, onValueChange = onChanger),
@@ -87,6 +109,7 @@ private fun Case(texte: String, cochee: Boolean, onChanger: (Boolean) -> Unit) =
 private val AIDE = listOf(
     "Comment ça marche\u00A0?" to "Choisissez une loi, lisez-la, puis votez pour, contre ou abstention. Ensuite seulement, l’application montre ce que les députés ont voté.",
     "Comment revoir le tutoriel\u00A0?" to "Ouvrez le menu, puis «\u00A0Paramètres\u00A0», et touchez «\u00A0Revoir le tutoriel\u00A0».",
+    "Comment passer en mode clair ou sombre\u00A0?" to "Ouvrez le menu, puis «\u00A0Paramètres\u00A0», et choisissez l’apparence. L’application s’en souvient.",
     "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",

@@ -15,7 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
+import androidx.core.graphics.drawable.toDrawable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
@@ -25,9 +27,15 @@ import fr.siege578.donnees.Base
 import fr.siege578.donnees.Memoire
 import fr.siege578.donnees.NouvelleVersion
 import fr.siege578.ui.Application
+import fr.siege578.ui.COULEURS_CLAIRES
+import fr.siege578.ui.COULEURS_SOMBRES
 import fr.siege578.ui.ThemeSiege578
 import fr.siege578.ui.VotesViewModel
+import fr.siege578.ui.modeClair
 import kotlinx.coroutines.launch
+
+/** Voile des vieux téléphones, dont les icônes des barres restent blanches. */
+private val SCRIM = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
 class MainActivity : ComponentActivity() {
     private val nouvelleVersion by lazy {
@@ -72,14 +80,28 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val barre = SystemBarStyle.dark(Color.TRANSPARENT) // le thème est toujours sombre
-        enableEdgeToEdge(barre, barre)
+        modeClair = reglages.getBoolean("mode-clair", false)
+        habillerFenetre()
         super.onCreate(savedInstanceState)
         setContent {
             val version by nouvelleVersion.nom.collectAsStateWithLifecycle()
-            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel) }
+            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel, ::changerMode) }
         }
         if (tutorielVu) demanderAutorisation()
+    }
+
+    private fun changerMode(clair: Boolean) {
+        reglages.edit { putBoolean("mode-clair", clair) }
+        modeClair = clair
+        habillerFenetre()
+    }
+
+    /** Les icônes des barres du téléphone et le fond de la fenêtre suivent le mode. */
+    private fun habillerFenetre() {
+        val barre = if (modeClair) SystemBarStyle.light(Color.TRANSPARENT, SCRIM) else SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(barre, barre)
+        val fond = if (modeClair) COULEURS_CLAIRES.background else COULEURS_SOMBRES.background
+        window.setBackgroundDrawable(fond.toArgb().toDrawable())
     }
 
     private fun finirTutoriel() {

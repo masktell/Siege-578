@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.os.Build
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -98,7 +99,7 @@ fun Hemicycle(deputes: List<VoteDepute>, groupes: Map<String, GroupeEntite>, onD
 fun HemicycleParti(salle: Salle, membres: List<Depute>, groupe: GroupeEntite?, onDepute: (String) -> Unit) {
     val occupes = remember(membres) { membres.filter { it.siege != null && salle.maquette.connait(it.siege) }.associateBy { it.siege!! } }
     var choisi by rememberSaveable(groupe?.organeRef) { mutableStateOf<Int?>(null) }
-    val couleur = couleurGroupe(groupe?.couleur).toArgb()
+    val couleur = couleurGroupe(groupe?.couleur, clair = false).toArgb()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Fauteuils(
             salle, "Hémicycle : les sièges des députés du parti sont à sa couleur.", occupes.keys, choisi, { choisi = it },
@@ -113,7 +114,7 @@ fun HemicycleParti(salle: Salle, membres: List<Depute>, groupe: GroupeEntite?, o
 @Composable
 fun HemicycleDepute(salle: Salle, siege: Int, groupe: GroupeEntite?) {
     if (!salle.maquette.connait(siege)) return
-    val couleur = couleurGroupe(groupe?.couleur).toArgb()
+    val couleur = couleurGroupe(groupe?.couleur, clair = false).toArgb()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Fauteuils(salle, "Hémicycle : le siège n° $siege, celui du député, est entouré.", emptySet(), siege, {}) {
             if (it == siege) couleur else AUTRE_SIEGE
@@ -130,7 +131,7 @@ private fun Consigne(texte: String) = Text(
 
 /**
  * La salle des séances, un fauteuil par siège. Vue de trois quarts au départ ; un doigt l'incline et la fait tourner,
- * deux doigts l'agrandissent. Seuls les sièges `touchables` répondent ; `choisi` est entouré.
+ * deux doigts l'agrandissent. La salle reste de nuit, même en mode clair. Seuls les sièges `touchables` répondent ; `choisi` est entouré.
  */
 @Composable
 private fun Fauteuils(
@@ -138,9 +139,10 @@ private fun Fauteuils(
 ) {
     val maquette = salle.maquette
     var vue by rememberSaveable(stateSaver = SAUVEGARDE_VUE) { mutableStateOf(if (EN_VOLUME) Vue.TROIS_QUARTS else Vue.DESSUS) }
-    val marque = MaterialTheme.colorScheme.onSurface
+    val marque = COULEURS_SOMBRES.onSurface
     Canvas(
         Modifier.fillMaxWidth().aspectRatio(1.45f).clipToBounds()
+            .then(if (modeClair) Modifier.background(COULEURS_SOMBRES.background, FORME) else Modifier)
             .semantics { contentDescription = description }
             .pointerInput(touchables) {
                 detectTapGestures { onChoisir(maquette.siegeProche(it, 16.dp.toPx(), touchables)) }
@@ -186,7 +188,7 @@ private const val VELOURS = 0xFF6E1226.toInt()
 /** Fauteuils des autres, sur la page d'un parti ou d'un député : un gris sombre, loin de toutes les couleurs de parti. */
 private const val AUTRE_SIEGE = 0xFF343A45.toInt()
 
-fun couleurSiege(choix: Choix?): Int = choix?.let { couleurChoix(it).toArgb() } ?: VELOURS
+fun couleurSiege(choix: Choix?): Int = choix?.let { couleurChoix(it, clair = false).toArgb() } ?: VELOURS
 
 /** Avant Android 10, le téléphone ne sait pas dessiner ces volumes : l'hémicycle reste vu de dessus. */
 private val EN_VOLUME = Build.VERSION.SDK_INT >= 29

@@ -244,7 +244,7 @@ private fun <T> Liste(titre: String, elements: List<T>, contenu: @Composable (T)
 
 @Composable
 private fun Accroche(texte: String) = Text(
-    texte, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.Bold, color = Color.White,
+    texte, style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), fontWeight = FontWeight.Bold, color = TEXTE_FORT,
 )
 
 /** Un changement demandé et ce qu'il est devenu ; ses auteurs seulement après le vote. */

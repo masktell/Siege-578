@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -131,7 +130,7 @@ private fun Jour(jour: LocalDate, nombre: Int, choisi: Boolean, onChoisir: () ->
     val couleurs = MaterialTheme.colorScheme
     val actif = nombre > 0
     val encre = when {
-        choisi -> Color(0xFF05231A)
+        choisi -> couleurs.onPrimary
         actif -> couleurs.onSurface
         else -> couleurs.onSurfaceVariant.copy(alpha = 0.45f)
     }
