@@ -186,7 +186,8 @@ fun Application(
                         }.takeIf { onglet == A_VOTER && pile == page }
                         EcranVote(scrutin, loi.titre, etat.groupes, etat.votes[uid], { modele.voter(uid, it) }, retour,
                             etat.deputes[uid].orEmpty(), { ouvrir(DEPUTE + it) }, { modele.annulerVote(uid) },
-                            { ouvrir(TEXTE + uid) }, { rang -> ouvrir("$DEBAT$uid:$rang") }, resteAVoter = suivante != null, onSuivante = enchainer)
+                            { ouvrir(TEXTE + uid) }, { rang -> ouvrir("$DEBAT$uid:$rang") }, resteAVoter = suivante != null, onSuivante = enchainer,
+                            favori = uid in etat.favoris, onFavori = { modele.marquerFavori(uid, it) })
                     } else if (etat.charge) {
                         LaunchedEffect(Unit) { retour() }
                     }
@@ -219,7 +220,7 @@ fun Application(
                     etat.alerte?.let { BandeauRobot(it) }
                     when (onglet) {
                         A_VOTER -> EcranAVoter(etat, { ouvrir(VOTE + it) }, { modele.importerJours(etat.joursNouveaux) }, calendrier, modele::chercher) { onglet = BILAN }
-                        VOTES -> EcranVotes(etat, { ouvrir(VOTE + it) }) { onglet = A_VOTER }
+                        VOTES -> EcranVotes(etat, { ouvrir(VOTE + it) }, modele::marquerFavori) { onglet = A_VOTER }
                         BILAN -> EcranTableau(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) }, { ouvrir(DOMAINES) }) { onglet = A_VOTER }
                         DIRECT -> EcranDirect(direct, { ouvrir(DIFFUSION + it) }, chercherDirect)
                         else -> EcranRecherche(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) }) { ouvrir(VOTE + it) }

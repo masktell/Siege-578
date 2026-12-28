@@ -42,7 +42,10 @@ data class GroupeEntite(
 
 /** Vote de l'utilisateur. Sans lien imposé avec la fiche : il lui survit toujours. */
 @Entity(tableName = "vote")
-data class VoteEntite(@PrimaryKey val scrutinUid: String, val choix: String, val date: String)
+data class VoteEntite(
+    @PrimaryKey val scrutinUid: String, val choix: String, val date: String,
+    @ColumnInfo(defaultValue = "0") val favori: Boolean = false,
+)
 
 /** Vote de chaque député à un scrutin, gardé tel que reçu. */
 @Entity(tableName = "detail")
@@ -75,10 +78,22 @@ interface VotesDao {
     suspend fun annulerVote(uid: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun voter(vote: VoteEntite)
+    suspend fun ecrireVotes(votes: List<VoteEntite>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun importer(votes: List<VoteEntite>)
+    @Query("SELECT scrutinUid FROM vote WHERE favori")
+    suspend fun favoris(): List<String>
+
+    @Query("UPDATE vote SET favori = :favori WHERE scrutinUid = :uid")
+    suspend fun marquer(uid: String, favori: Boolean)
+
+    suspend fun voter(vote: VoteEntite) = importer(listOf(vote))
+
+    /** Un vote remplacé reste un favori. */
+    @Transaction
+    suspend fun importer(votes: List<VoteEntite>) {
+        val favoris = favoris().toSet()
+        ecrireVotes(votes.map { it.copy(favori = it.favori || it.scrutinUid in favoris) })
+    }
 
     @Query("SELECT * FROM scrutin")
     suspend fun lignes(): List<ScrutinEntite>
@@ -119,7 +134,7 @@ interface VotesDao {
 
 @Database(
     entities = [ScrutinEntite::class, GroupeEntite::class, VoteEntite::class, DetailEntite::class],
-    version = 4,
+    version = 5,
 )
 abstract class Base : RoomDatabase() {
     abstract fun votes(): VotesDao
@@ -144,8 +159,12 @@ abstract class Base : RoomDatabase() {
             }
         }
 
+        val DE_4_A_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE vote ADD COLUMN favori INTEGER NOT NULL DEFAULT 0")
+        }
+
         fun ouvrir(contexte: Context): Base =
             Room.databaseBuilder(contexte.applicationContext, Base::class.java, "siege578.db")
-                .addMigrations(DE_1_A_2, DE_2_A_3, DE_3_A_4).build()
+                .addMigrations(DE_1_A_2, DE_2_A_3, DE_3_A_4, DE_4_A_5).build()
     }
 }

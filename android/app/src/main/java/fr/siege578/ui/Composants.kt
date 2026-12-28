@@ -1,6 +1,5 @@
 package fr.siege578.ui
 
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +37,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -42,8 +45,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import fr.siege578.R
 import fr.siege578.donnees.Choix
 import fr.siege578.donnees.GroupeEntite
 
@@ -64,7 +69,7 @@ fun Modifier.panneau(teinte: Color? = null): Modifier {
 @Composable
 fun CarteVote(
     titre: String, date: String, choix: Choix?, sansChoix: String, libelleAbstention: String = Choix.ABSTENTION.libelle,
-    precision: String? = null, onClic: () -> Unit,
+    precision: String? = null, action: (@Composable () -> Unit)? = null, onClic: () -> Unit,
 ) = Row(
     Modifier.padding(horizontal = 16.dp, vertical = 5.dp).fillMaxWidth()
         .panneau(choix?.let(::couleurChoix)).clickable(onClick = onClic)
@@ -81,6 +86,16 @@ fun CarteVote(
     if (precision == null) Text(
         dateCourte(date), Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelMedium,
         fontFamily = CHIFFRES, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    action?.invoke()
+}
+
+/** Étoile pleine : la loi est dans les favoris. */
+@Composable
+fun Etoile(favori: Boolean, onChanger: (Boolean) -> Unit) = IconToggleButton(favori, onChanger, Modifier.size(48.dp)) {
+    Icon(
+        painterResource(if (favori) R.drawable.icone_etoile_pleine else R.drawable.icone_etoile), "Favori", Modifier.size(24.dp),
+        tint = if (favori) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
@@ -180,12 +195,16 @@ fun Pastille(groupe: GroupeEntite?) = Box(
         .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape),
 )
 
-/** Retour à la page d'avant, puis le titre de celle-ci. */
+/** Retour à la page d'avant, puis le titre de celle-ci, et une action à droite. */
 @Composable
-fun Retour(onRetour: () -> Unit, titre: String? = null) = Row(verticalAlignment = Alignment.CenterVertically) {
+fun Retour(onRetour: () -> Unit, titre: String? = null, action: (@Composable () -> Unit)? = null) = Row(verticalAlignment = Alignment.CenterVertically) {
     TextButton(onClick = onRetour, Modifier.padding(start = 4.dp).heightIn(min = 48.dp)) { Text("‹ Retour") }
     if (titre != null) Text(
         titre, Modifier.weight(1f).padding(start = 4.dp, end = 16.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.titleSmall,
     )
+    if (action != null) {
+        if (titre == null) Spacer(Modifier.weight(1f))
+        action()
+    }
 }

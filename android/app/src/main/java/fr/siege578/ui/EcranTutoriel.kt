@@ -60,7 +60,7 @@ private val ETAPES = listOf(
         listOf(
             "Le résultat reste caché jusqu’à votre vote, pour ne pas vous influencer.",
             "Après, vous voyez qui a voté quoi, dans l’hémicycle.",
-            "Vos lois votées sont dans «\u00A0Mes votes\u00A0». Vous pouvez y changer d’avis.",
+            "Vos lois votées sont dans «\u00A0Mes votes\u00A0». Vous pouvez y changer d’avis, et garder vos favoris avec l’étoile.",
         ),
         legende = true,
     ),

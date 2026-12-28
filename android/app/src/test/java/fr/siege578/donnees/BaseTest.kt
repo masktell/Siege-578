@@ -38,6 +38,9 @@ class BaseTest {
         val base = Base.ouvrir(contexte)
         runBlocking {
             assertEquals(listOf(VoteEntite("V1", "pour", "2026-12-20")), base.votes().votes().first())
+            base.votes().marquer("V1", true)
+            base.votes().voter(VoteEntite("V1", "contre", "2026-12-21")) // changer d'avis garde le favori
+            assertEquals(listOf(VoteEntite("V1", "contre", "2026-12-21", favori = true)), base.votes().votes().first())
             assertEquals(listOf(GroupeEntite("PO1", "Alpha", "A", "#111111")), base.votes().groupes().first())
         }
         base.close()

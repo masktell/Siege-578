@@ -91,6 +91,8 @@ fun EcranVote(
     onDebat: (Int) -> Unit = {},
     resteAVoter: Boolean = false,
     onSuivante: (() -> Unit)? = null,
+    favori: Boolean = false,
+    onFavori: (Boolean) -> Unit = {},
 ) {
     // Hors des deux vues : annuler le vote ramène là où on lisait.
     val lecture = rememberScrollState()
@@ -113,7 +115,7 @@ fun EcranVote(
     }
     val titrePasse by rememberTitrePasse(resultat)
     Column(Modifier.fillMaxSize()) {
-        Retour(onRetour, scrutin.fiche.titreSimple.takeIf { titrePasse })
+        Retour(onRetour, scrutin.fiche.titreSimple.takeIf { titrePasse }) { Etoile(favori, onFavori) }
         Column(
             Modifier.weight(1f).verticalScroll(resultat).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

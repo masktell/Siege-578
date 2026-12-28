@@ -67,6 +67,8 @@ data class EtatApp(
     val alerte: AlerteRobot? = null,
     val lois: List<LoiVotes> = emptyList(),
     val votes: Map<String, Choix> = emptyMap(),
+    /** Parmi les lois votées. */
+    val favoris: Set<String> = emptySet(),
     val groupes: Map<String, GroupeEntite> = emptyMap(),
     val accords: List<Accord> = emptyList(),
     /** Votes des députés, y compris pour les scrutins où l'utilisateur n'a pas encore voté. */
@@ -169,6 +171,7 @@ class VotesViewModel(
                 LoiVotes(id, votesLoi.first().first.loiTitre, votesLoi.map { it.second })
             },
             votes = votes,
+            favoris = votesLus.filter { it.favori }.map { it.scrutinUid }.toSet(),
             groupes = partis.groupes,
             accords = calculerAccords(votes, lus.map { it.second }),
             deputes = deputes,
@@ -215,7 +218,11 @@ class VotesViewModel(
         viewModelScope.launch { dao.voter(VoteEntite(uid, choix.code, LocalDate.now().toString())) }
     }
 
-    /** Le scrutin redevient « à voter ». */
+    fun marquerFavori(uid: String, favori: Boolean) {
+        viewModelScope.launch { dao.marquer(uid, favori) }
+    }
+
+    /** Le scrutin redevient « à voter », et sort des favoris. */
     fun annulerVote(uid: String) {
         viewModelScope.launch { dao.annulerVote(uid) }
     }

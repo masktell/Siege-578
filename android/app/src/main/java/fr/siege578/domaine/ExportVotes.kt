@@ -18,10 +18,10 @@ private val JSON = Json { prettyPrint = true }
 private data class Export(val format: String, val version: Int, val votes: List<VoteExporte>)
 
 @Serializable
-private data class VoteExporte(val scrutin: String, val choix: String, val date: String)
+private data class VoteExporte(val scrutin: String, val choix: String, val date: String, val favori: Boolean = false)
 
 fun exporter(votes: List<VoteEntite>): String =
-    JSON.encodeToString(Export(NOM_FORMAT, VERSION, votes.map { VoteExporte(it.scrutinUid, it.choix, it.date) }))
+    JSON.encodeToString(Export(NOM_FORMAT, VERSION, votes.map { VoteExporte(it.scrutinUid, it.choix, it.date, it.favori) }))
 
 /** Tous les votes du fichier, ou `ErreurImport` au moindre défaut. */
 fun importer(texte: String): List<VoteEntite> {
@@ -34,7 +34,7 @@ fun importer(texte: String): List<VoteEntite> {
         export.votes.all { UID.matches(it.scrutin) && Choix.deCode(it.choix) != null && estUneDate(it.date) } &&
         export.votes.distinctBy { it.scrutin }.size == export.votes.size
     if (!valide) throw ErreurImport()
-    return export.votes.map { VoteEntite(it.scrutin, it.choix, it.date) }
+    return export.votes.map { VoteEntite(it.scrutin, it.choix, it.date, it.favori) }
 }
 
 private fun estUneDate(texte: String) = try {

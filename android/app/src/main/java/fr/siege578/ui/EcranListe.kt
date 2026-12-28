@@ -101,13 +101,13 @@ fun EcranAVoter(
     }
 }
 
-/** Les lois où l'utilisateur a voté. */
+/** Les lois où l'utilisateur a voté ; une étoile met chacune dans ses favoris, ou l'en retire. */
 @Composable
-fun EcranVotes(etat: EtatApp, onOuvrir: (String) -> Unit, onVoter: () -> Unit = {}) {
+fun EcranVotes(etat: EtatApp, onOuvrir: (String) -> Unit, onFavori: (String, Boolean) -> Unit = { _, _ -> }, onVoter: () -> Unit = {}) {
     if (!etat.charge) return
     val faits = etat.scrutins.filter { it.uid in etat.votes }
     if (faits.isEmpty()) return Vide("Vous n’avez pas encore voté.", "Voir les lois à voter" to onVoter)
-    Lois(faits, { "Votre vote : ${etat.votes.getValue(it.uid).libelle.lowercase()}" }, etat, onOuvrir) {}
+    Lois(faits, { "Votre vote : ${etat.votes.getValue(it.uid).libelle.lowercase()}" }, etat, onOuvrir, onFavori) {}
 }
 
 @Composable
@@ -124,27 +124,38 @@ private fun Nouveautes(nombre: Int, actif: Boolean, onAjouter: () -> Unit) = Row
     Button(onAjouter, Modifier.heightIn(min = 48.dp), enabled = actif) { Text("Ajouter") }
 }
 
-/** Rangées par catégorie, de la plus récente à la plus ancienne dans chacune ; une rangée de boutons n'en montre qu'une. */
+private const val FAVORIS = "favoris"
+
+/**
+ * Rangées par catégorie, de la plus récente à la plus ancienne dans chacune ; une rangée de boutons n'en montre qu'une,
+ * ou les favoris. `onFavori` nul : pas d'étoile.
+ */
 @Composable
 private fun Lois(
-    scrutins: List<Scrutin>, precision: (Scrutin) -> String, etat: EtatApp, onOuvrir: (String) -> Unit, entete: @Composable () -> Unit,
+    scrutins: List<Scrutin>, precision: (Scrutin) -> String, etat: EtatApp, onOuvrir: (String) -> Unit,
+    onFavori: ((String, Boolean) -> Unit)? = null, entete: @Composable () -> Unit,
 ) {
     val categories = remember(scrutins) { parCategorie(scrutins) }
     var filtre by rememberSaveable { mutableStateOf<String?>(null) }
+    val favoris = if (onFavori == null) 0 else scrutins.count { it.uid in etat.favoris }
+    val seulsFavoris = filtre == FAVORIS && favoris > 0
     val choisie = categories.keys.find { it.name == filtre } // une catégorie vidée laisse revenir toutes les autres
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item(key = "entete") { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { entete() } }
-        if (categories.size > 1) item(key = "filtres") {
+        if (categories.size > 1 || favoris > 0) item(key = "filtres") {
             Row(
                 Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Puce("Toutes ${scrutins.size}", choisie == null) { filtre = null }
+                Puce("Toutes ${scrutins.size}", choisie == null && !seulsFavoris) { filtre = null }
+                if (favoris > 0) Puce("Favoris $favoris", seulsFavoris) { filtre = FAVORIS }
                 for ((categorie, votes) in categories) Puce("${categorie.libelle} ${votes.size}", categorie == choisie) { filtre = categorie.name }
             }
         }
-        for ((categorie, votes) in categories) {
+        for ((categorie, tous) in categories) {
             if (choisie != null && categorie != choisie) continue
+            val votes = if (seulsFavoris) tous.filter { it.uid in etat.favoris } else tous
+            if (votes.isEmpty()) continue
             item(key = "categorie-${categorie.name}") {
                 Row(
                     Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
@@ -155,7 +166,10 @@ private fun Lois(
                 }
             }
             items(votes, key = { it.uid }) { s ->
-                CarteVote(s.fiche.titreSimple, s.date, etat.votes[s.uid], "À voter", precision = precision(s)) { onOuvrir(s.uid) }
+                CarteVote(
+                    s.fiche.titreSimple, s.date, etat.votes[s.uid], "À voter", precision = precision(s),
+                    action = onFavori?.let { marquer -> { Etoile(s.uid in etat.favoris) { marquer(s.uid, it) } } },
+                ) { onOuvrir(s.uid) }
             }
         }
     }

@@ -9,7 +9,7 @@ import org.junit.Test
 class ExportVotesTest {
     private val votes = listOf(
         VoteEntite("VTANR5L17V10446", "pour", "2026-12-23"),
-        VoteEntite("VTANR5L17V10331", "abstention", "2026-12-24"),
+        VoteEntite("VTANR5L17V10331", "abstention", "2026-12-24", favori = true),
     )
 
     @Test
@@ -18,6 +18,12 @@ class ExportVotesTest {
         assertTrue("siege578-votes" in texte)
         assertEquals(votes, importer(texte))
         assertEquals(emptyList<VoteEntite>(), importer(exporter(emptyList())))
+    }
+
+    @Test
+    fun `un export d'avant les favoris se lit encore`() {
+        val ancien = """{"format": "siege578-votes", "version": 1, "votes": [{"scrutin": "V1", "choix": "pour", "date": "2026-12-23"}]}"""
+        assertEquals(listOf(VoteEntite("V1", "pour", "2026-12-23")), importer(ancien))
     }
 
     @Test

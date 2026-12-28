@@ -626,6 +626,39 @@ class EcransTest {
     }
 
     @Test
+    fun `l'etoile garde un vote en favori, et un bouton ne montre que les favoris`() {
+        val autre = FORMAT.decodeFromString<Scrutin>(scrutinJson("VTANR5L17V2", titreSimple = "Autre loi"))
+        var etat by mutableStateOf(vote.copy(
+            lois = listOf(LoiVotes("L1", "Le logement", listOf(scrutin, autre))),
+            votes = mapOf("VTANR5L17V10446" to Choix.POUR, "VTANR5L17V2" to Choix.CONTRE),
+        ))
+        var ouvert = false
+        page.setContent {
+            EcranVotes(etat, { ouvert = true }, { uid, favori -> etat = etat.copy(favoris = if (favori) etat.favoris + uid else etat.favoris - uid) })
+        }
+        compte("Favoris", 0)
+        page.onAllNodes(hasContentDescription("Favori")).onLast().performClick()
+        assertEquals(1, etat.favoris.size)
+        assertEquals(false, ouvert)
+        bouton("Favoris 1").performClick()
+        page.onAllNodes(hasContentDescription("Favori")).assertCountEquals(1)
+        page.onNode(hasContentDescription("Favori")).performClick() // plus aucun favori : toutes les lois reviennent
+        page.onAllNodes(hasContentDescription("Favori")).assertCountEquals(2)
+        compte("Favoris", 0)
+    }
+
+    @Test
+    fun `l'etoile n'est sur la page d'une loi qu'apres le vote`() {
+        var choix by mutableStateOf<Choix?>(null)
+        var favori by mutableStateOf(false)
+        page.setContent { EcranVote(scrutin, "Le logement", groupes, choix, {}, {}, favori = favori, onFavori = { favori = it }) }
+        page.onNodeWithContentDescription("Favori").assertDoesNotExist()
+        choix = Choix.POUR
+        page.onNodeWithContentDescription("Favori").performClick()
+        assertEquals(true, favori)
+    }
+
+    @Test
     fun `le tutoriel se lit etape par etape, ou se passe`() {
         var fins = 0
         page.setContent { EcranTutoriel { fins++ } }

@@ -44,6 +44,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 🔴 **Suivre le direct** : la page « Direct » montre ce que l'Assemblée filme en ce moment, dans l'hémicycle et en commission. Quand rien n'est filmé, elle annonce la prochaine séance.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher une loi, un parti ou un député.**
+- ⭐ **Garder ses favoris** : une étoile marque les lois votées à retrouver. Dans « Mes votes », le bouton « Favoris » ne montre que celles-là.
 - 🎓 **Être guidé** : un tutoriel en cinq étapes s'ouvre au premier lancement. On peut le revoir depuis les paramètres.
 - ❓ **Trouver une réponse** : la page « Aide » est dans le menu.
 

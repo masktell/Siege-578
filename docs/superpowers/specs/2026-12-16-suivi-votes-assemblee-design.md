@@ -177,7 +177,7 @@ GitHub ne garde que le code et l'état du préparateur : scrutins traités, dép
 
 Les cinq pages principales sont dans une barre en bas : « À voter », « Mes votes », « Bilan », « Direct », « Rechercher ». Le menu contient « Ajouter des lois », « Sauvegarde », « Paramètres », « Aide » et « Crédits ». Retour, depuis une autre page principale, ramène à « À voter ».
 
-1. **Listes** : « À voter » (les lois sans réponse, avec leur temps de lecture) et « Mes votes » (celles où l'utilisateur a voté, avec son choix), chacune rangée par catégorie, de la plus récente à la plus ancienne. Une rangée de boutons ne montre qu'une catégorie. Une liste vide dit pourquoi et propose la suite.
+1. **Listes** : « À voter » (les lois sans réponse, avec leur temps de lecture) et « Mes votes » (celles où l'utilisateur a voté, avec son choix), chacune rangée par catégorie, de la plus récente à la plus ancienne. Une rangée de boutons ne montre qu'une catégorie, ou, dans « Mes votes », que les favoris. Une étoile, dans « Mes votes » et sur la page d'une loi votée, ajoute la loi aux favoris ou l'en retire ; changer de vote la garde, annuler son vote l'enlève. Une liste vide dit pourquoi et propose la suite.
 2. **Vote** : la page de la loi en quatre parties (« L'essentiel », « La loi », « Changements », « Arguments »), avec une rangée de boutons qui montre la partie lue et mène aux autres. Les trois boutons de vote restent en bas de l'écran.
    - Voter ou annuler son vote n'affiche aucun message : la page change aussitôt. Un vote annulé rend la page là où on la lisait.
    - **Seulement après le vote** : la page reprend le titre de la loi en grand et la date, puis montre le résultat et l'hémicycle, puis la position de chaque groupe, les débats, et la loi à relire avec les auteurs des changements et les groupes des arguments. « Modifier » change ou annule le vote. « Loi suivante » ouvre la prochaine loi à voter, dans l'ordre de la liste ; ce bouton n'apparaît que si la loi a été ouverte depuis « À voter ».
@@ -185,7 +185,7 @@ Les cinq pages principales sont dans une barre en bas : « À voter », « Mes v
 
 4. **Paramètres** : le lien de lecture pCloud, dans un champ que l'on peut copier mais pas modifier.
    - Un message clair s'affiche en cas de problème : lien supprimé ou expiré (installer la dernière version), dossier sans fiches, pas de connexion.
-5. **Mes votes** (écran séparé des Paramètres) : exporter ses votes dans un fichier JSON enregistré sur l'appareil, à l'endroit choisi, et importer un tel fichier. Rien n'est envoyé sur le réseau. Le lien pCloud n'est jamais dans ce fichier.
+5. **Mes votes** (écran séparé des Paramètres) : exporter ses votes et ses favoris dans un fichier JSON enregistré sur l'appareil, à l'endroit choisi, et importer un tel fichier. Rien n'est envoyé sur le réseau. Le lien pCloud n'est jamais dans ce fichier.
 6. **Détail des votes**. Visible seulement après son propre vote.
    - **Hémicycle** : le dessin des sièges, comme sur le site de l'Assemblée, chaque siège coloré selon le vote.
    - **Liste nominative** : le vote de chaque député (pour, contre, abstention, n'a pas voté).
