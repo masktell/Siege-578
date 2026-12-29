@@ -19,9 +19,19 @@ fun tournerEcran(telephone: FloatArray, quarts: Int): FloatArray {
  */
 class Regard {
     private var salle: FloatArray? = null
+    /** Vrai tant que le téléphone, à plat au départ, n'a pas été pris en main : l'avant n'est pas encore sûr. */
+    private var pose = false
 
     /** `ecran` : passage de l'écran au monde réel. Rend le passage de l'écran à la salle. */
-    fun suivre(ecran: FloatArray): FloatArray = produit(salle ?: versSalle(ecran).also { salle = it }, ecran)
+    fun suivre(ecran: FloatArray): FloatArray {
+        val horizon = hypot(ecran[2], ecran[5])
+        if (salle == null) pose = horizon < A_PLAT
+        else if (pose && horizon > EN_MAIN) {
+            pose = false
+            salle = null
+        }
+        return produit(salle ?: versSalle(ecran).also { salle = it }, ecran)
+    }
 
     /** À la prochaine mesure, l'estrade sera de nouveau devant soi. */
     fun recentrer() {
@@ -34,7 +44,7 @@ class Regard {
         var x = -ecran[2]
         var y = -ecran[5]
         // Face au sol ou au plafond, il ne regarde nulle part à l'horizon : à l'équerre de son bord horizontal.
-        if (hypot(x, y) < 0.3f) {
+        if (hypot(x, y) < A_PLAT) {
             x = -ecran[3]
             y = ecran[0]
         }
@@ -42,5 +52,11 @@ class Regard {
         x /= n
         y /= n
         return floatArrayOf(y, -x, 0f, 0f, 0f, 1f, -x, -y, 0f)
+    }
+
+    private companion object {
+        /** Part horizontale du regard : à moins de 17° de la verticale, puis à plus de 30°. */
+        const val A_PLAT = 0.3f
+        const val EN_MAIN = 0.5f
     }
 }

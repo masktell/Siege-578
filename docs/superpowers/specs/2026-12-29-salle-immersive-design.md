@@ -20,7 +20,7 @@ Donner l'impression d'être assis dans l'hémicycle de l'Assemblée nationale qu
 
 ## Le mouvement
 
-- À l'ouverture de l'application, l'estrade est toujours devant soi. L'inclinaison, elle, est la vraie : téléphone vers le bas, on voit le sol ; droit devant, l'estrade ; vers le haut, la coupole. L'horizon de la salle est celui du monde réel.
+- À l'ouverture de l'application, l'estrade est toujours devant soi. L'inclinaison, elle, est la vraie : téléphone vers le bas, on voit le sol ; droit devant, l'estrade ; vers le haut, la coupole. L'horizon de la salle est celui du monde réel. Téléphone à plat à l'ouverture : l'estrade se remet devant soi, une seule fois, quand on le prend en main.
 - Ensuite, 1° de rotation réelle donne 1° de rotation dans la salle, sur les trois axes et sur 360°.
 - Le gyroscope et l'accéléromètre sont fusionnés par Android (`TYPE_GAME_ROTATION_VECTOR`, sans boussole). Les déplacements ne sont pas suivis.
 - Passer d'un onglet à l'autre ne recentre pas la vue.

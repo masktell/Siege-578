@@ -57,6 +57,20 @@ class RegardTest {
     }
 
     @Test
+    fun `telephone pose de travers a l'ouverture, l'estrade est devant soi quand on le prend en main`() {
+        for (tour in listOf(90, -90, 180)) {
+            val regard = Regard()
+            regard.suivre(telephone(30, -88))
+            regard.suivre(telephone(30 + tour, -80))
+            proche(vue(0, -40), regard.suivre(telephone(30 + tour, -40)))
+            // Une fois en main, la salle ne se recale plus.
+            proche(vue(-50, 10), regard.suivre(telephone(30 + tour - 50, 10)))
+            regard.suivre(telephone(30 + tour - 50, -88))
+            proche(vue(-70, 0), regard.suivre(telephone(30 + tour - 70, 0)))
+        }
+    }
+
+    @Test
     fun `tourner sur soi tourne la salle d'autant, meme telephone incline`() {
         for (elevation in listOf(0, -45, -80)) for (angle in listOf(1, 30, 90, 180)) {
             val regard = Regard()

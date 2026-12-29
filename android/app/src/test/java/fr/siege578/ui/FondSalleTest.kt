@@ -14,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -57,10 +58,11 @@ class FondSalleTest {
     private fun mesurer(capteur: Sensor, degres: Double) {
         val (c, s) = cos(degres * PI / 360) to sin(degres * PI / 360)
         val r = cos(PI / 4)
-        val mesure = SensorEventBuilder.newBuilder().setSensor(capteur)
-            .setValues(floatArrayOf((c * r).toFloat(), (s * r).toFloat(), (s * r).toFloat(), (c * r).toFloat())).build()
-        capteurs.sendSensorEventToListeners(mesure)
+        envoyer(capteur, floatArrayOf((c * r).toFloat(), (s * r).toFloat(), (s * r).toFloat(), (c * r).toFloat()))
     }
+
+    private fun envoyer(capteur: Sensor, valeurs: FloatArray) =
+        capteurs.sendSensorEventToListeners(SensorEventBuilder.newBuilder().setSensor(capteur).setValues(valeurs).build())
 
     @Test
     fun `la vue couvre 75 degres sur le grand cote, sans deformer l'image`() {
@@ -111,6 +113,19 @@ class FondSalleTest {
         mouvement.arreter()
         mouvement.reprendre()
         mesurer(capteur, 100.0)
+        assertArrayEquals(floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f), vue, 1e-3f)
+        mouvement.arreter()
+    }
+
+    @Test
+    fun `la mesure vide envoyee par le telephone au reveil du capteur ne compte pas`() {
+        val capteur = preparerTelephone()!!
+        var vue: FloatArray? = null
+        val mouvement = Mouvement(page.activity) { vue = it }
+        mouvement.reprendre()
+        envoyer(capteur, floatArrayOf(0f, 0f, 0f, 1f))
+        assertNull(vue)
+        mesurer(capteur, 180.0)
         assertArrayEquals(floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f), vue, 1e-3f)
         mouvement.arreter()
     }

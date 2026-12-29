@@ -46,6 +46,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.hypot
@@ -102,6 +103,8 @@ class Mouvement(private val contexte: Context, private val onVue: (FloatArray) -
     }
 
     override fun onSensorChanged(mesure: SensorEvent) {
+        // À son réveil, le capteur envoie d'abord une position vide : à plat, sans aucune rotation.
+        if ((0..2).all { mesure.values[it] == 0f }) return
         SensorManager.getRotationMatrixFromVector(telephone, mesure.values)
         onVue(regard.suivre(tournerEcran(telephone, ContextCompat.getDisplayOrDefault(contexte).rotation)))
     }
@@ -241,7 +244,9 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
     private var cube = 0
     private var facesPretes = 0
     private var apparition = 0L
-    private var film: SurfaceTexture? = null
+    @Volatile private var film: SurfaceTexture? = null
+    /** La vidéo a une nouvelle image. */
+    @Volatile private var imagePrete = false
     private var filmId = 0
     private var presence = 0L
     private val cadrage = FloatArray(16)
@@ -252,6 +257,12 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
 
     /** Compté à chaque nouveau contexte : les images lues pour l'ancien sont jetées. */
     @Volatile private var generation = 0
+
+    /** Une face lue, à confier à OpenGL. */
+    private class Face(val generation: Int, val place: Int, val image: Bitmap)
+
+    // Quitter la page coupe OpenGL à tout moment : images et vidéo ne lui sont confiées que pendant un dessin.
+    private val facesLues = ConcurrentLinkedQueue<Face>()
 
     /** Une panne laisse le fond habituel. Peut venir de n'importe quel fil. */
     fun surPanne(cause: Throwable? = null) {
@@ -284,22 +295,36 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
             for ((i, face) in FACES.withIndex()) {
                 if (mienne != generation) return
                 val image = checkNotNull(vue.context.assets.open("salle/$face.webp").use { BitmapFactory.decodeStream(it, null, reglage) }) { "image $face illisible" }
-                vue.queueEvent {
-                    if (mienne == generation) essayer {
-                        GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cube)
-                        GLUtils.texImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, image, 0)
-                        check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "image $face refusée" }
-                        if (++facesPretes == FACES.size) apparition = SystemClock.uptimeMillis()
-                        vue.requestRender()
-                    }
-                    image.recycle()
-                }
+                facesLues += Face(mienne, i, image)
+                vue.requestRender()
             }
         } catch (e: Exception) {
             surPanne(e)
         } catch (e: OutOfMemoryError) {
             surPanne(e)
         }
+    }
+
+    /** Une face par dessin, pour ne pas bloquer l'écran. */
+    private fun chargerFace() {
+        val face = facesLues.poll() ?: return
+        if (face.generation == generation) {
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cube)
+            GLUtils.texImage2D(GLES30.GL_TEXTURE_CUBE_MAP_POSITIVE_X + face.place, 0, face.image, 0)
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "image ${FACES[face.place]} refusée" }
+            if (++facesPretes == FACES.size) apparition = SystemClock.uptimeMillis()
+        }
+        face.image.recycle()
+        vue.requestRender()
+    }
+
+    private fun chargerImageDuFilm() {
+        if (!imagePrete) return
+        imagePrete = false
+        val f = film ?: return
+        f.updateTexImage()
+        f.getTransformMatrix(cadrage)
+        if (presence == 0L) presence = SystemClock.uptimeMillis()
     }
 
     private fun preparerFilm() {
@@ -316,15 +341,12 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         film?.release()
         val nouveau = SurfaceTexture(filmId)
         film = nouveau
+        imagePrete = false
         nouveau.setOnFrameAvailableListener {
-            vue.queueEvent {
-                if (film === nouveau) {
-                    nouveau.updateTexImage()
-                    nouveau.getTransformMatrix(cadrage)
-                    if (presence == 0L) presence = SystemClock.uptimeMillis()
-                }
+            if (film === nouveau) {
+                imagePrete = true
+                vue.requestRender()
             }
-            vue.requestRender()
         }
         val toile = Surface(nouveau)
         principal.post { vue.peindreSur(toile) }
@@ -336,6 +358,8 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
     }
 
     override fun onDrawFrame(gl: GL10?) = essayer {
+        chargerFace()
+        chargerImageDuFilm()
         val c = couleurFond
         GLES30.glClearColor(c.red, c.green, c.blue, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
