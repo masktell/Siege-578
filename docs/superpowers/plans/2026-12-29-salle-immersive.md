@@ -95,7 +95,7 @@ class Regard {
 fun tournerEcran(telephone: FloatArray, quarts: Int): FloatArray
 ```
 
-Calcul : à la première mesure, `A` passe du monde à la salle, sa verticale devenant y et la direction horizontale du regard devenant −z ; téléphone à moins de 17° de l'horizontale, cette direction est celle du haut de l'écran, à l'équerre de son bord horizontal. Le résultat est `A · R`.
+Calcul : à la première mesure, `A` passe du monde à la salle, sa verticale devenant y et la direction horizontale du regard devenant −z ; téléphone à moins de 40° de l'horizontale, cette direction est celle du haut de l'écran, à l'équerre de son bord horizontal. Le résultat est `A · R`.
 
 - [ ] Écrire `RegardTest` :
   - la première mesure met l'estrade devant soi, à la vraie inclinaison, téléphone droit, incliné de 45°, à plat, au-dessus de soi, ou penché ;

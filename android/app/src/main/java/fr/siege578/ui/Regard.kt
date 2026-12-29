@@ -43,8 +43,8 @@ class Regard {
         // Devant soi : là où l'écran regarde.
         var x = -ecran[2]
         var y = -ecran[5]
-        // Face au sol ou au plafond, il ne regarde nulle part à l'horizon : à l'équerre de son bord horizontal.
-        if (hypot(x, y) < A_PLAT) {
+        // Plutôt vers le sol ou le plafond, le regard part du côté où le téléphone penche : à l'équerre du bas de l'écran.
+        if (hypot(x, y) < COUCHE) {
             x = -ecran[3]
             y = ecran[0]
         }
@@ -55,8 +55,9 @@ class Regard {
     }
 
     private companion object {
-        /** Part horizontale du regard : à moins de 17° de la verticale, puis à plus de 30°. */
+        /** Part horizontale du regard : à moins de 17° de la verticale, à plus de 30°, à moins de 40°. */
         const val A_PLAT = 0.3f
         const val EN_MAIN = 0.5f
+        const val COUCHE = 0.64f
     }
 }

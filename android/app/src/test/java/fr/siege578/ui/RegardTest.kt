@@ -42,8 +42,19 @@ class RegardTest {
 
     @Test
     fun `a l'ouverture, on est tourne vers l'estrade, a la vraie inclinaison du telephone`() {
-        for (cap in listOf(0, 77, 200)) for (elevation in listOf(0, -45, -70, 60)) for (penche in listOf(0, 25, -90)) {
+        for (cap in listOf(0, 77, 200)) for (elevation in listOf(0, -45, 40)) for (penche in listOf(0, 25, -90)) {
             proche(vue(0, elevation, penche), Regard().suivre(telephone(cap, elevation, penche)))
+        }
+    }
+
+    @Test
+    fun `telephone presque a plat et penche de cote, le haut de l'ecran va vers l'estrade`() {
+        for (elevation in listOf(-85, -70, -55, 55, 70)) for (penche in listOf(-90, -40, 25, 90)) {
+            val vue = Regard().suivre(telephone(77, elevation, penche))
+            // Le bord bas de l'écran est parallèle à l'estrade, et l'inclinaison est la vraie.
+            assertEquals(0f, vue[6], 1e-3f)
+            assertTrue(vue[0] > 0)
+            assertEquals(sin(rad(elevation)).toFloat(), vue.regard()[1], 1e-3f)
         }
     }
 
