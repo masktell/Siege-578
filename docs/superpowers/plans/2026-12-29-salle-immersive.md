@@ -6,7 +6,7 @@
 
 **Architecture :** un script Blender construit la salle et calcule les six faces d'un cube depuis le siège. L'application charge ces images dans une texture cube OpenGL ES et l'oriente avec le capteur de rotation. Le calcul d'orientation est à part, sans dépendance à Android.
 
-**Outils :** Blender 5.3 (Cycles, sur processeur), Python, Kotlin, Compose, OpenGL ES 3.0, `SensorManager`. Aucune bibliothèque ajoutée.
+**Outils :** Blender 5.3 (Cycles, sur processeur), Python, Kotlin, Compose, OpenGL ES 3.0, `SensorManager`. MPFB (corps et vêtements), ffmpeg, ExoPlayer déjà présent. Aucune bibliothèque ajoutée.
 
 **Conception :** `docs/superpowers/specs/2026-12-29-salle-immersive-design.md`
 
@@ -70,6 +70,17 @@
 - [ ] **Montrer ces vues à l'utilisateur et attendre son accord** ; reprendre la tâche 1 au besoin.
 - [ ] Enregistrer : `feat: la vue à 360° depuis un siège du milieu`.
 
+### Tâche 2 bis : les personnes
+
+**Produit :** `outils/salle/personnes.py`, `animer.py` et `monter.py` ; `salle/personnes.mp4` et `salle/personnes.json` dans les ressources de l'application.
+
+- [ ] 22 personnes habillées, chacune animée sur une boucle de 80 images (10 s) ; début et fin identiques.
+- [ ] Les asseoir dans la salle avant le calcul des six faces.
+- [ ] Calculer toutes les vignettes d'un même instant en une seule image, depuis le siège, avec le même grain à chaque instant.
+- [ ] Vérifier que les couleurs et la géométrie des vignettes sont celles de l'image à 360°.
+- [ ] Monter la vidéo en 24 images par seconde et ranger la place de chaque vignette.
+- [ ] Enregistrer : `feat: des personnes en mouvement dans la salle`.
+
 ### Tâche 3 : le calcul d'orientation
 
 **Produit :** dans `Regard.kt`, matrices 3 × 3 rangées par lignes :
@@ -101,17 +112,19 @@ Calcul : à la première mesure `R0`, `A` passe du monde à la salle, sa vertica
 ### Tâche 4 : l'affichage de la salle
 
 **Utilise :** `Regard`, `tournerEcran`, les six images.
-**Produit :** `@Composable fun FondSalle(visible: Boolean, modifier: Modifier = Modifier)` dans `Salle.kt`.
+**Produit :** `@Composable fun FondSalle(visible: Boolean, modifier: Modifier = Modifier)` dans `FondSalle.kt`.
 
 - [ ] Écrire les tests :
   - `champ(largeur, hauteur)` donne 75° sur le grand côté de l'écran, avec des pixels carrés ;
   - les six images existent, carrées, de 2048 pixels ;
   - sans capteur, la vue est l'identité ;
   - le capteur est écouté quand `visible` est vrai, et ne l'est plus quand il passe à faux ou que l'activité s'arrête.
+  - chaque vignette a sa place dans la vidéo, garde son angle et reste droite.
 - [ ] Constater l'échec, puis écrire :
   - `GLSurfaceView` en OpenGL ES 3.0, contexte gardé en pause, une image dessinée par mesure reçue (`RENDERMODE_WHEN_DIRTY`) ;
   - `TYPE_GAME_ROTATION_VECTOR` à `SENSOR_DELAY_GAME`, recentré à chaque reprise ;
   - images lues hors du fil principal, à demi-taille si `isLowRamDevice` ; apparition en fondu ;
+  - la vidéo des personnes posée sur la salle, bords fondus ; illisible, elle laisse les personnes immobiles ;
   - toute erreur d'OpenGL, de lecture ou de mémoire laisse le fond habituel.
 - [ ] Constater la réussite et enregistrer : `feat: la salle dessinée derrière les pages`.
 

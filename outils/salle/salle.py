@@ -1,6 +1,7 @@
 """Construit la salle des séances de l'Assemblée nationale dans Blender et en calcule des vues.
 
-Usage : blender -b --factory-startup -P outils/salle/salle.py -- TEXTURES SORTIE VUE... [--taille N] [--echantillons N]
+Usage : blender -b -P outils/salle/salle.py -- TEXTURES SORTIE VUE... [--taille N] [--echantillons N] [--personnes DOSSIER]
+`--personnes DOSSIER` : ajoute les personnes préparées par `personnes.py`.
 TEXTURES : dossier rempli par `textures.py`. VUE : px, nx, py, ny, pz ou nz (les faces du cube), ou une vue de contrôle.
 
 En mètres ; x à droite, y vers l'estrade, z vers le haut, pour un député assis.
@@ -19,6 +20,7 @@ from mathutils import Matrix, Vector
 ICI = Path(__file__).resolve().parent
 sys.path.insert(0, str(ICI))
 import matieres  # noqa: E402
+import personnes  # noqa: E402
 from matieres import matiere  # noqa: E402
 
 # Le plan des sièges de l'application : 1 unité = 0,038 m autour de ce centre.
@@ -314,7 +316,9 @@ def boitier(ouvert):
     return m.objet("boitier", biseau=0.0015).data
 
 
-def bancs(groupes, oeil):
+def bancs(groupes, oeil, occupes=()):
+    """Pose les bancs ; rend le nombre de sièges et le repère de chacun."""
+    reperes = {}
     assise, dossier, relevee = modeles_de_siege()
     ferme, ouvert = boitier(False), boitier(True)
     for o in [o for o in bpy.data.objects if o.name.startswith("boitier")]:
@@ -363,7 +367,8 @@ def bancs(groupes, oeil):
             mien = numero == oeil
             rep = face_au_centre(r, c, h)
             ech = Matrix.Diagonal((largeur * 0.985 / 0.56, 1, 1, 1))
-            leve = not mien and hasard.random() < 0.12
+            leve = not mien and hasard.random() < 0.12 and numero not in occupes
+            reperes[numero] = rep
             poser(relevee if leve else assise, f"assise_{numero}", rep @ ech)
             poser(dossier, f"dossier_{numero}", rep @ ech)
             poses += 1
@@ -405,7 +410,7 @@ def bancs(groupes, oeil):
         tour(socles, [(0.025, 0, "laiton"), (0.023, 0.03, "laiton"), (0.012, 0.05, "laiton"), (0.007, 0.07, None)], 14, Matrix.Translation(ligne[0]))
     tetes.objet("micros", lisse=50)
     socles.objet("socles", lisse=50)
-    return poses
+    return poses, reperes
 
 
 def gradins(groupes):
@@ -1112,16 +1117,24 @@ def main(args):
         i = args.index("--echantillons")
         echantillons = int(args[i + 1])
         del args[i:i + 2]
+    gens = None
+    if "--personnes" in args:
+        i = args.index("--personnes")
+        gens = args[i + 1]
+        del args[i:i + 2]
     textures, sortie, *vues = args
     sortie = Path(sortie).resolve()
     matieres.DOSSIER = Path(textures).resolve()
-    bpy.ops.wm.read_factory_settings(use_empty=True)
+    for collection in (bpy.data.objects, bpy.data.meshes, bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.worlds):
+        for x in list(collection):
+            collection.remove(x)
     scene = bpy.context.scene
     groupes = lire_sieges()
     a, numero, _ = choisir_siege(groupes)
     oeil = pol(RANGEE_1 + 5 * ECART - 0.02, a, 5 * MARCHE + 1.30)
+    scene["oeil"] = tuple(oeil)
     print("SIÈGE :", numero, "ŒIL :", tuple(round(c, 2) for c in oeil))
-    bancs(groupes, numero)
+    _, reperes = bancs(groupes, numero, {r["siege"] for r in personnes.ROLES})
     gradins(groupes)
     col, rose, orn, modil = colonne(HAUT_COLONNES - HAUT_BALCON, 0.285), rosace(), ornement(), modillon()
     for o in list(bpy.data.objects):
@@ -1139,6 +1152,8 @@ def main(args):
         if o.name in ("chaise", "statue_1", "statue_2", "statue_3", "statue_4") and o.matrix_world == Matrix():
             bpy.data.objects.remove(o)
     eclairer()
+    if gens:
+        personnes.importer(gens, reperes)
     controler(groupes, sum(o.name.startswith("dossier_") and "-" not in o.name for o in bpy.data.objects))
 
     r = scene.render
@@ -1146,6 +1161,8 @@ def main(args):
     r.resolution_x = r.resolution_y = taille
     r.image_settings.file_format = "PNG"
     r.use_persistent_data = True
+    r.use_simplify = True
+    scene.cycles.texture_limit_render = "2048"
     c = scene.cycles
     c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold = "CPU", echantillons, True, 0.03
     c.use_denoising, c.denoiser, c.max_bounces, c.diffuse_bounces = True, "OPENIMAGEDENOISE", 4, 3

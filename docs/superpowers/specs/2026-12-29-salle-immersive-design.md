@@ -11,6 +11,13 @@ Donner l'impression d'être assis dans l'hémicycle de l'Assemblée nationale qu
 - L'œil est celui d'un député assis, au milieu des gradins, à peu près dans l'axe de l'estrade.
 - Blender calcule depuis ce point une image à 360° (six faces d'un cube), avec lumières et ombres. L'application n'embarque que cette image, pas le modèle.
 
+## Les personnes
+
+- 22 personnes fictives, aux visages inventés : l'orateur à la tribune, la présidente, deux secrétaires, deux sténographes, un huissier, deux ministres et des députés, devant, sur les côtés et derrière.
+- Elles bougent sans arrêt et chacune à sa façon : parler, écrire, taper, consulter un téléphone, écouter, respirer, cligner des yeux, tourner la tête.
+- Blender calcule leurs mouvements dans la salle, avec les mêmes lumières, en une vidéo muette de 10 secondes qui se répète sans coupure. L'application la pose sur l'image à 360°, à la place exacte de chaque personne, avec des bords fondus.
+- Les personnes figurent aussi dans l'image à 360° : si la vidéo ne peut pas être lue, elles restent immobiles.
+
 ## Le mouvement
 
 - À l'ouverture de l'application, la position du téléphone, quelle qu'elle soit, correspond à la vue face à l'estrade, horizon droit.
