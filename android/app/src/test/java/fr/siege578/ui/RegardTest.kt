@@ -36,11 +36,24 @@ class RegardTest {
 
     private fun proche(attendu: FloatArray, obtenu: FloatArray, ecart: Float = 1e-3f) = assertArrayEquals(attendu, obtenu, ecart)
 
+    /** Ce que l'écran doit montrer : `cap` compté depuis l'estrade, inclinaisons réelles. */
+    private fun vue(cap: Number = 0, elevation: Number = 0, penche: Number = 0) =
+        (doubleArrayOf(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0) * autourZ(cap) * autourX(90 + elevation.toDouble()) * autourZ(penche)).map { it.toFloat() }.toFloatArray()
+
     @Test
-    fun `a l'ouverture, on fait face a l'estrade quelle que soit la position du telephone`() {
-        for (cap in listOf(0, 77, 200)) for (elevation in listOf(0, -45, -90, 60, 90)) for (penche in listOf(0, 25, -90)) {
-            proche(IDENTITE, Regard().suivre(telephone(cap, elevation, penche)))
+    fun `a l'ouverture, on est tourne vers l'estrade, a la vraie inclinaison du telephone`() {
+        for (cap in listOf(0, 77, 200)) for (elevation in listOf(0, -45, -70, 60)) for (penche in listOf(0, 25, -90)) {
+            proche(vue(0, elevation, penche), Regard().suivre(telephone(cap, elevation, penche)))
         }
+    }
+
+    @Test
+    fun `telephone a plat, on voit le sol, et au-dessus de soi le plafond`() {
+        for (cap in listOf(0, 77, 200)) for (elevation in listOf(-90, -85, 85, 90)) {
+            proche(vue(0, elevation), Regard().suivre(telephone(cap, elevation)))
+        }
+        proche(floatArrayOf(0f, -1f, 0f), Regard().suivre(telephone(30, -90)).regard())
+        proche(floatArrayOf(0f, 1f, 0f), Regard().suivre(telephone(30, 90)).regard())
     }
 
     @Test
@@ -48,12 +61,7 @@ class RegardTest {
         for (elevation in listOf(0, -45, -80)) for (angle in listOf(1, 30, 90, 180)) {
             val regard = Regard()
             regard.suivre(telephone(40, elevation))
-            val vue = regard.suivre(telephone(40 - angle, elevation))
-            assertEquals(angle.toDouble(), vue.angle(), 0.05)
-            // Vers la droite, à hauteur d'horizon.
-            proche(floatArrayOf(sin(rad(angle)).toFloat(), 0f, -cos(rad(angle)).toFloat()), vue.regard())
-            // La verticale de la salle reste verticale.
-            proche(floatArrayOf(0f, 1f, 0f), floatArrayOf(vue[1], vue[4], vue[7]))
+            proche(vue(-angle, elevation), regard.suivre(telephone(40 - angle, elevation)))
         }
     }
 
@@ -62,8 +70,7 @@ class RegardTest {
         for (depart in listOf(0, -45, -90, 60)) {
             val regard = Regard()
             regard.suivre(telephone(120, depart))
-            val vue = regard.suivre(telephone(120, depart + 30))
-            proche(floatArrayOf(0f, 0.5f, -cos(rad(30)).toFloat()), vue.regard())
+            proche(vue(0, depart + 30), regard.suivre(telephone(120, depart + 30)))
         }
     }
 
@@ -84,7 +91,7 @@ class RegardTest {
         var vue = IDENTITE
         for (cap in 1..360) vue = regard.suivre(telephone(cap, -30))
         assertTrue(abs(vue.regard()[0]) < sin(rad(0.01)) + 1e-5)
-        proche(IDENTITE, vue)
+        proche(vue(0, -30), vue)
     }
 
     @Test
@@ -93,8 +100,8 @@ class RegardTest {
         regard.suivre(telephone(0))
         regard.suivre(telephone(130, 20))
         regard.recentrer()
-        proche(IDENTITE, regard.suivre(telephone(130, 20)))
-        proche(floatArrayOf(1f, 0f, 0f), regard.suivre(telephone(40, 20)).regard())
+        proche(vue(0, 20), regard.suivre(telephone(130, 20)))
+        proche(vue(-90, 20), regard.suivre(telephone(40, 20)))
     }
 
     @Test

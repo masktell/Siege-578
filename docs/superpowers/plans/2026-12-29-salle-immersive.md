@@ -22,9 +22,9 @@
 
 ## Points à surveiller
 
-1. Téléphone à plat sur une table ou tenu au-dessus de soi à l'ouverture : face à l'estrade quand même, sans valeur invalide (tâche 3).
+1. Téléphone à plat sur une table ou tenu au-dessus de soi à l'ouverture : le sol ou le plafond, l'estrade devant soi, sans valeur invalide (tâche 3).
 2. Écran tourné en paysage : la salle reste droite (tâche 3).
-3. Retour d'une autre page ou d'une autre application : pas de saut vers une direction quelconque, la vue repart face à l'estrade (tâches 3 et 5).
+3. Retour d'une autre page ou d'une autre application : pas de saut vers une direction quelconque, l'estrade revient devant soi (tâches 3 et 5).
 4. Téléphone sans capteur, sans OpenGL ES 3.0 ou à court de mémoire : image fixe ou fond habituel, jamais d'arrêt de l'application (tâche 4).
 5. Partie très claire de la salle derrière un texte, dans les deux modes : contraste d'au moins 4,5 (tâche 5).
 
@@ -89,14 +89,14 @@
 class Regard {
     /** `ecran` : passage du repère de l'écran au monde réel (z vers le haut). Rend le passage de l'écran à la salle. */
     fun suivre(ecran: FloatArray): FloatArray
-    /** La prochaine mesure redevient la vue face à l'estrade. */
+    /** À la prochaine mesure, l'estrade sera de nouveau devant soi. */
     fun recentrer()
 }
 /** Tient compte de l'écran tourné ; `quarts` : valeur de `Display.rotation`. */
 fun tournerEcran(telephone: FloatArray, quarts: Int): FloatArray
 ```
 
-Calcul : à la première mesure `R0`, `A` passe du monde à la salle, sa verticale devenant y et la direction horizontale de `R0·(0, 1, −1)` devenant −z. Ensuite, le résultat est `A · R · R0ᵀ · Aᵀ`.
+Calcul : à la première mesure, `A` passe du monde à la salle, sa verticale devenant y et la direction horizontale du regard devenant −z ; téléphone à moins de 17° de l'horizontale, cette direction est celle du haut de l'écran, à l'équerre de son bord horizontal. Le résultat est `A · R`.
 
 - [ ] Écrire `RegardTest` :
   - la première mesure donne l'identité, téléphone droit, incliné de 45°, à plat, au-dessus de soi, ou penché ;
