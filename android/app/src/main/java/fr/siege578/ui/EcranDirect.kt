@@ -125,7 +125,7 @@ private fun Carte(teinte: Color? = null, contenu: @Composable ColumnScope.() -> 
 
 @Composable
 private fun Section(texte: String) = Text(
-    texte, Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
+    texte, Modifier.padding(start = 4.dp, top = 8.dp).surSalle().semantics { heading() },
     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
 )
 

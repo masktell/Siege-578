@@ -113,13 +113,13 @@ fun <T> contenuLu(lecture: Lecture<T>, attente: String, onReessayer: () -> Unit)
         Lecture.EnCours -> {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
             Text(
-                attente, Modifier.padding(horizontal = 20.dp),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                attente, Modifier.padding(horizontal = 20.dp).surSalle(), style = MaterialTheme.typography.bodyMedium,
+                color = with(MaterialTheme.colorScheme) { if (LocalSalle.current) onBackground else onSurfaceVariant },
             )
         }
         is Lecture.Echec -> {
-            Text(lecture.raison, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyLarge)
-            TextButton(onReessayer, Modifier.padding(horizontal = 8.dp)) { Text("Réessayer") }
+            Text(lecture.raison, Modifier.padding(20.dp).surSalle(), style = MaterialTheme.typography.bodyLarge)
+            TextButton(onReessayer, Modifier.padding(horizontal = 16.dp).surSalle()) { Text("Réessayer") }
         }
         is Lecture.Pret -> return lecture.contenu
     }

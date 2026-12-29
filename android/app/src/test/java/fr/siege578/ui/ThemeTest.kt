@@ -21,8 +21,8 @@ class ThemeTest {
     }
 
     /** 4,5 : le minimum recommandé pour lire un texte sans effort (WCAG, niveau AA). */
-    private fun lisible(nom: String, texte: Color, fond: Color) =
-        contraste(texte, fond).let { assertTrue("$nom, clair = $modeClair : $it", it >= 4.5f) }
+    private fun lisible(nom: String, texte: Color, fond: Color, minimum: Float = 4.5f) =
+        contraste(texte, fond).let { assertTrue("$nom, clair = $modeClair : $it", it >= minimum) }
 
     @Test
     fun `tous les textes se lisent dans les deux modes`() {
@@ -55,9 +55,11 @@ class ThemeTest {
             modeClair = clair
             val c = if (clair) COULEURS_CLAIRES else COULEURS_SOMBRES
             // Le pire endroit de la salle : le plus proche du texte.
-            val pire = if (clair) 0f else PLAFOND
-            val voile = c.background.copy(alpha = if (clair) VOILE_CLAIR else VOILE_SOMBRE)
-            lisible("texte", c.onBackground, voile.compositeOver(Color(pire, pire, pire)))
+            val pire = if (clair) Color.Black else Color.White
+            val ombre = c.background.copy(alpha = OMBRE).compositeOver(pire)
+            lisible("texte", c.onBackground, ombre)
+            // Seulement le nom de l'application, en grand, et l'icône du menu.
+            lisible("couleur principale", c.primary, ombre, 3f)
         }
     }
 

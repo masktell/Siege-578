@@ -38,7 +38,7 @@
 | `android/app/src/main/assets/salle/{px,nx,py,ny,pz,nz}.webp` | Les six faces, 2048 × 2048 |
 | `android/app/src/main/java/fr/siege578/ui/Regard.kt` | Calcul d'orientation |
 | `android/app/src/main/java/fr/siege578/ui/Salle.kt` | Capteur, dessin OpenGL, composant `FondSalle` |
-| `Application.kt`, `Theme.kt`, `EcransReglages.kt`, `MainActivity.kt` | Mise en place, voile, réglage, crédits |
+| `Application.kt`, `Theme.kt`, `EcransReglages.kt`, `MainActivity.kt` | Mise en place, ombre des textes, réglage, crédits |
 
 ---
 
@@ -128,17 +128,17 @@ Calcul : à la première mesure, `A` passe du monde à la salle, sa verticale de
   - toute erreur d'OpenGL, de lecture ou de mémoire laisse le fond habituel.
 - [ ] Constater la réussite et enregistrer : `feat: la salle dessinée derrière les pages`.
 
-### Tâche 5 : les 5 onglets, le voile et le réglage
+### Tâche 5 : les 5 onglets, l'ombre des textes et le réglage
 
 **Utilise :** `FondSalle`.
-**Produit :** `Application(..., salle: Boolean = false, onSalle: (Boolean) -> Unit = {})` et `EcranParametres(..., salle: Boolean = false, onSalle: (Boolean) -> Unit = {})`, placés avant `onRetour` ; dans `Theme.kt`, `VOILE_SOMBRE = 0.45f`, `VOILE_CLAIR = 0.6f`, `PLAFOND = 0.75f`.
+**Produit :** `Application(..., salle: Boolean = false, onSalle: (Boolean) -> Unit = {})` et `EcranParametres(..., salle: Boolean = false, onSalle: (Boolean) -> Unit = {})`, placés avant `onRetour` ; dans `Theme.kt`, `OMBRE = 0.72f` ; dans `Composants.kt`, `LocalSalle`, `Modifier.surSalle()` et `Modifier.hautSurSalle()`.
 
 - [ ] Écrire les tests :
   - la salle est visible sur chacun des 5 onglets, pas sur une page ouverte ni pendant le tutoriel ;
   - changer d'onglet ne recentre pas ; revenir d'une autre page recentre ;
   - la case « Salle en fond » prévient du changement, et l'effet coupé rend le fond habituel ;
-  - `onBackground` garde un contraste d'au moins 4,5 sur la partie la plus claire possible (mode sombre, image limitée à `PLAFOND`) et la plus sombre possible (mode clair), sous le voile.
-- [ ] Constater l'échec, puis mettre en place : `FondSalle` une seule fois dans `Application`, voile à la couleur `background`, préférence `salle` dans `reglages` (vraie par défaut) lue par `MainActivity`.
+  - `onBackground` garde un contraste d'au moins 4,5 dans l'ombre, sur du blanc (mode sombre) comme sur du noir (mode clair).
+- [ ] Constater l'échec, puis mettre en place : `FondSalle` une seule fois dans `Application`, ombre à la couleur `background` derrière les textes posés sur la salle, préférence `salle` dans `reglages` (vraie par défaut) lue par `MainActivity`.
 - [ ] Sur les 5 pages, passer à `onBackground` ou dans un `panneau()` les textes posés directement sur le fond.
 - [ ] Ajouter les auteurs des photos dans `EcranCredits` et le README ; décrire la salle et `outils/salle` dans le README et `docs/technique.md`.
 - [ ] Lancer tous les tests : `./gradlew :app:testDebugUnitTest`.

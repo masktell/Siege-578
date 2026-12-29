@@ -52,11 +52,8 @@ val COULEURS_CLAIRES = lightColorScheme(
     outline = Color(0xFF7488A5), outlineVariant = Color(0xFFC5D2E3),
 )
 
-/** Part du fond posée sur la salle des séances pour que les textes restent lisibles. */
-const val VOILE_SOMBRE = 0.5f
-const val VOILE_CLAIR = 0.6f
-/** Clarté qu'un blanc de la salle ne dépasse pas, avant le voile. */
-const val PLAFOND = 0.75f
+/** Force de l'ombre derrière un texte posé sur la salle des séances. */
+const val OMBRE = 0.72f
 
 private fun selonMode(sombre: Long, clair: Long, enClair: Boolean = modeClair) = Color(if (enClair) clair else sombre)
 

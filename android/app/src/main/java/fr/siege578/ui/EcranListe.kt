@@ -91,11 +91,11 @@ fun EcranAVoter(
         if (etat.nouveaux > 0) Nouveautes(etat.nouveaux, !etat.enCours, onAjouter)
         Text(
             if (reste.size > 1) "${reste.size} lois vous attendent" else "1 loi vous attend",
-            Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).semantics { heading() },
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp).surSalle().semantics { heading() },
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
         )
         Text(
-            "Lisez, puis votez comme si vous étiez député.", Modifier.padding(horizontal = 20.dp),
+            "Lisez, puis votez comme si vous étiez député.", Modifier.padding(horizontal = 20.dp).surSalle(),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground,
         )
     }
@@ -158,7 +158,7 @@ private fun Lois(
             if (votes.isEmpty()) continue
             item(key = "categorie-${categorie.name}") {
                 Row(
-                    Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp).surSalle(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MarqueCategorie(categorie)
@@ -183,7 +183,7 @@ fun Vide(texte: String, vararg actions: Pair<String, () -> Unit>) {
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(texte, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Text(texte, Modifier.surSalle(), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         actions.forEachIndexed { i, (nom, action) ->
             val modifier = Modifier.heightIn(min = 48.dp)
             if (i == 0) Button(action, modifier) { Text(nom) } else TextButton(action, modifier.panneau()) { Text(nom) }

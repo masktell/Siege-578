@@ -58,7 +58,7 @@ fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String)
                 Text(
                     if (etat.annuaire.isEmpty()) "Aucun résultat. Le vote des députés n’est pas encore téléchargé : rouvrez l’application avec une connexion."
                     else "Aucun résultat.",
-                    Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onBackground,
+                    Modifier.padding(horizontal = 16.dp).surSalle(), color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }

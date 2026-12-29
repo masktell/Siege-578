@@ -222,7 +222,7 @@ Derrière les cinq pages principales, l'application montre la salle des séances
 - `personnes.mp4` : une boucle muette de 10 secondes qui contient, côte à côte, une vignette par personne ou par groupe en mouvement ;
 - `personnes.json` : pour chaque vignette, sa direction dans la salle, sa taille et sa place dans la vidéo.
 
-`FondSalle.kt` dessine l'image, pose les vignettes par-dessus, puis un voile à la couleur du fond pour que les textes restent lisibles. `Regard.kt` suit le capteur de rotation : 1° réel donne 1° dans la salle, l'inclinaison est la vraie, et l'estrade est toujours devant soi au départ. Le capteur, la vidéo et le dessin s'arrêtent dès que la salle ne se voit plus. Si le téléphone n'a pas OpenGL ES 3.0, ou si une image est illisible, le fond habituel reste.
+`FondSalle.kt` dessine l'image, puis pose les vignettes par-dessus. La salle garde sa lumière ; `surSalle()` et `hautSurSalle()` (`Composants.kt`) mettent une ombre douce derrière les textes posés sur elle. `Regard.kt` suit le capteur de rotation : 1° réel donne 1° dans la salle, l'inclinaison est la vraie, et l'estrade est toujours devant soi au départ. Le capteur, la vidéo et le dessin s'arrêtent dès que la salle ne se voit plus. Si le téléphone n'a pas OpenGL ES 3.0, ou si une image est illisible, le fond habituel reste.
 
 ## Lancer les tests chez soi
 

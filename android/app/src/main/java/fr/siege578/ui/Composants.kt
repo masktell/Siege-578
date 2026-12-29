@@ -1,5 +1,7 @@
 package fr.siege578.ui
 
+import android.graphics.BlurMaskFilter
+import android.graphics.Paint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,12 +12,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,14 +33,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -63,6 +75,44 @@ fun Modifier.panneau(teinte: Color? = null): Modifier {
         .background(teinte?.copy(alpha = 0.16f)?.compositeOver(fond) ?: fond)
         .border(1.dp, teinte?.copy(alpha = 0.45f) ?: trait, FORME)
         .drawBehind { if (teinte != null) drawRect(teinte, size = Size(4.dp.toPx(), size.height)) }
+}
+
+/** Vrai quand la salle des séances est derrière la page. */
+val LocalSalle = staticCompositionLocalOf { false }
+
+/** Une ombre douce à la couleur du fond derrière un texte posé sur la salle ; elle déborde du texte sans le déplacer. */
+@Composable
+fun Modifier.surSalle(): Modifier {
+    if (!LocalSalle.current) return this
+    val fond = MaterialTheme.colorScheme.background.copy(alpha = OMBRE)
+    return drawWithCache {
+        val flou = 6.dp.toPx()
+        val ombre = Paint().apply {
+            isAntiAlias = true
+            color = fond.toArgb()
+            maskFilter = BlurMaskFilter(flou, BlurMaskFilter.Blur.NORMAL)
+        }
+        val (x, y) = 9.dp.toPx() to 5.dp.toPx()
+        onDrawBehind {
+            drawIntoCanvas { it.nativeCanvas.drawRoundRect(-x, -y, size.width + x, size.height + y, x, x, ombre) }
+        }
+    }
+}
+
+/** La même ombre derrière le titre de la page et la barre d'état, fondue sous le titre. */
+@Composable
+fun Modifier.hautSurSalle(): Modifier {
+    if (!LocalSalle.current) return this
+    val fond = MaterialTheme.colorScheme.background
+    val haut = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+    return drawBehind {
+        val bas = size.height + 24.dp.toPx()
+        val ombre = Brush.verticalGradient(
+            0f to fond.copy(alpha = OMBRE), (haut + size.height * 0.8f) / (haut + bas) to fond.copy(alpha = OMBRE), 1f to fond.copy(alpha = 0f),
+            startY = -haut, endY = bas,
+        )
+        drawRect(ombre, Offset(0f, -haut), Size(size.width, haut + bas))
+    }
 }
 
 /** Intitulé et date, à droite, ou dessous avec une précision ; la couleur dit le vote, la description le dit aux lecteurs d'écran. */

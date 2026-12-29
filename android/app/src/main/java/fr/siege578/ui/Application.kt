@@ -36,6 +36,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -166,7 +167,7 @@ fun Application(
         Column(Modifier.fillMaxSize().padding(marges)) {
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Chaque onglet garde aussi son filtre et sa position.
-            pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { when {
+            pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { CompositionLocalProvider(LocalSalle provides (salle && page == ACCUEIL)) { when {
                 page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, onModeClair, salle, onSalle, retour)
                 page == CREDITS -> EcranCredits(retour)
                 page == AIDE -> EcranAide(retour)
@@ -232,7 +233,7 @@ fun Application(
                         else -> EcranRecherche(etat, { ouvrir(GROUPE + it) }, { ouvrir(DEPUTE + it) }) { ouvrir(VOTE + it) }
                     }
                 }
-            } }
+            } } }
         }
     }
 }
@@ -292,7 +293,7 @@ fun Onglets(titres: List<String>, actif: Int, onChoisir: (Int) -> Unit) = Row(
 /** Le titre de la page, ou le logo s'il est nul, puis le menu. */
 @Composable
 fun BarreAccueil(titre: String?, menu: List<Pair<String, () -> Unit>>) = Row(
-    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
+    Modifier.fillMaxWidth().hautSurSalle().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (titre == null) Enseigne(Modifier.weight(1f))

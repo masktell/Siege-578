@@ -117,7 +117,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
     var ouverts by rememberSaveable(classements.first().deputes) { mutableStateOf(listOf<String>()) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)) {
         item {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp).surSalle(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     "Statistiques générales", Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
@@ -144,7 +144,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
                     else -> ""
                 }
                 Text(
-                    c.explication + suite, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    c.explication + suite, Modifier.padding(horizontal = 20.dp, vertical = 6.dp).surSalle(),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground,
                 )
             }
@@ -155,7 +155,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
             if (c.deputes && rangs.take(PREMIERS).any { it.part.total < s.scrutins }) item(key = "${c.titre}-total") {
                 Text(
                     "Quand un total est plus petit, le député présidait la séance ou n’était pas en fonction ce jour-là.",
-                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    Modifier.padding(horizontal = 20.dp, vertical = 6.dp).surSalle(),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground,
                 )
             }
@@ -200,7 +200,7 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
     val proches = accords.takeWhile { it.taux >= limite }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 12.dp)) {
         item(key = "titre") {
-            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 10.dp).surSalle(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     "Les partis les plus proches de vous", Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,

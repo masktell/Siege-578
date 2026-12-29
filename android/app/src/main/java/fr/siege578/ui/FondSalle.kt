@@ -152,9 +152,6 @@ private class Boucle(private val contexte: Context) {
     }
 }
 
-/** Ce que montre le voile : la couleur du fond et sa part, de 0 à 1. */
-data class Voile(val couleur: Color, val force: Float)
-
 private const val ENTETE = "#version 300 es\n"
 
 private const val SOMMETS_SALLE = """
@@ -182,11 +179,11 @@ void main() {
     bord = place.zw;
 }"""
 
-/** Limite les parties les plus claires, puis pose le voile. */
-private const val VOILER = """
-uniform vec4 voile;
+/** À l'ouverture, la salle sort peu à peu de la couleur du fond. */
+private const val APPARAITRE = """
+uniform vec3 couleurFond;
 uniform float apparition;
-vec3 voiler(vec3 c) { return mix(voile.rgb, c * (1.0 - ${1 - PLAFOND} * c), (1.0 - voile.a) * apparition); }
+vec3 apparaitre(vec3 c) { return mix(couleurFond, c, apparition); }
 """
 
 private const val COULEUR_SALLE = """
@@ -194,8 +191,8 @@ precision highp float;
 in vec3 dir;
 uniform samplerCube salle;
 out vec4 couleur;
-$VOILER
-void main() { couleur = vec4(voiler(texture(salle, dir).rgb), 1.0); }"""
+$APPARAITRE
+void main() { couleur = vec4(apparaitre(texture(salle, dir).rgb), 1.0); }"""
 
 private const val COULEUR_GENS = """
 precision highp float;
@@ -204,10 +201,10 @@ in vec2 bord;
 uniform samplerExternalOES gens;
 uniform float presence;
 out vec4 couleur;
-$VOILER
+$APPARAITRE
 void main() {
     vec2 b = smoothstep(0.0, 0.08, bord) * smoothstep(0.0, 0.08, 1.0 - bord);
-    couleur = vec4(voiler(texture(gens, image).rgb), b.x * b.y * presence);
+    couleur = vec4(apparaitre(texture(gens, image).rgb), b.x * b.y * presence);
 }"""
 
 private fun tampon(valeurs: FloatArray): FloatBuffer =
@@ -236,7 +233,7 @@ private class Programme(sommets: String, couleurs: String) {
 /** Dessine la salle, puis les personnes en mouvement par-dessus. Tout se passe sur le fil d'OpenGL, sauf mention contraire. */
 class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSurfaceView.Renderer {
     @Volatile var orientation = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
-    @Volatile var voile = Voile(Color.Black, 0f)
+    @Volatile var couleurFond = Color.Black
     private val principal = Handler(Looper.getMainLooper())
     private var champ = champ(1, 1)
     private var salle: Programme? = null
@@ -339,14 +336,14 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
     }
 
     override fun onDrawFrame(gl: GL10?) = essayer {
-        val v = voile
-        GLES30.glClearColor(v.couleur.red, v.couleur.green, v.couleur.blue, 1f)
+        val c = couleurFond
+        GLES30.glClearColor(c.red, c.green, c.blue, 1f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         val fond = salle
         if (fond == null || facesPretes < FACES.size) return@essayer
         val maintenant = SystemClock.uptimeMillis()
         val montee = ((maintenant - apparition) / 600f).coerceIn(0f, 1f)
-        commun(fond, v, montee)
+        commun(fond, c, montee)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cube)
         GLES30.glEnableVertexAttribArray(0)
         GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 0, ecran)
@@ -354,7 +351,7 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         val devant = gens
         val venue = if (presence == 0L) 0f else ((maintenant - presence) / 600f).coerceIn(0f, 1f)
         if (devant != null && venue > 0) {
-            commun(devant, v, montee)
+            commun(devant, c, montee)
             GLES30.glUniform1f(devant.lieu("presence"), venue)
             GLES30.glUniformMatrix4fv(devant.lieu("cadrage"), 1, false, cadrage, 0)
             GLES30.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, filmId)
@@ -370,12 +367,12 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         if (montee < 1 || venue > 0 && venue < 1) vue.requestRender()
     }
 
-    private fun commun(p: Programme, v: Voile, montee: Float) {
+    private fun commun(p: Programme, c: Color, montee: Float) {
         GLES30.glUseProgram(p.id)
         // `orientation` est rangée par lignes : OpenGL la transpose.
         GLES30.glUniformMatrix3fv(p.lieu("vue"), 1, true, orientation, 0)
         GLES30.glUniform2f(p.lieu("champ"), champ[0], champ[1])
-        GLES30.glUniform4f(p.lieu("voile"), v.couleur.red, v.couleur.green, v.couleur.blue, v.force)
+        GLES30.glUniform3f(p.lieu("couleurFond"), c.red, c.green, c.blue)
         GLES30.glUniform1f(p.lieu("apparition"), montee)
     }
 
@@ -436,7 +433,7 @@ fun FondSalle(visible: Boolean, modifier: Modifier = Modifier) {
     val cycle = LocalLifecycleOwner.current.lifecycle
     var devant by remember { mutableStateOf(cycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     val vue = remember { VueSalle(contexte) { panne = true } }
-    val voile = Voile(MaterialTheme.colorScheme.background, if (modeClair) VOILE_CLAIR else VOILE_SOMBRE)
+    val couleurFond = MaterialTheme.colorScheme.background
     DisposableEffect(cycle, vue) {
         val suivi = LifecycleEventObserver { _, _ ->
             devant = cycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -449,7 +446,7 @@ fun FondSalle(visible: Boolean, modifier: Modifier = Modifier) {
         }
     }
     AndroidView({ vue }, modifier) {
-        it.dessin.voile = voile
+        it.dessin.couleurFond = couleurFond
         it.visibility = if (visible) View.VISIBLE else View.GONE
         it.marcher(visible && devant)
         it.requestRender()

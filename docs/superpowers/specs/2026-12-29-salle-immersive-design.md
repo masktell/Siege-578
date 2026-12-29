@@ -28,7 +28,7 @@ Donner l'impression d'être assis dans l'hémicycle de l'Assemblée nationale qu
 ## L'affichage
 
 - Fond placé derrière les 5 onglets seulement ; les autres pages gardent le leur.
-- Un voile garde les textes lisibles : sombre en mode sombre, clair en mode clair.
+- La salle garde sa lumière normale. Seuls les textes posés sur elle ont une ombre douce : sombre en mode sombre, claire en mode clair.
 - Capteurs et dessin arrêtés hors des 5 onglets et quand l'application n'est plus à l'écran.
 - Réglage « Salle en fond » dans les paramètres, actif par défaut.
 - Sans capteur de rotation : image fixe, face à l'estrade. Sans OpenGL ES utilisable ou image illisible : fond habituel.
