@@ -119,7 +119,7 @@ fun <T> contenuLu(lecture: Lecture<T>, attente: String, onReessayer: () -> Unit)
         }
         is Lecture.Echec -> {
             Text(lecture.raison, Modifier.padding(20.dp).surSalle(), style = MaterialTheme.typography.bodyLarge)
-            TextButton(onReessayer, Modifier.padding(horizontal = 16.dp).surSalle()) { Text("Réessayer") }
+            TextButton(onReessayer, Modifier.padding(horizontal = 16.dp).panneau()) { Text("Réessayer") }
         }
         is Lecture.Pret -> return lecture.contenu
     }

@@ -29,6 +29,7 @@ import fr.siege578.donnees.NouvelleVersion
 import fr.siege578.ui.Application
 import fr.siege578.ui.COULEURS_CLAIRES
 import fr.siege578.ui.COULEURS_SOMBRES
+import fr.siege578.ui.Lancements
 import fr.siege578.ui.ThemeSiege578
 import fr.siege578.ui.VotesViewModel
 import fr.siege578.ui.modeClair
@@ -93,6 +94,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun changerSalle(voulue: Boolean) {
+        if (voulue) Lancements(this).oublier()
         reglages.edit { putBoolean("salle", voulue) }
         salle = voulue
     }

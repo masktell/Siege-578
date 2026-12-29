@@ -224,7 +224,7 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
                 Volet("Comment c’est calculé ?") {
                     Text(
                         "Seuls vos votes pour et contre comptent : quand vous vous abstenez, vous ne prenez pas position. On regarde combien de fois la majorité du parti a fait le même choix que vous. Si le parti s’est abstenu, n’a pas voté, ou s’est partagé à égalité, c’est un choix différent. Touchez un parti pour voir le détail.",
-                        Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                        Modifier.padding(horizontal = 4.dp).surSalle(), style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
@@ -271,7 +271,7 @@ private fun MoiParCategorie(etat: EtatApp, onGroupe: (String) -> Unit) {
                 Volet("Comment c’est calculé ?") {
                     Text(
                         "Le graphique montre tous vos votes. Les partis, eux, sont comparés à vos seuls votes pour et contre : quand vous vous abstenez, vous ne prenez pas position. À droite de chaque ligne : les votes identiques, sur les votes comparés. Si le parti s’est abstenu, n’a pas voté, ou s’est partagé à égalité, c’est un choix différent.",
-                        Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium,
+                        Modifier.padding(horizontal = 4.dp).surSalle(), style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }

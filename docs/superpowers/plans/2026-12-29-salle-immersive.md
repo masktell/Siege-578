@@ -37,7 +37,7 @@
 | `outils/salle/photos.md` | Photos utilisées : titre, auteur, licence, adresse |
 | `android/app/src/main/assets/salle/{px,nx,py,ny,pz,nz}.webp` | Les six faces, 2048 × 2048 |
 | `android/app/src/main/java/fr/siege578/ui/Regard.kt` | Calcul d'orientation |
-| `android/app/src/main/java/fr/siege578/ui/Salle.kt` | Capteur, dessin OpenGL, composant `FondSalle` |
+| `android/app/src/main/java/fr/siege578/ui/FondSalle.kt` | Capteur, dessin OpenGL, composant `FondSalle` |
 | `Application.kt`, `Theme.kt`, `EcransReglages.kt`, `MainActivity.kt` | Mise en place, ombre des textes, réglage, crédits |
 
 ---
@@ -67,7 +67,6 @@
 - [ ] Calculer les six faces (caméras de 90°, 2048 × 2048, débruitage), puis les convertir en WebP qualité 85.
 - [ ] Contrôler les raccords : le long des 12 arêtes, écart moyen entre pixels voisins de deux faces inférieur à 6 sur 255.
 - [ ] Reconstituer depuis les six faces ce que verra le téléphone : face, gauche, droite, arrière, haut, bas.
-- [ ] **Montrer ces vues à l'utilisateur et attendre son accord** ; reprendre la tâche 1 au besoin.
 - [ ] Enregistrer : `feat: la vue à 360° depuis un siège du milieu`.
 
 ### Tâche 2 bis : les personnes
@@ -99,11 +98,11 @@ fun tournerEcran(telephone: FloatArray, quarts: Int): FloatArray
 Calcul : à la première mesure, `A` passe du monde à la salle, sa verticale devenant y et la direction horizontale du regard devenant −z ; téléphone à moins de 17° de l'horizontale, cette direction est celle du haut de l'écran, à l'équerre de son bord horizontal. Le résultat est `A · R`.
 
 - [ ] Écrire `RegardTest` :
-  - la première mesure donne l'identité, téléphone droit, incliné de 45°, à plat, au-dessus de soi, ou penché ;
+  - la première mesure met l'estrade devant soi, à la vraie inclinaison, téléphone droit, incliné de 45°, à plat, au-dessus de soi, ou penché ;
   - tourner de 1°, 30°, 90° et 180° autour de la verticale réelle tourne d'autant autour de y, même téléphone incliné de 45° ; vers la droite, le regard va vers +x ;
   - lever de 30° lève le regard de 30° ; pencher de 20° penche l'image de 20° ;
   - 360 pas de 1° ramènent au départ à 0,01° près ;
-  - après `recentrer()`, la mesure suivante redonne l'identité ;
+  - après `recentrer()`, la mesure suivante remet l'estrade devant soi ;
   - passage en paysage : l'horizon reste droit.
 - [ ] Constater l'échec : `./gradlew :app:testDebugUnitTest --tests '*RegardTest'`.
 - [ ] Écrire `Regard.kt`, puis constater la réussite.
@@ -122,7 +121,7 @@ Calcul : à la première mesure, `A` passe du monde à la salle, sa verticale de
   - chaque vignette a sa place dans la vidéo, garde son angle et reste droite.
 - [ ] Constater l'échec, puis écrire :
   - `GLSurfaceView` en OpenGL ES 3.0, contexte gardé en pause, une image dessinée par mesure reçue (`RENDERMODE_WHEN_DIRTY`) ;
-  - `TYPE_GAME_ROTATION_VECTOR` à `SENSOR_DELAY_GAME`, recentré à chaque reprise ;
+  - `TYPE_GAME_ROTATION_VECTOR` toutes les 10 ms, recentré à chaque reprise ;
   - images lues hors du fil principal, à demi-taille si `isLowRamDevice` ; apparition en fondu ;
   - la vidéo des personnes posée sur la salle, bords fondus ; illisible, elle laisse les personnes immobiles ;
   - toute erreur d'OpenGL, de lecture ou de mémoire laisse le fond habituel.

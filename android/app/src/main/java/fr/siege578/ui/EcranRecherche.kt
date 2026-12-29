@@ -19,8 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import fr.siege578.domaine.correspond
+
+private const val INVITE = "Une loi, un parti ou un député"
 
 /** Une loi, un parti ou un député, parmi tous les scrutins de l'application. */
 @Composable
@@ -40,8 +44,9 @@ fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String)
     }
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
-            saisie, { saisie = it }, Modifier.fillMaxWidth().padding(16.dp), singleLine = true,
-            label = { Text("Une loi, un parti ou un député") },
+            saisie, { saisie = it }, Modifier.fillMaxWidth().padding(16.dp).semantics { contentDescription = INVITE }, singleLine = true,
+            // Dans le champ, et non sur son bord, où la salle est derrière.
+            placeholder = { Text(INVITE) },
             trailingIcon = { if (saisie.isNotEmpty()) TextButton({ saisie = "" }) { Text("Effacer") } },
             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer),
         )

@@ -155,6 +155,7 @@ class FondSalleTest {
         page.setContent { FondSalle(true) }
         page.waitForIdle()
         assertEquals(1, compterSalles(page.activity))
+        assertFalse(trouverSalle(page.activity)!!.dessin.attendMesure)
     }
 
     @Test
@@ -164,6 +165,49 @@ class FondSalleTest {
         page.waitForIdle()
         assertEquals(0, compterSalles(page.activity))
         assertFalse(capteurEcoute())
+    }
+
+    @Test
+    fun `apres deux lancements sans aucun dessin, le fond habituel revient`() {
+        preparerTelephone()
+        repeat(2) { Lancements(contexte).commencer() }
+        var montree by mutableStateOf(true)
+        page.setContent { if (montree) FondSalle(true) }
+        page.waitForIdle()
+        assertEquals(0, compterSalles(page.activity))
+        // La case des paramètres permet de réessayer.
+        montree = false
+        page.waitForIdle()
+        Lancements(contexte).oublier()
+        montree = true
+        page.waitForIdle()
+        assertEquals(1, compterSalles(page.activity))
+    }
+
+    @Test
+    fun `quitter la page avant le premier dessin n'est pas une panne`() {
+        preparerTelephone()
+        page.setContent { FondSalle(true) }
+        repeat(3) {
+            page.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+            page.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        }
+        assertTrue(Lancements(contexte).permis)
+        assertEquals(1, compterSalles(page.activity))
+    }
+
+    @Test
+    fun `au retour, l'ancienne vue ne se montre pas avant la premiere mesure`() {
+        val capteur = preparerTelephone()!!
+        page.setContent { FondSalle(true) }
+        page.waitForIdle()
+        val dessin = trouverSalle(page.activity)!!.dessin
+        assertTrue(dessin.attendMesure)
+        mesurer(capteur, 40.0)
+        assertFalse(dessin.attendMesure)
+        page.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        page.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        assertTrue(dessin.attendMesure)
     }
 
     @Test

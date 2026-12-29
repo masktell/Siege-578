@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -86,6 +87,20 @@ fun coins(v: Vignette): FloatArray {
     }
 }
 
+/**
+ * Lancements de la salle qui n'ont encore rien dessiné. Une panne d'OpenGL peut arrêter l'application sans qu'on puisse
+ * l'attraper : après deux de suite, la salle ne se lance plus, pour que l'application s'ouvre toujours.
+ */
+class Lancements(contexte: Context) {
+    private val memoire = contexte.getSharedPreferences("lancements-salle", Context.MODE_PRIVATE)
+    val permis get() = memoire.getInt("sans-dessin", 0) < 2
+
+    /** Écrit tout de suite : l'application peut s'arrêter juste après. */
+    fun commencer() = memoire.edit(commit = true) { putInt("sans-dessin", memoire.getInt("sans-dessin", 0) + 1) }
+
+    fun oublier() = memoire.edit { clear() }
+}
+
 /** Écoute la rotation du téléphone et donne, à chaque mesure, le passage de l'écran à la salle. */
 class Mouvement(private val contexte: Context, private val onVue: (FloatArray) -> Unit) : SensorEventListener {
     private val capteurs = contexte.getSystemService(SensorManager::class.java)
@@ -93,9 +108,10 @@ class Mouvement(private val contexte: Context, private val onVue: (FloatArray) -
     private val regard = Regard()
     private val telephone = FloatArray(9)
 
-    fun reprendre() {
+    /** Faux si aucune mesure ne viendra. */
+    fun reprendre(): Boolean {
         regard.recentrer()
-        capteur?.let { capteurs?.registerListener(this, it, 10_000) }
+        return capteur != null && capteurs?.registerListener(this, capteur, 10_000) == true
     }
 
     fun arreter() {
@@ -235,7 +251,7 @@ private class Programme(sommets: String, couleurs: String) {
 
 /** Dessine la salle, puis les personnes en mouvement par-dessus. Tout se passe sur le fil d'OpenGL, sauf mention contraire. */
 class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSurfaceView.Renderer {
-    @Volatile var orientation = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
+    @Volatile private var orientation = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
     @Volatile var couleurFond = Color.Black
     private val principal = Handler(Looper.getMainLooper())
     private var champ = champ(1, 1)
@@ -243,7 +259,11 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
     private var gens: Programme? = null
     private var cube = 0
     private var facesPretes = 0
-    private var apparition = 0L
+    @Volatile private var apparition = 0L
+
+    /** Jusqu'à quand attendre la première mesure du capteur ; nul : rien à attendre. */
+    @Volatile private var limite = 0L
+    val attendMesure get() = limite != 0L
     @Volatile private var film: SurfaceTexture? = null
     /** La vidéo a une nouvelle image. */
     @Volatile private var imagePrete = false
@@ -262,7 +282,24 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
     private class Face(val generation: Int, val place: Int, val image: Bitmap)
 
     // Quitter la page coupe OpenGL à tout moment : images et vidéo ne lui sont confiées que pendant un dessin.
+    private val lancements = Lancements(vue.context)
+    private var dessinee = false
     private val facesLues = ConcurrentLinkedQueue<Face>()
+
+    /** L'ancienne vue ne se montre pas : la salle attend la première mesure, une demi-seconde au plus. */
+    fun attendreMesure(oui: Boolean) {
+        limite = if (oui) SystemClock.uptimeMillis() + 500 else 0
+    }
+
+    fun tourner(vers: FloatArray) {
+        orientation = vers
+        if (limite != 0L) montrer()
+    }
+
+    private fun montrer() {
+        limite = 0
+        apparition = SystemClock.uptimeMillis()
+    }
 
     /** Une panne laisse le fond habituel. Peut venir de n'importe quel fil. */
     fun surPanne(cause: Throwable? = null) {
@@ -276,7 +313,6 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         apparition = 0
         presence = 0
         salle = Programme(ENTETE + SOMMETS_SALLE, ENTETE + COULEUR_SALLE)
-        gens = Programme(ENTETE + SOMMETS_GENS, ENTETE + "#extension GL_OES_EGL_image_external_essl3 : require\n" + COULEUR_GENS)
         val ids = IntArray(2)
         GLES30.glGenTextures(2, ids, 0)
         cube = ids[0]
@@ -285,7 +321,20 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_CUBE_MAP, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
         thread(name = "faces de la salle") { lireFaces(mienne) }
-        preparerFilm()
+        sansGens {
+            gens = Programme(ENTETE + SOMMETS_GENS, ENTETE + "#extension GL_OES_EGL_image_external_essl3 : require\n" + COULEUR_GENS)
+            preparerFilm()
+        }
+    }
+
+    /** Sans la vidéo, les personnes restent immobiles : elles sont aussi dans l'image de la salle. */
+    private inline fun sansGens(action: () -> Unit) {
+        try {
+            action()
+        } catch (e: Exception) {
+            Log.w("Salle", "personnes immobiles", e)
+            gens = null
+        }
     }
 
     private fun lireFaces(mienne: Int) {
@@ -322,9 +371,11 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         if (!imagePrete) return
         imagePrete = false
         val f = film ?: return
-        f.updateTexImage()
-        f.getTransformMatrix(cadrage)
-        if (presence == 0L) presence = SystemClock.uptimeMillis()
+        sansGens {
+            f.updateTexImage()
+            f.getTransformMatrix(cadrage)
+            if (presence == 0L) presence = SystemClock.uptimeMillis()
+        }
     }
 
     private fun preparerFilm() {
@@ -366,6 +417,11 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
         val fond = salle
         if (fond == null || facesPretes < FACES.size) return@essayer
         val maintenant = SystemClock.uptimeMillis()
+        val attendue = limite
+        if (attendue != 0L) {
+            if (maintenant < attendue) return@essayer vue.requestRender()
+            montrer()
+        }
         val montee = ((maintenant - apparition) / 600f).coerceIn(0f, 1f)
         commun(fond, c, montee)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_CUBE_MAP, cube)
@@ -389,6 +445,10 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
             GLES30.glDisable(GLES30.GL_BLEND)
         }
         if (montee < 1 || venue > 0 && venue < 1) vue.requestRender()
+        if (!dessinee) {
+            dessinee = true
+            lancements.oublier()
+        }
     }
 
     private fun commun(p: Programme, c: Color, montee: Float) {
@@ -405,6 +465,8 @@ class Dessin(private val vue: VueSalle, private val onPanne: () -> Unit) : GLSur
             action()
         } catch (e: Exception) {
             surPanne(e)
+        } catch (e: OutOfMemoryError) {
+            surPanne(e)
         }
     }
 }
@@ -413,10 +475,11 @@ class VueSalle(contexte: Context, onPanne: () -> Unit) : GLSurfaceView(contexte)
     val dessin = Dessin(this, onPanne)
     private val boucle = Boucle(contexte)
     private val mouvement = Mouvement(contexte) {
-        dessin.orientation = it
+        dessin.tourner(it)
         requestRender()
     }
     private var marche = false
+    private val lancements = Lancements(contexte)
 
     init {
         setEGLContextClientVersion(3)
@@ -433,11 +496,14 @@ class VueSalle(contexte: Context, onPanne: () -> Unit) : GLSurfaceView(contexte)
         if (oui == marche) return
         marche = oui
         if (oui) {
+            lancements.commencer()
+            dessin.attendreMesure(mouvement.reprendre())
             onResume()
-            mouvement.reprendre()
         } else {
             mouvement.arreter()
             onPause()
+            // Quitter avant le premier dessin n'est pas une panne.
+            lancements.oublier()
         }
         boucle.activer(oui)
     }
@@ -452,7 +518,7 @@ class VueSalle(contexte: Context, onPanne: () -> Unit) : GLSurfaceView(contexte)
 @Composable
 fun FondSalle(visible: Boolean, modifier: Modifier = Modifier) {
     val contexte = LocalContext.current
-    var panne by remember { mutableStateOf((contexte.getSystemService(ActivityManager::class.java)?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) < 0x30000) }
+    var panne by remember { mutableStateOf((contexte.getSystemService(ActivityManager::class.java)?.deviceConfigurationInfo?.reqGlEsVersion ?: 0) < 0x30000 || !Lancements(contexte).permis) }
     if (panne) return
     val cycle = LocalLifecycleOwner.current.lifecycle
     var devant by remember { mutableStateOf(cycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }

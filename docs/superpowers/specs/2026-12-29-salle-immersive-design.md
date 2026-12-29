@@ -31,7 +31,7 @@ Donner l'impression d'être assis dans l'hémicycle de l'Assemblée nationale qu
 - La salle garde sa lumière normale. Seuls les textes posés sur elle ont une ombre douce : sombre en mode sombre, claire en mode clair.
 - Capteurs et dessin arrêtés hors des 5 onglets et quand l'application n'est plus à l'écran.
 - Réglage « Salle en fond » dans les paramètres, actif par défaut.
-- Sans capteur de rotation : image fixe, face à l'estrade. Sans OpenGL ES utilisable ou image illisible : fond habituel.
+- Sans capteur de rotation : image fixe, face à l'estrade. Sans OpenGL ES utilisable ou image illisible : fond habituel. Après deux lancements arrêtés avant le premier dessin, la salle ne se lance plus ; décocher puis recocher « Salle en fond » la relance.
 
 ## Hors du périmètre
 
@@ -39,6 +39,6 @@ L'hémicycle 3D des pages d'un parti, d'un député et d'un vote ne change pas.
 
 ## Vérification
 
-- Comparer les rendus aux photos de la salle, et les montrer avant l'intégration.
+- Comparer les rendus aux photos de la salle.
 - Tests du calcul d'orientation : angle rendu égal à l'angle du téléphone, recentrage à l'ouverture, sens des trois axes.
 - Contrôle sur l'émulateur avec des capteurs simulés ; sensation de mouvement et fluidité à contrôler sur un vrai téléphone.

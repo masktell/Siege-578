@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -165,7 +166,8 @@ fun Application(
         containerColor = Color.Transparent,
     ) { marges ->
         Column(Modifier.fillMaxSize().padding(marges)) {
-            if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
+            // Devant l'ombre du titre, qui monte jusqu'en haut de l'écran.
+            if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth().zIndex(1f))
             // Chaque onglet garde aussi son filtre et sa position.
             pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { CompositionLocalProvider(LocalSalle provides (salle && page == ACCUEIL)) { when {
                 page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, onModeClair, salle, onSalle, retour)
