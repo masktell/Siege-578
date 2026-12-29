@@ -7,6 +7,7 @@ Pour faire tourner le projet ou modifier le code. La présentation grand public 
 - `preparateur/` : un programme Python qui tourne sur GitHub, fait rédiger une page par loi à Claude, puis les dépose sur pCloud ;
 - `android/` : l'application, qui lit ces pages et garde vos votes sur le téléphone ;
 - `docs/` : la conception et les plans ;
+- `outils/salle/` : construit la salle des séances dans Blender et en tire le fond des pages principales ([photos, contenus et commandes](../outils/salle/photos.md)).
 - `outils/publier-apk.sh` : publie l'APK d'une nouvelle version, après les tests et une recherche de données personnelles.
 
 Il ne contient ni lien de dépôt pCloud, ni clé, ni vote. Le lien de lecture du dossier pCloud est dans le code (`LIEN_LECTURE`, dans `LienPcloud.kt`) : il permet à tout le monde de lire les fiches, et rien d'autre. Ce dossier ne doit donc contenir que ce qui peut être public.
@@ -212,6 +213,16 @@ Dans les textes de la page, `**…**` marque un passage important, surligné, et
 - les débats, qui nomment élus et groupes et donnent les résultats.
 
 Ils s'affichent seulement une fois le vote donné.
+
+## La salle en fond
+
+Derrière les cinq pages principales, l'application montre la salle des séances depuis le siège 343. Tout vient de `android/app/src/main/assets/salle` :
+
+- `px`, `nx`, `py`, `ny`, `pz`, `nz` : les six faces d'une image à 360°, calculées par Blender ;
+- `personnes.mp4` : une boucle muette de 10 secondes qui contient, côte à côte, une vignette par personne ou par groupe en mouvement ;
+- `personnes.json` : pour chaque vignette, sa direction dans la salle, sa taille et sa place dans la vidéo.
+
+`FondSalle.kt` dessine l'image, pose les vignettes par-dessus, puis un voile à la couleur du fond pour que les textes restent lisibles. `Regard.kt` suit le capteur de rotation : 1° réel donne 1° dans la salle, et la vue part toujours face à l'estrade. Le capteur, la vidéo et le dessin s'arrêtent dès que la salle ne se voit plus. Si le téléphone n'a pas OpenGL ES 3.0, ou si une image est illisible, le fond habituel reste.
 
 ## Lancer les tests chez soi
 

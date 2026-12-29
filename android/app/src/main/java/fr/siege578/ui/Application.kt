@@ -110,6 +110,8 @@ fun Application(
     /** Ouvre l'application sur le tutoriel. */
     tutorielDabord: Boolean = false, onTutorielFini: () -> Unit = {},
     onModeClair: (Boolean) -> Unit = {},
+    /** La salle des séances derrière les 5 onglets. */
+    salle: Boolean = false, onSalle: (Boolean) -> Unit = {},
 ) {
     var tutoriel by rememberSaveable { mutableStateOf(tutorielDabord) }
     val etat by modele.etat.collectAsStateWithLifecycle()
@@ -147,6 +149,9 @@ fun Application(
     BackHandler(enabled = page == ACCUEIL && onglet != A_VOTER) { onglet = A_VOTER }
     BackHandler(enabled = page != ACCUEIL, onBack = retour)
 
+    // Une seule salle pour les 5 onglets : passer de l'un à l'autre ne change pas la vue.
+    if (salle) FondSalle(visible = page == ACCUEIL && !tutoriel, Modifier.fillMaxSize())
+
     if (tutoriel) {
         EcranTutoriel { tutoriel = false; onTutorielFini() }
         return
@@ -162,7 +167,7 @@ fun Application(
             if (etat.enCours) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Chaque onglet garde aussi son filtre et sa position.
             pages.SaveableStateProvider(if (page == ACCUEIL) "onglet-$onglet" else pile) { when {
-                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, onModeClair, retour)
+                page == PARAMETRES -> EcranParametres(etat, modele::montrerDisparus, annonces, onAnnonces, { tutoriel = true }, onModeClair, salle, onSalle, retour)
                 page == CREDITS -> EcranCredits(retour)
                 page == AIDE -> EcranAide(retour)
                 page == DOMAINES -> EcranDomaines(etat, { ouvrir(GROUPE + it) }, retour)

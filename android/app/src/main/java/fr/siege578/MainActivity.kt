@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     private val annonces by lazy { Annonces(applicationContext) }
     private var annoncesActives by mutableStateOf(false)
+    private var salle by mutableStateOf(true)
 
     /** Nombre d'ouvertures depuis la notification : chacune ramène à « À voter ». */
     private var retoursAccueil by mutableIntStateOf(0)
@@ -81,13 +82,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         modeClair = reglages.getBoolean("mode-clair", false)
+        salle = reglages.getBoolean("salle", true)
         habillerFenetre()
         super.onCreate(savedInstanceState)
         setContent {
             val version by nouvelleVersion.nom.collectAsStateWithLifecycle()
-            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel, ::changerMode) }
+            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel, ::changerMode, salle, ::changerSalle) }
         }
         if (tutorielVu) demanderAutorisation()
+    }
+
+    private fun changerSalle(voulue: Boolean) {
+        reglages.edit { putBoolean("salle", voulue) }
+        salle = voulue
     }
 
     private fun changerMode(clair: Boolean) {

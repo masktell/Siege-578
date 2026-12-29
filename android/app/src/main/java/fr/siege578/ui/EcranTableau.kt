@@ -124,7 +124,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
                 )
                 Text(
                     "Calculées sur ${loisDeLApplication(s.scrutins)}. Vos votes personnels ne comptent pas ici.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
@@ -145,7 +145,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
                 }
                 Text(
                     c.explication + suite, Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground,
                 )
             }
             items(if (c.deputes) rangs.take(PREMIERS) else rangs, key = { "${c.titre}-${it.id}" }) { rang ->
@@ -156,7 +156,7 @@ private fun Classements(etat: EtatApp, classements: List<Classement>, onOuvrir: 
                 Text(
                     "Quand un total est plus petit, le député présidait la séance ou n’était pas en fonction ce jour-là.",
                     Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
@@ -208,13 +208,13 @@ private fun Moi(etat: EtatApp, onGroupe: (String) -> Unit, onDomaines: () -> Uni
                 Text(
                     "D’après " + (if (votes > 1) "vos $votes votes pour ou contre." else "votre seul vote pour ou contre.") +
                         if (votes < VOTES_FIABLES) " Il en faut une vingtaine pour un résultat fiable." else "",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }
         items(if (tous) accords else proches, key = { it.organeRef }) { LigneAccord(it, etat.groupes[it.organeRef]) { onGroupe(it.organeRef) } }
         if (proches.size < accords.size) item(key = "tous") {
-            TextButton({ tous = !tous }, Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp)) {
+            TextButton({ tous = !tous }, Modifier.padding(horizontal = 16.dp, vertical = 5.dp).heightIn(min = 48.dp).panneau()) {
                 Text(if (tous) "Voir moins" else "Voir les ${accords.size} partis")
             }
         }

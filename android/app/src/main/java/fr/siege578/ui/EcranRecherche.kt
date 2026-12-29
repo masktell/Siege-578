@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String)
             saisie, { saisie = it }, Modifier.fillMaxWidth().padding(16.dp), singleLine = true,
             label = { Text("Une loi, un parti ou un député") },
             trailingIcon = { if (saisie.isNotEmpty()) TextButton({ saisie = "" }) { Text("Effacer") } },
+            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer),
         )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(lois, key = { it.uid }) { s ->
@@ -56,7 +58,7 @@ fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String)
                 Text(
                     if (etat.annuaire.isEmpty()) "Aucun résultat. Le vote des députés n’est pas encore téléchargé : rouvrez l’application avec une connexion."
                     else "Aucun résultat.",
-                    Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onBackground,
                 )
             }
         }

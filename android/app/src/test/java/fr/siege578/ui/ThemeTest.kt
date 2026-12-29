@@ -50,6 +50,18 @@ class ThemeTest {
     }
 
     @Test
+    fun `les textes se lisent sur la salle, meme devant un marbre blanc ou un recoin noir`() {
+        for (clair in listOf(false, true)) {
+            modeClair = clair
+            val c = if (clair) COULEURS_CLAIRES else COULEURS_SOMBRES
+            // Le pire endroit de la salle : le plus proche du texte.
+            val pire = if (clair) 0f else PLAFOND
+            val voile = c.background.copy(alpha = if (clair) VOILE_CLAIR else VOILE_SOMBRE)
+            lisible("texte", c.onBackground, voile.compositeOver(Color(pire, pire, pire)))
+        }
+    }
+
+    @Test
     fun `une couleur de groupe ne se perd ni sur le fond sombre ni sur le clair`() {
         assertTrue(couleurGroupe("#000040", clair = false).luminance() > Color(0xFF000040).luminance())
         assertTrue(couleurGroupe("#FFEE00", clair = true).luminance() < Color(0xFFFFEE00).luminance())

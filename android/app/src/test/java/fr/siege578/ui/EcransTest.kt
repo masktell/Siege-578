@@ -607,9 +607,9 @@ class EcransTest {
         }
         compte("Groupe Alpha", 0)
         compte("Groupe Bêta", 1)
-        page.onNodeWithText("Afficher les partis disparus").performClick()
+        page.onNodeWithText("Afficher les partis disparus").performScrollTo().performClick()
         compte("Groupe Alpha", 1)
-        page.onNodeWithText("Afficher les partis disparus").performClick()
+        page.onNodeWithText("Afficher les partis disparus").performScrollTo().performClick()
         compte("Groupe Alpha", 0)
     }
 
@@ -619,6 +619,14 @@ class EcransTest {
         page.setContent { EcranParametres(vote, onDisparus = {}, annonces = annonces, onAnnonces = { annonces = it }) {} }
         page.onNodeWithText("M’avertir des nouvelles lois").performClick()
         assertEquals(true, annonces)
+    }
+
+    @Test
+    fun `la salle en fond se coupe dans les parametres`() {
+        var salle by mutableStateOf(true)
+        page.setContent { EcranParametres(vote, onDisparus = {}, salle = salle, onSalle = { salle = it }) {} }
+        page.onNodeWithText("Salle en fond").performClick()
+        assertEquals(false, salle)
     }
 
     @Test

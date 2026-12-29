@@ -45,6 +45,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
 - 🔎 **Chercher une loi, un parti ou un député.**
 - ⭐ **Garder ses favoris** : une étoile marque les lois votées à retrouver. Dans « Mes votes », le bouton « Favoris » ne montre que celles-là.
+- 💺 **S'asseoir dans la salle** : derrière les cinq pages principales, on voit l'Assemblée depuis un siège du milieu, avec des députés fictifs en mouvement. La vue tourne comme le téléphone. Une case dans les paramètres permet de couper cet effet.
 - 🌗 **Choisir son apparence** : sombre au départ, ou claire. Le choix se fait dans les paramètres et change tout de suite.
 - 🎓 **Être guidé** : un tutoriel en cinq étapes s'ouvre au premier lancement. On peut le revoir depuis les paramètres.
 - ❓ **Trouver une réponse** : la page « Aide » est dans le menu.
@@ -238,5 +239,7 @@ Le décor de l'hémicycle en 3D (`android/app/src/main/assets/decor.webp`, fabri
 
 - [Hemicycle palais bourbon](https://commons.wikimedia.org/wiki/File:Hemicycle_palais_bourbon.jpg) et [Tribune hemicycle palais bourbon](https://commons.wikimedia.org/wiki/File:Tribune_hemicycle_palais_bourbon.jpg), NonOmnisMoriar, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) ;
 - [Hemicycle of the French National Assembly, July 2026 01](https://commons.wikimedia.org/wiki/File:Hemicycle_of_the_French_National_Assembly_at_the_Palais_Bourbon_in_Paris,_July_2026_01.jpg), Dev Jadiya, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0).
+
+La salle en fond des pages (`android/app/src/main/assets/salle`, fabriquée par `outils/salle`) utilise ces photos et cinq autres, de Louis Barret (CC0), Chatsam (CC BY-SA 3.0) et Clément Baillon (CC BY-SA 4.0). La [liste complète](outils/salle/photos.md) donne chaque photo et son usage. L'image et la vidéo de la salle se partagent sous licence [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). Les personnes sont inventées. Leurs corps, vêtements et coiffures viennent de MakeHuman, de MargaretToigo, de Mindfront et de kwnet_at (CC0).
 
 Les images de `docs/images` qui montrent cette salle se partagent aux mêmes conditions.

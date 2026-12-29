@@ -96,7 +96,7 @@ fun EcranAVoter(
         )
         Text(
             "Lisez, puis votez comme si vous étiez député.", Modifier.padding(horizontal = 20.dp),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground,
         )
     }
 }
@@ -186,7 +186,7 @@ fun Vide(texte: String, vararg actions: Pair<String, () -> Unit>) {
         Text(texte, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         actions.forEachIndexed { i, (nom, action) ->
             val modifier = Modifier.heightIn(min = 48.dp)
-            if (i == 0) Button(action, modifier) { Text(nom) } else TextButton(action, modifier) { Text(nom) }
+            if (i == 0) Button(action, modifier) { Text(nom) } else TextButton(action, modifier.panneau()) { Text(nom) }
         }
     }
 }

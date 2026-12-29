@@ -59,10 +59,12 @@ private fun Page(titre: String, onRetour: () -> Unit, contenu: @Composable () ->
 @Composable
 fun EcranParametres(
     etat: EtatApp, onDisparus: (Boolean) -> Unit, annonces: Boolean = false, onAnnonces: (Boolean) -> Unit = {},
-    onTutoriel: () -> Unit = {}, onModeClair: (Boolean) -> Unit = {}, onRetour: () -> Unit,
+    onTutoriel: () -> Unit = {}, onModeClair: (Boolean) -> Unit = {},
+    salle: Boolean = false, onSalle: (Boolean) -> Unit = {}, onRetour: () -> Unit,
 ) =
     Page("Paramètres", onRetour) {
         Apparence(onModeClair)
+        Case("Salle en fond", salle, onSalle)
         OutlinedTextField(
             LIEN_LECTURE, {}, Modifier.fillMaxWidth(), readOnly = true,
             label = { Text("Dossier pCloud des fiches") },
@@ -110,6 +112,7 @@ private val AIDE = listOf(
     "Comment ça marche\u00A0?" to "Choisissez une loi, lisez-la, puis votez pour, contre ou abstention. Ensuite seulement, l’application montre ce que les députés ont voté.",
     "Comment revoir le tutoriel\u00A0?" to "Ouvrez le menu, puis «\u00A0Paramètres\u00A0», et touchez «\u00A0Revoir le tutoriel\u00A0».",
     "Comment passer en mode clair ou sombre\u00A0?" to "Ouvrez le menu, puis «\u00A0Paramètres\u00A0», et choisissez l’apparence. L’application s’en souvient.",
+    "Comment couper la salle en fond\u00A0?" to "Ouvrez le menu, puis «\u00A0Paramètres\u00A0», et décochez «\u00A0Salle en fond\u00A0». Elle suit les mouvements du téléphone et use un peu plus de batterie.",
     "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
@@ -153,7 +156,12 @@ fun EcranCredits(onRetour: () -> Unit) = Page("Crédits", onRetour) {
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
-        "Décor de l’hémicycle : photos de NonOmnisMoriar (CC BY-SA 3.0) et de Dev Jadiya (CC BY-SA 4.0), Wikimedia Commons, découpées et redressées.",
+        "Décor de l’hémicycle et salle en fond : photos de Louis Barret (CC0), Dev Jadiya (CC BY-SA 4.0), Clément Baillon (CC BY-SA 4.0), NonOmnisMoriar (CC BY-SA 3.0) et Chatsam (CC BY-SA 3.0), " +
+            "Wikimedia Commons, découpées et redressées. L’image de la salle est sous licence CC BY-SA 4.0.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Text(
+        "Les personnes de la salle sont inventées : corps, vêtements et coiffures de MakeHuman, MargaretToigo, Mindfront et kwnet_at (CC0).",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
