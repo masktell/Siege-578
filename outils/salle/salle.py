@@ -1160,7 +1160,7 @@ def main(args):
     r.engine = "CYCLES"
     r.resolution_x = r.resolution_y = taille
     r.image_settings.file_format = "PNG"
-    r.use_persistent_data = True
+    r.use_persistent_data = len(vues) > 1      # une seule vue : la mémoire est rendue au plus tôt
     r.use_simplify = True
     scene.cycles.texture_limit_render = "2048"
     c = scene.cycles

@@ -144,6 +144,12 @@ def main(args):
     # Le même grain à chaque instant : ce qui ne bouge pas ne scintille pas.
     scene.cycles.samples, scene.cycles.seed, scene.cycles.use_animated_seed = echantillons, 0, False
     r.resolution_x, r.resolution_y = plan["taille"]
+    # Rien à calculer hors du rectangle qui entoure les vignettes.
+    l, h = plan["taille"]
+    zones = [(*c["place"], *c["taille"]) for c in plan["cadres"]]
+    r.use_border, r.use_crop_to_border = True, False
+    r.border_min_x, r.border_max_x = min(z[0] for z in zones) / l, max(z[0] + z[2] for z in zones) / l
+    r.border_min_y, r.border_max_y = 1 - max(z[1] + z[3] for z in zones) / h, 1 - min(z[1] for z in zones) / h
     for i in range(debut, fin, pas):
         image = sortie / f"{i:04d}.png"
         if image.exists():
