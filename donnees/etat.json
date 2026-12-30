@@ -85,7 +85,10 @@
     "PO872880"
   ],
   "lot": null,
-  "maintenance": null,
+  "maintenance": {
+    "depuis": "2026-12-30T12:41:36.383012+00:00",
+    "signalee": "2026-12-30T12:41:36.383012+00:00"
+  },
   "publies": {
     "VTANR5L17V10227": {
       "categorie": "sante",
