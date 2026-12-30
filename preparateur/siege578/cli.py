@@ -31,13 +31,14 @@ from .publication import (
     en_json, fichier_debat, fichier_groupes, fichier_index, fichier_scrutin, fichier_texte, horodatage, lignes_votes,
 )
 from .sources import (
-    ARCHIVES, ErreurSource, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_tous_les_votes, lire_votes,
+    ARCHIVES, ErreurSource, SiteEnMaintenance, lire_acteurs, lire_comptes_rendus, lire_deputes, lire_scrutins, lire_tous_les_votes, lire_votes,
     noms_des_comptes_rendus, telecharger,
 )
 from .transcriptions import COMMISSION, Annuaire
 from .videos import adresses_videos
 
 DELAI = timedelta(hours=5)  # un lot plus long est repris à l'exécution suivante
+RAPPEL_MAINTENANCE = timedelta(hours=24)  # un site fermé plus longtemps met l'exécution en erreur, une fois par jour
 RACINE = Path(__file__).resolve().parents[2]
 
 journal = logging.getLogger(__name__)
@@ -116,7 +117,13 @@ def executer(
     etat = charger(chemin)
     depot = None if options.a_blanc else creer_depot()  # un lien inutilisable arrête tout avant la dépense
 
-    dossier = archives()
+    try:
+        dossier = archives()
+    except SiteEnMaintenance:
+        if options.a_blanc or _maintenance_a_signaler(etat, chemin, maintenant()):
+            raise
+        return
+    etat.maintenance = None
     tous = lire_scrutins(dossier / "scrutins.zip")
     if not tous:
         raise ErreurSource("L'archive des scrutins est vide.")
@@ -280,6 +287,18 @@ def _rediger(
         journal.error("Rédaction interrompue (%s : %s). Les pages déjà prêtes sont déposées.", type(e).__name__, e)
         return e, None
     return None, blocages[-1] if blocages else None
+
+
+def _maintenance_a_signaler(etat: Etat, chemin: Path, heure: datetime) -> bool:
+    """Note la maintenance du site de l'Assemblée. Vrai toutes les 24 heures : l'exécution finit alors en erreur."""
+    if etat.maintenance is None:
+        etat.maintenance = {"depuis": heure.isoformat(), "signalee": heure.isoformat()}
+    signaler = heure - datetime.fromisoformat(etat.maintenance["signalee"]) >= RAPPEL_MAINTENANCE
+    if signaler:
+        etat.maintenance["signalee"] = heure.isoformat()
+    enregistrer(etat, chemin)
+    journal.warning("Site de l'Assemblée nationale en maintenance depuis le %s : nouvel essai au prochain passage.", etat.maintenance["depuis"])
+    return signaler
 
 
 def _alerte(etat: Etat, erreur: Exception | None, blocage: str | None, paye: bool, jour: date) -> dict | None:

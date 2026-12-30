@@ -13,6 +13,7 @@ from siege578.sources import (
     lire_comptes_rendus,
     noms_des_comptes_rendus,
     lire_scrutins,
+    SiteEnMaintenance,
     telecharger,
 )
 
@@ -208,6 +209,23 @@ def test_groupe_actif_du_depute(tmp_path):
     assert list(acteurs.groupes) == ["PO845401"]
     g = acteurs.groupes["PO845401"]
     assert (g.nom, g.sigle, g.couleur) == ("Rassemblement National", "RN", "#313567")
+
+
+def test_page_de_maintenance_reconnue(tmp_path, monkeypatch):
+    monkeypatch.setattr(sources.time, "sleep", lambda _: None)
+    page = "<!DOCTYPE html>\n<html><title>Site en cours de maintenance</title></html>".encode()
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_, **__: FausseReponse(page))
+    with pytest.raises(SiteEnMaintenance):
+        telecharger(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_une_autre_page_web_reste_une_erreur(tmp_path, monkeypatch):
+    monkeypatch.setattr(sources.time, "sleep", lambda _: None)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *_, **__: FausseReponse(b"<html>Introuvable</html>"))
+    with pytest.raises(ErreurSource) as e:
+        telecharger(tmp_path)
+    assert not isinstance(e.value, SiteEnMaintenance)
 
 
 def test_zip_corrompu_echoue(tmp_path, monkeypatch):

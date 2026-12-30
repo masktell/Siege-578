@@ -37,6 +37,10 @@ class ErreurSource(Exception):
     """Une archive n'a pas pu être téléchargée ou n'est pas un ZIP valide."""
 
 
+class SiteEnMaintenance(ErreurSource):
+    """Le site de l'Assemblée envoie sa page de maintenance à la place des archives."""
+
+
 def _recevoir(url: str, partiel: Path) -> None:
     """Écrit le fichier entier dans `partiel`.
 
@@ -65,6 +69,12 @@ def _recevoir(url: str, partiel: Path) -> None:
     raise ErreurSource(f"transfert coupé à {recu} octets sur {total}")
 
 
+def _page_de_maintenance(fichier: Path) -> bool:
+    with fichier.open("rb") as f:
+        debut = f.read(20_000).lower()
+    return debut.lstrip().startswith((b"<!doctype html", b"<html")) and b"maintenance" in debut
+
+
 def _telecharger_un(url: str, cible: Path) -> None:
     partiel = cible.with_name(cible.name + ".part")
     derniere: Exception | None = None
@@ -81,7 +91,10 @@ def _telecharger_un(url: str, cible: Path) -> None:
             return
         except (OSError, zipfile.BadZipFile, ErreurSource) as e:
             derniere = e
+    maintenance = isinstance(derniere, zipfile.BadZipFile) and _page_de_maintenance(partiel)
     partiel.unlink(missing_ok=True)
+    if maintenance:
+        raise SiteEnMaintenance(f"le site de l'Assemblée nationale est en maintenance : {url}")
     raise ErreurSource(f"échec du téléchargement de {url} : {derniere}")
 
 

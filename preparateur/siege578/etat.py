@@ -21,6 +21,7 @@ class Etat:
     groupes_publies: list[str] = field(default_factory=list)  # refs citées par les fiches publiées
     fichier_groupes: str | None = None  # dernier fichier des groupes déposé
     alerte: dict | None = None  # {"type": "credits", "plafond" ou "plafond_jour", "depuis": jour}, telle que l'application la connaît
+    maintenance: dict | None = None  # site de l'Assemblée fermé : {"depuis", "signalee"}, heures UTC ; signalee : dernière erreur, ou début
     remarques: dict[str, list[str]] = field(default_factory=dict)  # uid publié « à vérifier » -> défauts restants
 
 

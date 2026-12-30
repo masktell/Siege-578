@@ -16,7 +16,7 @@ from siege578.lots import CreditsEpuises
 from siege578.videos import URL_COMPTE_RENDU
 from siege578.pages import URL_TEXTE
 from siege578.pcloud import ErreurDepot
-from siege578.sources import ErreurSource
+from siege578.sources import ErreurSource, SiteEnMaintenance
 from tests.test_lots import FICHE, NOMMEE, SANS_CREDITS, SOLDE, FauxClient, entree, refus, reussi
 from tests.test_sources import acteur_json, compte_rendu, organe_json, paragraphe, scrutin_json, zip_de
 
@@ -552,6 +552,36 @@ def test_des_archives_vides_arretent_tout(monde):
     avant = monde.chemin.read_bytes()
     with pytest.raises(ErreurSource):
         monde.lancer()
+    assert monde.chemin.read_bytes() == avant
+
+
+def test_maintenance_de_l_assemblee_signalee_une_fois_par_jour(monde, caplog):
+    def en_maintenance():
+        raise SiteEnMaintenance("Le site de l'Assemblée nationale est en maintenance.")
+
+    monde.scrutin(1, "2026-12-02")
+    monde.reponses("V1")
+    en_erreur = []
+    for heure in range(50):
+        monde.maintenant = MAINTENANT + timedelta(hours=heure)
+        try:
+            monde.lancer(archives=en_maintenance, creer_client=interdit)
+        except SiteEnMaintenance:
+            en_erreur.append(heure)
+    assert en_erreur == [24, 48]
+    assert "maintenance" in caplog.text and monde.depot.noms == []
+
+    monde.lancer()  # le site est revenu : la loi en attente est préparée
+    assert list(monde.etat.publies) == ["V1"] and monde.etat.maintenance is None
+
+
+def test_maintenance_a_blanc_sans_ecriture(monde):
+    def en_maintenance():
+        raise SiteEnMaintenance("maintenance")
+
+    avant = monde.chemin.read_bytes()
+    with pytest.raises(SiteEnMaintenance):
+        monde.lancer("--a-blanc", archives=en_maintenance)
     assert monde.chemin.read_bytes() == avant
 
 
