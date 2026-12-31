@@ -120,6 +120,22 @@ fun EcranTutoriel(onFini: () -> Unit) {
     }
 }
 
+private val NOTIFICATIONS = Etape(
+    R.drawable.icone_cloche, "Être averti des nouveaux votes",
+    listOf(
+        "Votre téléphone va vous demander d’autoriser les notifications.",
+        "Elles servent uniquement à vous avertir de l’arrivée d’un nouveau vote, soit 2 à 3 fois par semaine. Rien d’autre.",
+        "Vous pourrez changer d’avis dans les paramètres.",
+    ),
+)
+
+/** Juste avant la question d'Android : à quoi servent les notifications. */
+@Composable
+fun EcranNotifications(onContinuer: () -> Unit) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+    Box(Modifier.weight(1f)) { PageEtape(NOTIFICATIONS) }
+    Button(onContinuer, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp).heightIn(min = 52.dp)) { Text("Continuer") }
+}
+
 @Composable
 private fun PageEtape(etape: Etape) = Column(
     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),

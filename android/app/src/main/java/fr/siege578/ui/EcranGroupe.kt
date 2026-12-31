@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import fr.siege578.domaine.Depute
+import fr.siege578.domaine.EGALITE
 import fr.siege578.domaine.VotesAvec
 import fr.siege578.domaine.votesAvec
 import fr.siege578.domaine.votesAvecDepute
@@ -44,7 +45,7 @@ fun EcranGroupe(
     val membres = remember(organeRef, etat.annuaire) { etat.annuaire.filter { it.groupe == organeRef } }
     val abstentions = etat.statistiques.abstentionsGroupes.find { it.id == organeRef }?.part
     PageBilan(
-        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, ABSTENTION_NON_VOTE_OU_EGALITE, onOuvrir, onRetour,
+        organeRef, groupe?.nom ?: "Groupe inconnu", null, avec, onOuvrir, onRetour,
         note = abstentions?.let { "Abstentions et non-votes de ses députés : ${it.taux}\u00A0%" },
         membres = membres, onDepute = onDepute,
         hemicycle = if (membres.any { it.siege != null }) { salle -> HemicycleParti(salle, membres, groupe, onDepute) } else null,
@@ -64,7 +65,7 @@ fun EcranDepute(
     }
     val nom = depute?.nom ?: "Député inconnu"
     PageBilan(
-        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, ABSTENTION_OU_NON_VOTE, onOuvrir, onRetour, note = groupe?.nom,
+        id, nom, { PhotoDepute(id, nom, groupe, chargerPhoto) }, avec, onOuvrir, onRetour, note = groupe?.nom,
         hemicycle = depute?.siege?.let { siege -> { salle -> HemicycleDepute(salle, siege, groupe) } },
     )
 }
@@ -72,7 +73,7 @@ fun EcranDepute(
 /** Titre, taux d'accord et compteurs, puis les listes en menus déroulants fermés. */
 @Composable
 private fun PageBilan(
-    id: String, nom: String, image: (@Composable () -> Unit)?, avec: VotesAvec, libelleAbstention: String,
+    id: String, nom: String, image: (@Composable () -> Unit)?, avec: VotesAvec,
     onOuvrir: (String) -> Unit, onRetour: () -> Unit, note: String?,
     membres: List<Depute> = emptyList(), onDepute: (String) -> Unit = {}, hemicycle: (@Composable (Salle) -> Unit)? = null,
 ) {
@@ -119,14 +120,17 @@ private fun PageBilan(
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Compteurs(listOf(
-                        Triple(avec.nombre(Choix.ABSTENTION), libelleAbstention, Choix.ABSTENTION), Triple(avec.total, "Votes au total", null),
+                        Triple(avec.nombre(Choix.ABSTENTION), ABSTENTION_OU_NON_VOTE, Choix.ABSTENTION), Triple(avec.total, "Votes au total", null),
                     ))
                     if (salle != null) hemicycle?.invoke(salle)
                 }
             }
             val votes = { titre: String, scrutins: List<Scrutin> ->
                 volet(titre, scrutins, titre in ouverts, { basculer(titre) }, { "$titre-${it.uid}" }) { s ->
-                    CarteVote(s.fiche.titreSimple, s.date, Choix.deCode(avec.positions[s.uid]), NON_COMPTE, libelleAbstention) { onOuvrir(s.uid) }
+                    val position = avec.positions[s.uid]
+                    CarteVote(
+                        s.fiche.titreSimple, s.date, Choix.deCode(position), if (position == EGALITE) "Égalité" else NON_COMPTE, ABSTENTION_OU_NON_VOTE,
+                    ) { onOuvrir(s.uid) }
                 }
             }
             votes("Même choix que vous", avec.communs)

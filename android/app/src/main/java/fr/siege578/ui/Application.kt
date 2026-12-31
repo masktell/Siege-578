@@ -114,6 +114,8 @@ fun Application(
     onModeClair: (Boolean) -> Unit = {},
     /** La salle des séances derrière les 5 onglets. */
     salle: Boolean = false, onSalle: (Boolean) -> Unit = {},
+    /** Vrai juste avant qu'Android demande l'autorisation des notifications ; `onNotifications` pose la question. */
+    notificationsDabord: Boolean = false, onNotifications: () -> Unit = {},
 ) {
     var tutoriel by rememberSaveable { mutableStateOf(tutorielDabord) }
     val etat by modele.etat.collectAsStateWithLifecycle()
@@ -152,12 +154,13 @@ fun Application(
     BackHandler(enabled = page != ACCUEIL, onBack = retour)
 
     // Une seule salle pour les 5 onglets : passer de l'un à l'autre ne change pas la vue.
-    if (salle) FondSalle(visible = page == ACCUEIL && !tutoriel, Modifier.fillMaxSize())
+    if (salle) FondSalle(visible = page == ACCUEIL && !tutoriel && !notificationsDabord, Modifier.fillMaxSize())
 
     if (tutoriel) {
         EcranTutoriel { tutoriel = false; onTutorielFini() }
         return
     }
+    if (notificationsDabord) return EcranNotifications(onNotifications)
 
     Scaffold(
         // Sur la page d'une loi, le message laisse voir la barre du bas.

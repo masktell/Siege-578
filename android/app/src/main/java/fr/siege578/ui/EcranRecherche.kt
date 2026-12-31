@@ -26,6 +26,15 @@ import fr.siege578.domaine.correspond
 
 private const val INVITE = "Une loi, un parti ou un député"
 
+@Composable
+fun ChampRecherche(saisie: String, invite: String, onSaisie: (String) -> Unit) = OutlinedTextField(
+    saisie, onSaisie, Modifier.fillMaxWidth().padding(16.dp).semantics { contentDescription = invite }, singleLine = true,
+    // Dans le champ, et non sur son bord, où la salle est derrière.
+    placeholder = { Text(invite) },
+    trailingIcon = { if (saisie.isNotEmpty()) TextButton({ onSaisie("") }) { Text("Effacer") } },
+    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer),
+)
+
 /** Une loi, un parti ou un député, parmi tous les scrutins de l'application. */
 @Composable
 fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String) -> Unit, onLoi: (String) -> Unit = {}) {
@@ -40,16 +49,10 @@ fun EcranRecherche(etat: EtatApp, onGroupe: (String) -> Unit, onDepute: (String)
     }
     val lois = remember(etat.lois, saisie) {
         if (saisie.isBlank()) emptyList()
-        else etat.lois.flatMap { loi -> loi.scrutins.filter { correspond("${it.fiche.titreSimple} ${loi.titre}", saisie) } }
+        else etat.lois.flatMap { loi -> loi.scrutins.filter { correspond(it, loi.titre, dateCourte(it.date), saisie) } }
     }
     Column(Modifier.fillMaxSize()) {
-        OutlinedTextField(
-            saisie, { saisie = it }, Modifier.fillMaxWidth().padding(16.dp).semantics { contentDescription = INVITE }, singleLine = true,
-            // Dans le champ, et non sur son bord, où la salle est derrière.
-            placeholder = { Text(INVITE) },
-            trailingIcon = { if (saisie.isNotEmpty()) TextButton({ saisie = "" }) { Text("Effacer") } },
-            colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer),
-        )
+        ChampRecherche(saisie, INVITE) { saisie = it }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             items(lois, key = { it.uid }) { s ->
                 CarteVote(s.fiche.titreSimple, s.date, etat.votes[s.uid], "À voter", precision = "Loi") { onLoi(s.uid) }

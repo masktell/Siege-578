@@ -30,6 +30,10 @@ private val ACCENTS = Regex("\\p{Mn}+")
 
 private fun normaliser(texte: String) = ACCENTS.replace(Normalizer.normalize(texte, Normalizer.Form.NFD), "").lowercase()
 
+/** Vrai si chaque mot saisi figure dans le titre de la loi ou dans la date de son vote, JJ/MM/AA. */
+fun correspond(scrutin: Scrutin, titreLoi: String, date: String, saisie: String): Boolean =
+    correspond("${scrutin.fiche.titreSimple} $titreLoi $date", saisie)
+
 /** Vrai si chaque mot saisi figure dans le texte. */
 fun correspond(texte: String, saisie: String): Boolean {
     val cible = normaliser(texte)

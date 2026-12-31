@@ -35,7 +35,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 
 ### Ce qu'on peut faire d'autre
 
-- 🔔 **Être averti** : une notification annonce les nouvelles lois. L'application regarde à 5 h 30, 10 h, 12 h, 16 h et 20 h, et prévient au plus une fois par jour. Une case dans les paramètres permet de l'arrêter.
+- 🔔 **Être averti** : une notification annonce les nouvelles lois. L'application regarde à 5 h 30, 10 h, 12 h, 16 h et 20 h, et prévient au plus une fois par jour. Avant la question d'Android, une page explique à quoi sert l'autorisation. Une case dans les paramètres permet de l'arrêter, ou de l'activer après un refus.
 - 🔄 **Changer d'avis** : modifier son vote, ou l'annuler pour y revenir plus tard.
 - 🏛️ **Explorer l'hémicycle** : la salle est dessinée en 3D. On touche un siège pour savoir qui l'occupe et ce que cette personne a voté. La page d'un parti y montre les places de tous ses députés, celle d'un député la sienne.
 - 📄 **Lire la vraie loi** : le texte complet, article par article, présenté comme un document imprimé.
@@ -43,7 +43,7 @@ Pas besoin de s'y connaître en politique : chaque loi est expliquée avec des m
 - 🎬 **Voir la vidéo** des débats dans l'hémicycle : elle s'ouvre au bon moment, et un repère à côté de chaque prise de parole y mène tout droit. L'Assemblée retire ses vidéos au bout d'un an environ.
 - 🔴 **Suivre le direct** : la page « Direct » montre ce que l'Assemblée filme en ce moment, dans l'hémicycle et en commission. Quand rien n'est filmé, elle annonce la prochaine séance.
 - 📊 **Comparer les partis et les députés** : qui vient voter, qui s'abstient, qui vote autrement que son groupe.
-- 🔎 **Chercher une loi, un parti ou un député.**
+- 🔎 **Chercher une loi, un parti ou un député.** Dans « Mes votes », une barre de recherche retrouve un ancien vote par un mot du titre ou par sa date.
 - ⭐ **Garder ses favoris** : une étoile marque les lois votées à retrouver. Dans « Mes votes », le bouton « Favoris » ne montre que celles-là.
 - 💺 **S'asseoir dans la salle** : derrière les cinq pages principales, on voit l'Assemblée depuis un siège du milieu, avec des députés fictifs en mouvement. La vue tourne comme le téléphone. Une case dans les paramètres permet de couper cet effet.
 - 🌗 **Choisir son apparence** : sombre au départ, ou claire. Le choix se fait dans les paramètres et change tout de suite.

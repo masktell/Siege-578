@@ -24,7 +24,7 @@ data class VotesAvec(
     val abstentions: List<Scrutin>,
     /** L'utilisateur n'y a pas encore voté : le choix du groupe ou du député ne doit pas lui être montré. */
     val aVoter: List<Scrutin>,
-    /** Choix du groupe ou du député pour chaque scrutin ci-dessus, nul s'il n'en a pas. */
+    /** Choix du groupe ou du député pour chaque scrutin ci-dessus, ou [EGALITE] ; nul s'il n'en a pas. */
     val positions: Map<String, String?>,
 ) {
     fun accord(id: String): Accord? =
@@ -36,12 +36,16 @@ data class VotesAvec(
 
     fun nombre(choix: Choix): Int = positions.values.count { it == choix.code }
 
-    /** Abstentions et non-votes compris, sans les votes où le député présidait. */
+    /** Abstentions, non-votes et égalités compris, sans les votes où le député présidait. */
     val total: Int get() = positions.values.count { it != null }
 }
 
-/** Choix du groupe pour les statistiques : ne pas voter, ou autant de pour que de contre, compte comme une abstention. */
-internal fun choixDuGroupe(g: PositionGroupe): String = g.choix ?: Choix.ABSTENTION.code
+/** Autant de pour que de contre dans un groupe : il n'a pas de choix, mais il ne s'est pas abstenu. */
+const val EGALITE = "égalité"
+
+/** Choix du groupe pour les statistiques : ne pas voter compte comme une abstention, une égalité reste à part. */
+internal fun choixDuGroupe(g: PositionGroupe): String =
+    g.choix ?: if (g.pour > 0 && g.pour == g.contre && g.pour >= g.abstentions) EGALITE else Choix.ABSTENTION.code
 
 /** Choix du député pour les statistiques ; nul s'il présidait et ne pouvait donc pas voter. */
 internal fun choixDuDepute(d: VoteDepute): String? = d.vote ?: Choix.ABSTENTION.code.takeIf { d.cause == null }

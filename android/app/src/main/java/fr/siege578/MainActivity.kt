@@ -59,12 +59,15 @@ class MainActivity : ComponentActivity() {
     /** Nombre d'ouvertures depuis la notification : chacune ramène à « À voter ». */
     private var retoursAccueil by mutableIntStateOf(0)
 
-    /** Vrai si la demande vient de la case des paramètres. */
-    private var demandeParCase = false
+    /** La page qui explique les notifications, juste avant la question d'Android. */
+    private var notificationsAExpliquer by mutableStateOf(false)
+
+    /** Vrai si la demande vient de la case des paramètres et qu'Android risque de ne plus poser la question. */
+    private var reglagesSiRefus = false
 
     private val autorisation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { accordee ->
         // Après deux refus, Android ne pose plus la question : seuls ses réglages permettent de changer d'avis.
-        if (!accordee && demandeParCase && !shouldShowRequestPermissionRationale(Annonces.AUTORISATION)) ouvrirReglages()
+        if (!accordee && reglagesSiRefus && !shouldShowRequestPermissionRationale(Annonces.AUTORISATION)) ouvrirReglages()
         suivreAnnonces()
     }
 
@@ -88,9 +91,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val version by nouvelleVersion.nom.collectAsStateWithLifecycle()
-            ThemeSiege578 { Application(modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel, ::changerMode, salle, ::changerSalle) }
+            ThemeSiege578 {
+                Application(
+                    modele, version, annoncesActives, ::changerAnnonces, retoursAccueil, !tutorielVu, ::finirTutoriel, ::changerMode, salle, ::changerSalle,
+                    notificationsAExpliquer, ::demanderAutorisation,
+                )
+            }
         }
-        if (tutorielVu) demanderAutorisation()
+        if (tutorielVu) expliquerNotifications()
     }
 
     private fun changerSalle(voulue: Boolean) {
@@ -115,14 +123,18 @@ class MainActivity : ComponentActivity() {
 
     private fun finirTutoriel() {
         reglages.edit { putBoolean("tutoriel-vu", true) }
-        demanderAutorisation()
+        expliquerNotifications()
     }
 
-    /** Une seule fois, et après le tutoriel : la question d'Android ne doit pas le recouvrir. */
+    /** Une seule fois, et après le tutoriel. Avant Android 13, il n'y a rien à demander. */
+    private fun expliquerNotifications() {
+        notificationsAExpliquer = Build.VERSION.SDK_INT >= 33 && !annonces.demandees && !annonces.autorisees
+    }
+
     private fun demanderAutorisation() {
-        if (Build.VERSION.SDK_INT < 33 || annonces.demandees) return
         annonces.demandees = true
-        if (!annonces.autorisees) autorisation.launch(Annonces.AUTORISATION)
+        notificationsAExpliquer = false
+        if (Build.VERSION.SDK_INT >= 33) autorisation.launch(Annonces.AUTORISATION)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -135,7 +147,8 @@ class MainActivity : ComponentActivity() {
     private fun changerAnnonces(voulues: Boolean) {
         annonces.voulues = voulues
         if (voulues && !annonces.autorisees) {
-            demandeParCase = true
+            annonces.demandees = true
+            reglagesSiRefus = !shouldShowRequestPermissionRationale(Annonces.AUTORISATION)
             if (Build.VERSION.SDK_INT >= 33) autorisation.launch(Annonces.AUTORISATION) else ouvrirReglages()
         }
         suivreAnnonces()

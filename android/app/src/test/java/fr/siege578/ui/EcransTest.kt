@@ -617,8 +617,49 @@ class EcransTest {
     fun `la case des notifications se coche dans les parametres`() {
         var annonces by mutableStateOf(false)
         page.setContent { EcranParametres(vote, onDisparus = {}, annonces = annonces, onAnnonces = { annonces = it }) {} }
-        page.onNodeWithText("M’avertir des nouvelles lois").performClick()
+        page.onNodeWithText("M’avertir des nouveaux votes").performClick()
         assertEquals(true, annonces)
+    }
+
+    @Test
+    fun `les notifications sont expliquees avant la question d'Android`() {
+        var suite = false
+        page.setContent { EcranNotifications { suite = true } }
+        page.onNodeWithText("uniquement à vous avertir de l’arrivée d’un nouveau vote, soit 2 à 3 fois par semaine", substring = true).assertIsDisplayed()
+        page.onNodeWithText("Continuer").performClick()
+        assertEquals(true, suite)
+    }
+
+    @Test
+    fun `une egalite dans un parti n'est pas comptee avec ses abstentions`() {
+        val egalite = scrutin.copy(groupes = listOf(PositionGroupe("PO1", null, 2, 2, 0)))
+        page.setContent { EcranGroupe("PO1", vote.copy(lois = listOf(LoiVotes("L1", "Le logement", listOf(egalite)))), {}, {}) }
+        page.onNode(hasContentDescription("Abstention / non-vote : 0")).assertExists()
+        page.onNode(hasContentDescription("Votes au total : 1")).assertExists()
+        page.onNode(hasScrollAction()).performScrollToNode(hasText("Choix différent"))
+        page.onNodeWithText("Choix différent").performClick()
+        page.onNode(hasScrollAction()).performScrollToNode(hasText("Titre simple", substring = true))
+        page.onNode(hasText("Titre simple", substring = true) and hasStateDescription("Égalité")).assertExists()
+    }
+
+    @Test
+    fun `mes votes se cherchent par titre ou par date`() {
+        val ancien = FORMAT.decodeFromString<Scrutin>(scrutinJson("V2", titreSimple = "Aider les écoles")).copy(date = "2025-03-09")
+        val etat = vote.copy(
+            lois = vote.lois + LoiVotes("L2", "Loi scolaire", listOf(ancien)), votes = vote.votes + ("V2" to Choix.CONTRE),
+        )
+        page.setContent { EcranVotes(etat, {}) }
+        compte("Titre simple", 1)
+        for (saisie in listOf("ecoles", "scolaire", "09/03/25")) {
+            page.onNode(hasSetTextAction()).performTextInput(saisie)
+            compte("Aider les écoles", 1)
+            compte("Titre simple", 0)
+            page.onNodeWithText("Effacer").performClick()
+        }
+        page.onNode(hasSetTextAction()).performTextInput("zzz")
+        compte("Aucun vote trouvé.", 1)
+        page.onNodeWithText("Effacer").performClick()
+        compte("Titre simple", 1)
     }
 
     @Test

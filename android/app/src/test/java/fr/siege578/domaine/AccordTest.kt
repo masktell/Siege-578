@@ -35,7 +35,7 @@ class AccordTest {
     }
 
     @Test
-    fun `les votes avec un groupe se partagent en communs et opposes, une egalite valant abstention`() {
+    fun `les votes avec un groupe se partagent en communs et opposes, une egalite etant un choix different`() {
         val scrutins = listOf(
             scrutin("V1", "A" to "pour"), scrutin("V2", "A" to "contre"), scrutin("V3", "A" to null),
             scrutin("V4", "B" to "pour"), scrutin("V5", "A" to "pour"), scrutin("V6", "A" to "pour"),
@@ -45,6 +45,8 @@ class AccordTest {
         assertEquals(listOf("V1", "V5"), avec.communs.map { it.uid })
         assertEquals(listOf("V2", "V3"), avec.opposes.map { it.uid })
         assertEquals(emptyList<Scrutin>(), avec.sansPosition)
+        assertEquals(0, avec.nombre(Choix.ABSTENTION))
+        assertEquals(5, avec.total)
     }
 
     @Test
@@ -99,7 +101,8 @@ class AccordTest {
         fun choix(pour: Int, contre: Int, abstentions: Int) = choixDuGroupe(PositionGroupe("A", null, pour, contre, abstentions))
         assertEquals("pour", choix(2, 0, 2))
         assertEquals("contre", choix(1, 5, 5))
-        for ((pour, contre, abstentions) in listOf(Triple(1, 1, 0), Triple(5, 5, 5))) assertEquals("abstention", choix(pour, contre, abstentions))
+        for ((pour, contre, abstentions) in listOf(Triple(1, 1, 0), Triple(5, 5, 5))) assertEquals(EGALITE, choix(pour, contre, abstentions))
         assertEquals("abstention", choix(0, 0, 0))
+        assertEquals("abstention", choix(1, 1, 5))
     }
 }

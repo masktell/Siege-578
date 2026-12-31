@@ -70,7 +70,13 @@ fun EcranParametres(
             label = { Text("Dossier pCloud des fiches") },
             supportingText = { Text("L’application y lit les fiches. Vos votes n’y sont jamais envoyés.") },
         )
-        Case("M’avertir des nouvelles lois", annonces, onAnnonces)
+        Column {
+            Case("M’avertir des nouveaux votes", annonces, onAnnonces)
+            Text(
+                "Une notification, 2 à 3 fois par semaine, et rien d’autre." + if (annonces) "" else " Cochez la case\u00A0: au besoin, Android vous demandera l’autorisation.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (etat.disparus.isNotEmpty()) Case("Afficher les partis disparus", etat.disparusVisibles, onDisparus)
         OutlinedButton(onTutoriel, Modifier.fillMaxWidth()) { Text("Revoir le tutoriel") }
         val contexte = LocalContext.current
@@ -116,7 +122,8 @@ private val AIDE = listOf(
     "Pourquoi le résultat est-il caché\u00A0?" to "Pour ne pas vous influencer. Avant votre vote, la page ne dit ni qui a demandé quoi, ni quel parti défend quelle idée, ni si la loi a été adoptée.",
     "Quelles lois trouve-t-on ici\u00A0?" to "Celles dont le sort est décidé pour de bon, acceptées ou refusées. Une loi encore en discussion attend la fin des débats.",
     "Comment avoir les nouvelles lois\u00A0?" to "Elles s’annoncent en haut de «\u00A0À voter\u00A0»\u00A0: touchez «\u00A0Ajouter\u00A0». Pour des lois plus anciennes, ouvrez le menu, puis «\u00A0Ajouter des lois\u00A0».",
-    "Quand suis-je averti des nouvelles lois\u00A0?" to "L’application regarde à 5\u00A0h\u00A030, 10\u00A0h, 12\u00A0h, 16\u00A0h et 20\u00A0h, et envoie une seule notification par jour. Quand le téléphone est en veille, elle peut arriver plus tard. Une case dans les paramètres permet de l’arrêter.",
+    "Quand suis-je averti des nouvelles lois\u00A0?" to "L’application regarde à 5\u00A0h\u00A030, 10\u00A0h, 12\u00A0h, 16\u00A0h et 20\u00A0h, et envoie une seule notification par jour. Quand le téléphone est en veille, elle peut arriver plus tard. Une case dans les paramètres permet de l’arrêter, ou de l’activer si vous l’aviez refusée.",
+    "Comment retrouver un ancien vote\u00A0?" to "Ouvrez «\u00A0Mes votes\u00A0» et tapez un mot du titre, ou la date du vote, dans la barre de recherche.",
     "Je me suis trompé de vote" to "Touchez «\u00A0Modifier\u00A0» sur la page de la loi, pour changer votre vote ou l’annuler. Plus tard, vous la retrouvez dans «\u00A0Mes votes\u00A0».",
     "Comment garder une loi en favori\u00A0?" to "Après votre vote, touchez l’étoile, sur la page de la loi ou dans «\u00A0Mes votes\u00A0». Le bouton «\u00A0Favoris\u00A0» de cette liste ne montre plus que ces lois. Annuler un vote retire la loi des favoris.",
     "Comment sont calculés mes accords avec les partis\u00A0?" to "Avec vos votes pour et contre seulement. Quand vous vous abstenez, vous ne prenez pas position\u00A0: cette loi ne compte pas.",

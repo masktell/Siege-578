@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import fr.siege578.domaine.correspond
 import fr.siege578.donnees.Fiche
 import fr.siege578.donnees.Scrutin
 import java.time.LocalDate
@@ -101,13 +102,25 @@ fun EcranAVoter(
     }
 }
 
-/** Les lois où l'utilisateur a voté ; une étoile met chacune dans ses favoris, ou l'en retire. */
+/** Les lois où l'utilisateur a voté, avec une recherche par titre ou par date ; une étoile met chacune dans ses favoris, ou l'en retire. */
 @Composable
 fun EcranVotes(etat: EtatApp, onOuvrir: (String) -> Unit, onFavori: (String, Boolean) -> Unit = { _, _ -> }, onVoter: () -> Unit = {}) {
     if (!etat.charge) return
     val faits = etat.scrutins.filter { it.uid in etat.votes }
     if (faits.isEmpty()) return Vide("Vous n’avez pas encore voté.", "Voir les lois à voter" to onVoter)
-    Lois(faits, { "Votre vote : ${etat.votes.getValue(it.uid).libelle.lowercase()}" }, etat, onOuvrir, onFavori) {}
+    var saisie by rememberSaveable { mutableStateOf("") }
+    val trouves = remember(etat.lois, etat.votes, saisie) {
+        if (saisie.isBlank()) faits
+        else faits.filter { correspond(it, etat.scrutin(it.uid)?.first?.titre.orEmpty(), dateCourte(it.date), saisie) }
+    }
+    Column(Modifier.fillMaxSize()) {
+        ChampRecherche(saisie, "Rechercher dans vos votes") { saisie = it }
+        Lois(trouves, { "Votre vote : ${etat.votes.getValue(it.uid).libelle.lowercase()}" }, etat, onOuvrir, onFavori) {
+            if (trouves.isEmpty()) Text(
+                "Aucun vote trouvé.", Modifier.padding(horizontal = 16.dp).surSalle(), color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+    }
 }
 
 @Composable
